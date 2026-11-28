@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.39.4
+
+Release number follows the panel 1.25.4. Built on the pi400 (windows checked in Fluidd), tried by hand on the main printer with a full First Run Calibration.
+
+- **First Run Calibration: you choose how the tool setter position is found (F-295).** After the nozzle clean a window asks *Automatic* or *Manual*. Automatic works as before. Manual opens the tool setter position helper: move the nozzle with the buttons, Save, then *Continue* goes on with step 2 (tool offsets) or *Stop calibration* ends it (the saved position stays). New hidden macros `_WM_FRC_SETTER_ASK`, `_WM_FRC_SETTER_CONT`, `_WM_FRC_SETTER_STOP`; `_WM_FIRST_RUN_CAL` takes `SETTER=AUTO|DONE`; `WM_SETTER_PROBE_POSITION` takes `FRC=1`.
+- **The "please wait" window of First Run Calibration stays open during step 1 (F-294, B-086).** The five setter macros that run during the automatic search (`_WM_SETTER_FIND`, `_FOUND`, `_SCRATCH_GO`, `_MID`, `_MID_SAVE`) closed that window; they now close a window only when no wait window is open. Changed file: `rpi-cfg/rpi_calibration.cfg`.
+
 ## 2.39.3
 
 Release number follows the panel 1.25.3. Built on the pi400 and tried with a held update lock.

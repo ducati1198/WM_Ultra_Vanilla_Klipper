@@ -2861,6 +2861,12 @@ Installer part: calibration (first run, Z trim, setter, offsets, PID, shaper, me
 - **Commands**: all exist (built-in/module commands used: RESPOND, SAVE_VARIABLE, SET_GCODE_VARIABLE) - checked 2026-11-18
 - **Risk**: LOAD CELL / SETTER  |  **Tags**: calibration  |  **Fluidd**: —
 - **Tested**: no per-macro record in FIX-LOG.md
+### _WM_FRC_SETTER_ASK
+- **What it does**: First Run Calibration after the nozzle clean: window "Tool setter position" with Automatic, Manual, Cancel (no motion). Called by _WM_FIRST_RUN_CAL. Added 2026-11-28 (F-295).
+### _WM_FRC_SETTER_CONT
+- **What it does**: Manual setter position saved: closes the window, resets _WM_SETTER.frc/cal, _WM_SETTER_AWAY, then _WM_FIRST_RUN_CAL CLEANED=1 SETTER=DONE (step 2 on). Added 2026-11-28 (F-295).
+### _WM_FRC_SETTER_STOP
+- **What it does**: Stop calibration button of the Manual setter window: closes the window, resets frc/cal, _WM_SETTER_AWAY, saved position stays. Added 2026-11-28 (F-295).
 ### _WM_SETTER_AFTER
 - **File / lines**: rpi_calibration.cfg L2179-2213 (gcode_macro)
 - **What it does**: Window after Save or after the test of the tool setter position helper: Test with T0, Offsets rapid, Restore the old position, Adjust again, Close
