@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.25.2
+
+Release number 2.39.2 (follows WM_Ultra_Vanilla_Klipper 2.39.2). No change to the panel files: the installer now says why the panel was not updated and no longer shows a false "not the Pi release" warning (F-291, F-292).
+
 ## 1.25.1
 
 Release number 2.39.1 (follows WM_Ultra_Vanilla_Klipper 2.39.1). Tested by the user on the printer.
