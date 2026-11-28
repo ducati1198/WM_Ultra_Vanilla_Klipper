@@ -170,6 +170,17 @@ print_warning() { echo -e "${YELLOW}⚠ ${1}${NC}"; }
 print_error()   { echo -e "${RED}✗ ${1}${NC}"; }
 why()           { echo -e "  ${DIM}Why: $1${NC}"; }
 warn_later()    { WARNINGS+=("$1"); }
+panel_pull_failed() {   # $1 = the Fluidd panel folder: say WHY git pull did not work, and repeat it in the final warnings
+    local d="$1" files
+    files="$(git -C "$d" status --porcelain 2>/dev/null | grep -v '^??' | awk '{print $2}' | head -5 | tr '\n' ' ')"
+    if [ -n "$files" ]; then
+        print_warning "The Fluidd panel folder $d was NOT updated: you changed files in it ($files). Your files were kept."
+        warn_later "Fluidd panel NOT updated: you changed files in $d ($files). To update it: cd $d && git stash, then run ./installer.sh --update again (git stash puts your changes aside; git stash pop brings them back)."
+    else
+        print_warning "Could not update $d (no internet?). Using the copy that is there."
+        warn_later "Fluidd panel NOT updated: it could not be downloaded (no internet?). Run ./installer.sh --update again when you are online."
+    fi
+}
 die_with_fix()  { live_bar_stop; print_error "Can't continue: $1"; echo -e "  Fix: $2"; exit 1; }
 
 ask_yn() {  # prompt default(y/n)
@@ -2037,7 +2048,7 @@ step_acepro() {
     [ -d "$HOME_DIR/klipper/klippy/extras" ] && [ -f "$cfgd/printer.cfg" ] || { warn_later "ACE Pro: Klipper or printer.cfg is not there yet. Run ./installer.sh --update --acepro on once they are."; return 0; }
     if [ "$TESTING" = 1 ]; then
         [ -d "$dir" ] || { [ -n "${WM_TEST_ACEPRO_SRC:-}" ] && [ -d "$WM_TEST_ACEPRO_SRC" ] && cp -a "$WM_TEST_ACEPRO_SRC" "$dir"; } || { warn_later "ACE Pro: could not get the project (test)."; return 0; }
-    elif [ -d "$dir/.git" ]; then git -C "$dir" pull -q --ff-only || print_warning "Could not update ~/wm-ultra-fluidd-acepro-panel (network?). Using the copy that is there."
+    elif [ -d "$dir/.git" ]; then git -C "$dir" pull -q --ff-only 2>/dev/null || panel_pull_failed "$dir"
     elif [ ! -e "$dir" ]; then git clone -q --depth 1 "$ACE_REPO_URL" "$dir" || { warn_later "ACE Pro: could not download $ACE_REPO_URL (network?). Run ./installer.sh --update --acepro on to retry."; return 0; }
     else warn_later "ACE Pro: $dir exists but is not a git copy. Move it away and run ./installer.sh --update --acepro on."; return 0; fi
     [ -f "$dir/installer.sh" ] || { warn_later "ACE Pro: $dir has no installer.sh."; return 0; }
@@ -3172,14 +3183,15 @@ do_update() {
     pi_sensors_in_flow
     self_test
     publish_versions
+    # The screen boards you added: only a board whose SCREEN version is behind is updated (a Pi-only release leaves them alone). Not in the middle of a print.
+    if [ -z "$ONLY_ADDON" ] && [ -n "$(boards_list)" ]; then do_update_boards || print_warning "A screen board was not updated (see above). Later: ./installer.sh --update-boards"; fi
     if [ -z "$ONLY_ADDON" ] && [ "$TESTING" != 1 ] || [ -n "${WM_TEST_RELEASE_CHECK:-}" ]; then
         print_header "Release check"; release_report && print_success "Pi, panel and screen boards are on the same release." || warn_later "Pi, panel and screen boards are not all on the same release (see the list above). ./installer.sh --update-boards updates the boards; the panel updates with --update."
     fi
     if [ ${#WARNINGS[@]} -gt 0 ]; then local w; for w in "${WARNINGS[@]}"; do print_warning "$w"; done; fi   # the update used to hide these
-    # The screen boards you added: only a board whose SCREEN version is behind is updated (a Pi-only release leaves them alone). Not in the middle of a print.
-    if [ -z "$ONLY_ADDON" ] && [ -n "$(boards_list)" ]; then do_update_boards || print_warning "A screen board was not updated (see above). Later: ./installer.sh --update-boards"; fi
     progress_bar 100 100 "Update finished"
     if [ "${ROLLED_BACK:-0}" = 1 ]; then print_warning "Update finished (installer $VERSION), but Klipper did not start with it: your settings were put back (see above)."
+    elif [ ${#WARNINGS[@]} -gt 0 ]; then print_warning "Update finished (installer $VERSION), but ${#WARNINGS[@]} thing(s) need your attention: read the warnings above."
     else print_success "Update finished (installer $VERSION)."; fi
 }
 # ---------------------------------------------------------------------------------------------------------------
@@ -3360,7 +3372,7 @@ do_update_all() {   # download everything newer, apply it, then update the board
     if print_active; then die_with_fix "a print is running or paused." "update after the print: ./installer.sh --update-all"; fi
     local d; d="$(ace_dir)"
     if [ -d "$REPO_DIR/.git" ]; then git -C "$REPO_DIR" pull -q --ff-only 2>/dev/null && print_success "Installer files are current." || print_warning "Could not update $REPO_DIR (network, or local changes). Using the copy that is there."; fi
-    if [ -d "$d/.git" ]; then git -C "$d" pull -q --ff-only 2>/dev/null && print_success "Fluidd panel files are current." || print_warning "Could not update $d (network, or local changes). Using the copy that is there."; fi
+    if [ -d "$d/.git" ]; then git -C "$d" pull -q --ff-only 2>/dev/null && print_success "Fluidd panel files are current." || panel_pull_failed "$d"; fi
     if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would run ./installer.sh --update --yes with the new files, then update the screen boards${NC}"; return 0; fi
     local rc=0
     bash "$REPO_DIR/installer.sh" --update --yes || rc=$?

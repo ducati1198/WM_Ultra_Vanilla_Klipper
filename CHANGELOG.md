@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.39.2
+
+Release number follows the panel 1.25.2. Two fixes to the update messages. Built on the pi400 and run through a real `./installer.sh --update`.
+
+- **The update says why the Fluidd panel was not updated (F-291).** When `git pull` of `~/wm-ultra-fluidd-acepro-panel` is refused because you changed files in that folder, the installer now names the changed files, says the panel was NOT updated and what to do (`cd ~/wm-ultra-fluidd-acepro-panel && git stash`, then `./installer.sh --update` again). Before, it said "(network?)" and ended with "Update finished". Used in both `--update` and `--update-all`. When the real cause is no internet it says that.
+- **The final line is a warning when something needs your attention (F-291).** "Update finished (installer X), but N thing(s) need your attention: read the warnings above." instead of a plain green "Update finished".
+- **No false "not the Pi release" warning (F-292).** The release check ran before the screen boards were updated and marked, so a good update ended with the board listed as behind. The screen board step now runs first, then the release check.
+
 ## 2.39.1
 
 No change to the installer itself. The release number follows the panel 1.25.1 (shorter console line when the ACE USB is unplugged).
