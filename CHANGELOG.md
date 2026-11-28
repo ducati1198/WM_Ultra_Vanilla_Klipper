@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.39.5
+
+Release number follows the panel 1.25.5. Built on the pi400, copied by hand to the main printer and tried there.
+
+- **A section you add to `rpi_pi.cfg` by hand is no longer deleted (F-296).** The installer writes `rpi_pi.cfg` again whenever it adds the chamber light, the host MCU or the board temperatures (`--light`, `--pi-sensors`, the update). It wrote back only the text inside its own `# ===== part` lines, so a section you had added by hand (for example a `[temperature_fan ...]` for the Pi) was lost, which the README says must not happen. Such a section is now kept as it is, in the part `other`, and is never doubled. Changed: `scripts/wm_rpi_pi.py`; new test `tests/test_rpi_pi_keep.py`.
+
 ## 2.39.4
 
 Release number follows the panel 1.25.4. Built on the pi400 (windows checked in Fluidd), tried by hand on the main printer with a full First Run Calibration.

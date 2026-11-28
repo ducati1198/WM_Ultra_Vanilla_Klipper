@@ -1762,6 +1762,7 @@ check "ultra backup: the doctor says when backups are lying around, and fixes it
 check "ultra backup: install, update and the --ultra-backup option run the step, the size limit is 400 MB" "grep -q '^step_ultrabackup   # after the panel and the add-ons, which write' $ROOT/installer.sh && grep -q '\[ -n \"\$ONLY_ADDON\" \] || step_ultrabackup   # last, after the panel and the add-ons' $ROOT/installer.sh && grep -q 'ultrabackup) step_ultrabackup' $ROOT/installer.sh && grep -q '^TOTAL_LIMIT = 400 \* MB' $ROOT/scripts/wm_ultra_backup.py"
 check "ultra backup: python tests (moves, limits, records, disk guard)" "python3 -I -W ignore $ROOT/tests/test_ultra_backup.py"
 check "macro index: python tests (index, no doubling, backup, rpi_pi.cfg rewrite keeps it)" "python3 -I -W ignore $ROOT/tests/test_cfg_index.py"
+check "rpi_pi.cfg keeps a section you added by hand (F-296)" "python3 -I -W ignore $ROOT/tests/test_rpi_pi_keep.py"
 check "macro index: the repo copies of the config files carry an up-to-date index" "python3 -I $ROOT/scripts/wm_cfg_index.py file $ROOT/rpi-cfg/rpi_base.cfg $ROOT/rpi-cfg/rpi_calibration.cfg $ROOT/rpi-cfg/rpi_nozzle.cfg $ROOT/zr_tools/zr_tools.cfg; [ \$? = 0 ]"
 
 sec "== touchscreen board status for the Fluidd Toolheads card"

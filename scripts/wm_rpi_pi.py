@@ -63,6 +63,23 @@ def read_parts(cd):
     return parts
 
 
+def stray_blocks(cd):
+    """sections of rpi_pi.cfg that sit OUTSIDE every "# ===== part" pair (your own sections, added by hand): they would be lost when the file
+    is written again, so they are returned as (name, block) to be kept in the part "other" (F-296)"""
+    p = path(cd)
+    if not os.path.isfile(p):
+        return []
+    keep, inside = [], False
+    for ln in open(p).read().split("\n"):
+        if re.match(r"^# ===== part (\S+)\s*$", ln):
+            inside = True
+        elif re.match(r"^# ===== end (\S+)\s*$", ln):
+            inside = False
+        elif not inside:
+            keep.append(ln)
+    return sections("\n".join(keep))
+
+
 def write_parts(cd, parts):
     out = list(HEAD)
     for k in ORDER:
@@ -158,6 +175,8 @@ def main():
         print("rpi_pi.cfg is still the old kind: run migrate first", file=sys.stderr)
         return 1
     parts = parts or {}
+    if cmd in ("set", "del"):
+        add_blocks(parts, stray_blocks(cd))             # F-296: a section you added by hand outside the parts is kept
     if cmd == "set":
         text = open(a[3]).read() if len(a) > 3 else sys.stdin.read()
         parts[a[2]] = text.strip("\n")
