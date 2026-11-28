@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.25.4
+
+Release number 2.39.4 (follows WM_Ultra_Vanilla_Klipper 2.39.4). No change to the panel files: the installer now ships First Run Calibration with the Automatic / Manual tool setter position choice (F-295) and the wait-window fix (F-294).
+
 ## 1.25.3
 
 Release number 2.39.3 (follows WM_Ultra_Vanilla_Klipper 2.39.3). No change to the panel files: the installer no longer runs a second full update after Fluidd's automatic one (F-293).
