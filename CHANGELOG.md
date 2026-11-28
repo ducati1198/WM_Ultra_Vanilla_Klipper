@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.39.3
+
+Release number follows the panel 1.25.3. Built on the pi400 and tried with a held update lock.
+
+- **No second update after Fluidd's automatic update (F-293).** `git pull && ./installer.sh --update` starts two updates: Fluidd's automatic one (the git pull changes the git state) and the one you typed. The lock already made the second wait, but then it ran a full second update and restarted Klipper again. Now, when a plain `--update` had to wait and the other update has just installed this same version, it says so and stops: "Installer X was just installed by the other update, so there is nothing more to do (Klipper is not restarted a second time)". An update with extra options (`--webcam`, `--only-addon`, `--acepro` ...) or a different installed version still runs in full.
+
 ## 2.39.2
 
 Release number follows the panel 1.25.2. Two fixes to the update messages. Built on the pi400 and run through a real `./installer.sh --update`.

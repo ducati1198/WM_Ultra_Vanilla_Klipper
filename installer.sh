@@ -3318,6 +3318,9 @@ do_board() {   # --board add|remove|list [user@host]
         *) die_with_fix "--board needs add, remove, list, test-on, test-off or test-status." "./installer.sh --board list" ;;
     esac
 }
+update_args_plain() {   # true when the command was only "--update" (with --yes): nothing extra like --webcam on or --only-addon that the other update did not do
+    local a; for a in "${ORIG_ARGS[@]:-}"; do case "$a" in --update|--yes|-y|"") ;; *) return 1 ;; esac; done; return 0
+}
 update_lock() {   # one update at a time: the same lock the Fluidd Update button uses (scripts/pi_update.sh), so a hand-run update and Fluidd's never run together
     [ "${WM_UPDATE_LOCK_HELD:-0}" = 1 ] && return 0
     [ "$DRY" = 1 ] && return 0
@@ -3326,7 +3329,14 @@ update_lock() {   # one update at a time: the same lock the Fluidd Update button
     if ! flock -n 8; then
         print_info "Another update is running (Fluidd's Update button, or another window). Waiting for it to finish (up to ${WM_UPDATE_LOCK_WAIT:-900} s) ..."
         flock -w "${WM_UPDATE_LOCK_WAIT:-900}" 8 || die_with_fix "the other update did not finish in time." "look at ~/wm-pi-update.log, then run this again."
-        print_info "The other update finished. Going on."
+        print_info "The other update finished."
+        # 2.39.3: "git pull && ./installer.sh --update" starts Fluidd's automatic update (git pull changes the git state) AND this one. When the other
+        # one has just installed this very version and this is a plain update, a second full update would only restart Klipper again: skip it.
+        if [ "${MODE:-}" = update ] && update_args_plain && [ "$(sed -n 's/^VERSION=//p' "$CONF" 2>/dev/null | head -n1 | tr -d '[:space:]')" = "$VERSION" ]; then
+            print_success "Installer $VERSION was just installed by the other update, so there is nothing more to do (Klipper is not restarted a second time). To apply it again anyway, run ./installer.sh --update once more."
+            exit 0
+        fi
+        print_info "Going on."
     fi
     export WM_UPDATE_LOCK_HELD=1
 }
