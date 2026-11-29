@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.25.7
+
+Release number 2.39.7 (follows WM_Ultra_Vanilla_Klipper 2.39.7). Built on the pi400, tried there first.
+
+- **No panel file changed.** This release only follows the installer 2.39.7: the config check of the update accepts a fan on a Pi pin (B-087), and the chamber light macro WM_CHAMBER_LIGHT has its own file rpi_light.cfg so the light step never writes rpi_pi.cfg (B-088).
+
 ## 1.25.6
 
 Release number 2.39.6 (follows WM_Ultra_Vanilla_Klipper 2.39.6). Built on the pi400, copied by hand to the main printer and tried there with a real power cut of the ACE.
