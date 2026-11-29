@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.25.6
+
+Release number 2.39.6 (follows WM_Ultra_Vanilla_Klipper 2.39.6). Built on the pi400, copied by hand to the main printer and tried there with a real power cut of the ACE.
+
+- **Feed assist comes back after the ACE loses its power, and the message shows (F-297).** After a power cut the ACE comes back with feed assist off, but the driver still remembers the slot, so the check that notices a lost feed assist saw nothing: feed assist stayed off and the "the USB link to the ACE dropped and came back" message (F-290) never appeared. `_WM_ACE_ASSIST_SYNC` now also counts the seconds the ACE reports feed assist off while a tool is wanted (new variable `_WM_ACE.zero`, ACE protocol ace1_json only); 4 in a row count as lost, which shows the message and switches feed assist on again (at most every 10 s, as before). Tried on the main printer: power cut with feed assist on for T1, message 5 s after the reconnect, feed assist back on. Changed: `config/rpi_ace.cfg`; new checks in `tests/test_macros.py`.
+
 ## 1.25.5
 
 Release number 2.39.5 (follows WM_Ultra_Vanilla_Klipper 2.39.5). No change to the panel files: the installer no longer deletes a section you added by hand to rpi_pi.cfg (F-296).

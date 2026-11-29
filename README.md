@@ -133,7 +133,7 @@ This project is provided **"as is"**, without warranty of any kind (see also the
 | **Uses WonderMaker's own sensors** | Only the toolhead sensor `filament<N>` is read: it stops the feed. The hub sensors `path_N` are not filament sensors on this printer (they always read on), so nothing reads them. No new sensors needed. |
 | **Unload** | `ACE_WM_UNLOAD T=n` picks up the real toolhead n (not the one a print map points to), forms a tip with the extruder, then the ACE pulls the filament back until the toolhead sensor is clear and its slot is empty. The hub sensors `path_N` are not used for this: they always read on. |
 | **Auto-load** | Put a spool into an ACE slot and it loads to the matching toolhead (switch off with `ACE_WM_AUTO ENABLE=0` or the Auto Load switch in Fluidd). It waits until the ACE is quiet (no slot preloading or shifting for 5 s), loads the spools in the order you put them in, and tries a feed the ACE refuses again every 4 s, up to 10 times, with a console message each time. After an unload the slot is held for 5 s only (`unload_hold` in `rpi_ace.cfg`); a spool that is ready when those 5 s end is not loaded by itself, a window asks **Load T0** or **No**. |
-| **Feed assist** | Follows the toolhead on the carriage while printing, and goes off as soon as it is parked. The choice is made when the check runs, never with values from before a long macro (B-040, tested). |
+| **Feed assist** | Follows the toolhead on the carriage while printing, and goes off as soon as it is parked. The choice is made when the check runs, never with values from before a long macro (B-040, tested). If the ACE loses its power and comes back, feed assist is switched on again by itself and the console says so (F-297, tested). |
 | **Dryer** | Start and stop from Fluidd, six material presets (PLA, PETG, ABS/ASA, TPU, Nylon/PA, PVA). Max 65 °C. |
 | **Filament mapping at print start** | "Choose toolheads" window: opens every time you press Print, so you always see which toolhead prints which filament before it starts. |
 | **One Fluidd card** | Everything sits in the WonderMaker **Toolheads** card, in the look of the ACE Pro card from [acepro-any-klipper](https://github.com/ducati1198/acepro-any-klipper). No separate ACE panel. |
@@ -618,7 +618,7 @@ How it works:
 
 `_WM_ENDLESS_PLAN` prints the sets and moves nothing. Turn it on with the Fluidd switch or `_WM_ENDLESS_SET ENABLE=1`.
 
-**Tested** on a ZR Ultra-S with an ACE Pro (2026-11-16): 10 swaps in one print of a four-tool cube, every toolhead taking over at least twice, the nozzle height after each swap within 0.02 mm of the layer; and a tangle swap with the window and the Fixed button. Not tested: a printer without an ACE, a real runout at a toolhead sensor (the runouts were faked), and the feed assist coming back after an ACE reconnect. **First use:** still a cheap print with you at the printer.
+**Tested** on a ZR Ultra-S with an ACE Pro (2026-11-16): 10 swaps in one print of a four-tool cube, every toolhead taking over at least twice, the nozzle height after each swap within 0.02 mm of the layer; and a tangle swap with the window and the Fixed button. Not tested: a printer without an ACE and a real runout at a toolhead sensor (the runouts were faked). Tested 2026-11-28: the feed assist coming back after the ACE lost its power (message and feed assist on again, 5 s after the reconnect). **First use:** still a cheap print with you at the printer.
 
 ---
 

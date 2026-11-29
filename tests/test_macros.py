@@ -109,7 +109,7 @@ check("paused: print_duration stands still, nothing added", "SET_GCODE_VARIABLE 
 
 print("Feed assist (B-040)")
 ace = load("rpi_ace.cfg")
-A0 = {"mode": "idle", "manual": -2, "pstate": "printing", "assist": -1, "ace_instance": 0, "resync": 0}
+A0 = {"mode": "idle", "manual": -2, "pstate": "printing", "assist": -1, "ace_instance": 0, "resync": 0, "zero": 0}
 o = run(ace, "_WM_ACE_ASSIST_SYNC", variables={"current_extruder": 0}, state="printing", gvars={"_WM_ACE": dict(A0)})
 check("printing with T0 on the carriage: assist on for T0", "ACE_ENABLE_FEED_ASSIST T=0" in o)
 o = run(ace, "_WM_ACE_ASSIST_SYNC", variables={"current_extruder": 99}, state="printing", gvars={"_WM_ACE": dict(A0, assist=0)})
@@ -135,6 +135,18 @@ check("ACE reports our slot: nothing to do", arun(dict(AW), 0, ace=AI(0)) == [])
 check("ACE not connected yet: nothing sent", not any(l.startswith("ACE_ENABLE") for l in arun(dict(AW), 0, ace=AI(-1, "disconnected"))))
 o = arun(dict(AW), 1, ace=AI(-1))
 check("the endless spool swapped to T1 meanwhile: assist goes on for T1, the lost T0 is not switched off or on", "ACE_ENABLE_FEED_ASSIST T=1" in o and not any("T=0" in l for l in o))
+# F-297: the ACE lost its power: it comes back with feed assist OFF (feed_assist_count 0) while the driver still remembers the slot
+AP = lambda cnt, slot=0, proto="ace1_json": {"connection_state": "connected", "feed_assist_slot": slot, "feed_assist_count": cnt, "protocol": proto}
+o = arun(dict(AW, zero=3), 0, ace=AP(0))
+check("power cut (slot still ours, count 0) for 4 s in a row: message, on again for T0, 10 s hold", "ACE_ENABLE_FEED_ASSIST T=0" in o and any(l.startswith("RESPOND") and "dropped and came back" in l for l in o) and "SET_GCODE_VARIABLE MACRO=_WM_ACE VARIABLE=resync VALUE=10" in o)
+o = arun(dict(AW, zero=0), 0, ace=AP(0))
+check("count 0 for the first second only: counted, nothing sent yet", "SET_GCODE_VARIABLE MACRO=_WM_ACE VARIABLE=zero VALUE=1" in o and not any("ENABLE_FEED_ASSIST" in l for l in o))
+o = arun(dict(AW, zero=2), 0, ace=AP(1))
+check("count 1 (assist really on): the counter goes back to 0, nothing sent", "SET_GCODE_VARIABLE MACRO=_WM_ACE VARIABLE=zero VALUE=0" in o and not any("ENABLE_FEED_ASSIST" in l for l in o))
+check("count 1 and counter already 0: nothing at all", arun(dict(AW, zero=0), 0, ace=AP(1)) == [])
+check("inside the 10 s hold: not sent again", not any("ENABLE_FEED_ASSIST" in l for l in arun(dict(AW, zero=9, resync=4), 0, ace=AP(0))))
+check("other protocol (no trusted count): ignored", not any("ENABLE_FEED_ASSIST" in l for l in arun(dict(AW, zero=9), 0, ace=AP(0, proto="ace2"))))
+check("no tool wanted (assist -1): the counter stays 0, nothing sent", arun(dict(AW, assist=-1, zero=0, pstate="standby"), 0, state="standby", ace=AP(0)) == [])
 w = ace["_wm_ace_watch"]
 check("the watcher only calls _WM_ACE_ASSIST_SYNC for feed assist (no assist command of its own)", "_WM_ACE_ASSIST_SYNC" in w and "ACE_ENABLE_FEED_ASSIST" not in w and "toolhead.extruder" not in w)
 
