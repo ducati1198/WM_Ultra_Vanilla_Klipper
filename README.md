@@ -30,10 +30,10 @@ Details:
 0. [Disclaimer: use at your own risk](#disclaimer-use-at-your-own-risk)
 1. [What you get](#1-what-you-get)
 2. [Hardware and wiring](#2-hardware-and-wiring)
-3. [Install](#3-install)
+3. [Install](#3-install) (including [Fluidd macro categories](#35-fluidd-macro-categories))
 4. [Configure](#4-configure)
 5. [Fluidd Toolheads + ACE panel](#5-fluidd-toolheads--ace-panel) (including the [OrcaSlicer plugin](#orcaslicer-plugin-moved-to-its-own-repository))
-6. [First tests on the printer](#6-first-tests-on-the-printer)
+6. [First tests on the printer](#6-first-tests-on-the-printer) (start with the [calibration checklist](https://github.com/ducati1198/WM_Ultra_Vanilla_Klipper#calibration-checklist-what-to-run-in-which-order))
 7. [Everyday use and commands](#7-everyday-use-and-commands)
 8. [Endless spool (experimental)](#8-endless-spool-experimental)
 9. [Update, undo and uninstall](#9-update-undo-and-uninstall) (including your own edits in the config files: [3-way merge](#your-own-edits-in-the-config-files-3-way-merge))
@@ -420,6 +420,35 @@ The installer also removes `[update_manager fluidd]` from `moonraker.conf` (a co
 
 ---
 
+### 3.5 Fluidd macro categories
+
+At the end of an install or update (after the Klipper restart question) the installer sorts the macros Klipper has loaded into Fluidd's macro categories, so the macro list is not one long row. Run it later, for example after you restarted Klipper, with `./installer.sh --fluidd-categories`.
+
+| Category | Colour | What goes in |
+|---|---|---|
+| RPI Calibration | pink | every calibration macro of the Pi installer (real macro names): Extruder Setup, First Run Calibration, Bed Leveling, Bed Screws, Bed PID, Nozzle PID, Input Shaper, Full Offset Calibration, Offsets Rapid, Tool Setter Position / Accurate, Z Offsets Hot, Probe Calibrate, Nozzle Growth, Z Trim, Z Trim Menu, Live Z Menu, Live Z Zero, Bed Warp Wait, Measure Bed Warp, Speed Test, Speed Check ... |
+| Shake&Tune | brown | the five Klippain Shake&Tune commands: `AXES_MAP_CALIBRATION`, `AXES_SHAPER_CALIBRATION`, `COMPARE_BELTS_RESPONSES`, `CREATE_VIBRATIONS_PROFILE`, `EXCITATE_AXIS_AT_FREQ` (the Pi installer 2.29.0 installs Shake&Tune by default; the category is created only when these macros exist) |
+| AcePro | red | `ACE_*`, `WM_ENDLESS_*`, `WM_STATS_*`, `WM_SET_TOOL_MAP` |
+| WM Factory Calibration | yellow | WonderMaker's own calibration macros (`G29`, `RAPID_MODE`, `CALIBRATE_*`, `SAVE_T_*` ...) |
+| WM Ultra Tool Change | green | `T0`..`T3`, `LOCK`, `UNLOCK`, `PARK_CURRENT_TOOL` ... |
+| WM Ultra Filament | orange | `LOAD_FILAMENT`, `UNLOAD_FILAMENT` (both hidden since 1.24.0), `WIPE_NOZZLE` ..., and Unload Menu / Unload Stop / Extrude Menu (`WM_EXTRUDE_MENU`) (`WM_UNLOAD_MENU`, `_WM_UNLOAD_STOP`) |
+| ZR Tools | purple | `ZR_*`, and the Pi installer's Nozzle Change and Chamber Light |
+| WM Ultra Print | grey | `START_PRINT`, `PRINT_END`, `PAUSE`, `RESUME` ... |
+| WM Ultra Tests | dark grey | `TEST_*` |
+| Timelapse | cyan | `WM_TIMELAPSE` (settings window), `GET_TIMELAPSE_SETUP`, `HYPERLAPSE`, `TIMELAPSE_*`, `TEST_STREAM_DELAY` |
+
+Every category has its own colour, and every macro in a category has that colour. A macro whose colour is still one the installer writes gets its category's colour at each install and update; a colour you picked yourself stays.
+
+Hidden (nobody presses them by hand; buttons and switches call them): `M104`, `M106`, `M107`, `M109`, `M141`, `M190`, `M191`, `M221`, `z_rise`, `SET_GCODE_OFFSET`, `Z_OFFSET_APPLY_ENDSTOP`, `Z_OFFSET_APPLY_PROBE`, `WM_BED_SOAK`.
+
+The categories are listed in this order: RPI Calibration, Shake&Tune, AcePro, WM Factory Calibration, WM Ultra Tool Change, WM Ultra Filament, ZR Tools, WM Ultra Print, WM Ultra Tests, Timelapse.
+
+- A category is created only when a macro for it exists (no AcePro category on a printer without the ACE parts, no WM Ultra Tests category when no `TEST_*` macro is left), and an existing category with the same name is reused.
+- **Updating from 1.9.x or older:** "WM Ultra Calibration" is renamed "WM Factory Calibration" (same macros). The Pi's calibration macros move from Raspberry Pi and Offset Calibration into RPI Calibration (shown with the real macro names since 1.16.2), the unload window into WM Ultra Filament, Nozzle Change and Chamber Light into ZR Tools, `WM_BED_SOAK` is hidden, and the empty Offset Calibration and Raspberry Pi categories are removed. Each happens once, and only for an entry you left as the installer put it (same category, same colour, no name of your own). One you moved, recoloured or renamed stays where it is, Offset Calibration or Raspberry Pi stays while you keep a macro in it, and one you move back afterwards is not moved again.
+- **Your own choices are never changed.** A macro is sorted only while its Fluidd entry is still the default one. A macro you moved, recoloured, renamed or hid is left alone, and every macro is dealt with once: one you unhide or move back later is not touched again. Macros added by a later update are sorted the first time they are seen.
+- It needs Moonraker, and Klipper ready, because Klipper is what knows the macros (run on its own, `--fluidd-categories` waits up to 60 s for Klipper). Fluidd does not have to be opened first: when it never was, the macro settings are created here. If Klipper is not running the installer says so and tells you to run `--fluidd-categories` later. It never fails the install.
+- The settings Fluidd had before are saved in `~/ultra-backup/fluidd-macros/<date>/fluidd-macros-before-<time>.json`. Uninstalling does not remove the categories (they are your Fluidd settings). Hard-refresh the browser to see the change.
+
 ## 4. Configure
 
 **Hook lines in WonderMaker's files.** The installer adds three lines to each of `extruder0.cfg` … `extruder3.cfg` (inside `insert_gcode` of the tool head sensor): `_WM_ACE_HEAD T=n` as its first line, `_WM_ACE_GRAB T=n` just before `filament_insert`, and `_WM_ACE_HEAD_DONE T=n` just after `PARK_CURRENT_TOOL`. They do nothing unless the ACE is loading that tool. They are needed because WonderMaker's insert routine holds the G-code queue for about 70 seconds, so the ACE could not react in time otherwise. The installer saves a copy of each file first and leaves a file alone (with a warning) when its anchors are not found; `--repair` adds them again, `--check` / `--doctor` report them, `--uninstall` removes them (`scripts/ace_hooks.py`).
@@ -525,6 +554,8 @@ The panel is Fluidd v1.38.0 plus WonderMaker's ZR Toolheads card and the ACE par
 ---
 
 ## 6. First tests on the printer
+
+> **Calibrate the printer first.** A new install has no bed mesh, PID, input shaper or tool offsets. The order to run them (First Run Calibration, tool setter position, tool offsets, hot Z, bed and nozzle PID, bed leveling, E-step) is in the [calibration checklist](https://github.com/ducati1198/WM_Ultra_Vanilla_Klipper#calibration-checklist-what-to-run-in-which-order) of the installer README, and the macros are in Fluidd under **RPI Calibration**.
 
 Written for the day the printer is running again. Do them in this order, empty bed, hand near the stop button. Steps 2–8 are for an ACE Pro; without one, steps 1 and 9–11 apply.
 
@@ -660,35 +691,6 @@ Every backup of this installer is in one folder, `~/ultra-backup`, sorted by typ
 | ACE not on USB | Data wires only (D+, D-, GND), no 5 V. Check the adapter with a multimeter. |
 | Load stops with a timeout | Check `filament<N>` in the card and the tube, then raise the timeouts or `hub_to_head_mm`. To measure a tube again: `SAVE_VARIABLE VARIABLE=wm_ace_len_t<n> VALUE=0`. |
 | Fluidd update in Moonraker removed the panel | `./installer.sh --update`, answer yes to the Fluidd question. |
-
-### 3.5 Fluidd macro categories
-
-At the end of an install or update (after the Klipper restart question) the installer sorts the macros Klipper has loaded into Fluidd's macro categories, so the macro list is not one long row. Run it later, for example after you restarted Klipper, with `./installer.sh --fluidd-categories`.
-
-| Category | Colour | What goes in |
-|---|---|---|
-| RPI Calibration | pink | every calibration macro of the Pi installer (real macro names): Extruder Setup, First Run Calibration, Bed Leveling, Bed Screws, Bed PID, Nozzle PID, Input Shaper, Full Offset Calibration, Offsets Rapid, Tool Setter Position / Accurate, Z Offsets Hot, Probe Calibrate, Nozzle Growth, Z Trim, Z Trim Menu, Live Z Menu, Live Z Zero, Bed Warp Wait, Measure Bed Warp, Speed Test, Speed Check ... |
-| Shake&Tune | brown | the five Klippain Shake&Tune commands: `AXES_MAP_CALIBRATION`, `AXES_SHAPER_CALIBRATION`, `COMPARE_BELTS_RESPONSES`, `CREATE_VIBRATIONS_PROFILE`, `EXCITATE_AXIS_AT_FREQ` (the Pi installer 2.29.0 installs Shake&Tune by default; the category is created only when these macros exist) |
-| AcePro | red | `ACE_*`, `WM_ENDLESS_*`, `WM_STATS_*`, `WM_SET_TOOL_MAP` |
-| WM Factory Calibration | yellow | WonderMaker's own calibration macros (`G29`, `RAPID_MODE`, `CALIBRATE_*`, `SAVE_T_*` ...) |
-| WM Ultra Tool Change | green | `T0`..`T3`, `LOCK`, `UNLOCK`, `PARK_CURRENT_TOOL` ... |
-| WM Ultra Filament | orange | `LOAD_FILAMENT`, `UNLOAD_FILAMENT` (both hidden since 1.24.0), `WIPE_NOZZLE` ..., and Unload Menu / Unload Stop / Extrude Menu (`WM_EXTRUDE_MENU`) (`WM_UNLOAD_MENU`, `_WM_UNLOAD_STOP`) |
-| ZR Tools | purple | `ZR_*`, and the Pi installer's Nozzle Change and Chamber Light |
-| WM Ultra Print | grey | `START_PRINT`, `PRINT_END`, `PAUSE`, `RESUME` ... |
-| WM Ultra Tests | dark grey | `TEST_*` |
-| Timelapse | cyan | `WM_TIMELAPSE` (settings window), `GET_TIMELAPSE_SETUP`, `HYPERLAPSE`, `TIMELAPSE_*`, `TEST_STREAM_DELAY` |
-
-Every category has its own colour, and every macro in a category has that colour. A macro whose colour is still one the installer writes gets its category's colour at each install and update; a colour you picked yourself stays.
-
-Hidden (nobody presses them by hand; buttons and switches call them): `M104`, `M106`, `M107`, `M109`, `M141`, `M190`, `M191`, `M221`, `z_rise`, `SET_GCODE_OFFSET`, `Z_OFFSET_APPLY_ENDSTOP`, `Z_OFFSET_APPLY_PROBE`, `WM_BED_SOAK`.
-
-The categories are listed in this order: RPI Calibration, Shake&Tune, AcePro, WM Factory Calibration, WM Ultra Tool Change, WM Ultra Filament, ZR Tools, WM Ultra Print, WM Ultra Tests, Timelapse.
-
-- A category is created only when a macro for it exists (no AcePro category on a printer without the ACE parts, no WM Ultra Tests category when no `TEST_*` macro is left), and an existing category with the same name is reused.
-- **Updating from 1.9.x or older:** "WM Ultra Calibration" is renamed "WM Factory Calibration" (same macros). The Pi's calibration macros move from Raspberry Pi and Offset Calibration into RPI Calibration (shown with the real macro names since 1.16.2), the unload window into WM Ultra Filament, Nozzle Change and Chamber Light into ZR Tools, `WM_BED_SOAK` is hidden, and the empty Offset Calibration and Raspberry Pi categories are removed. Each happens once, and only for an entry you left as the installer put it (same category, same colour, no name of your own). One you moved, recoloured or renamed stays where it is, Offset Calibration or Raspberry Pi stays while you keep a macro in it, and one you move back afterwards is not moved again.
-- **Your own choices are never changed.** A macro is sorted only while its Fluidd entry is still the default one. A macro you moved, recoloured, renamed or hid is left alone, and every macro is dealt with once: one you unhide or move back later is not touched again. Macros added by a later update are sorted the first time they are seen.
-- It needs Moonraker, and Klipper ready, because Klipper is what knows the macros (run on its own, `--fluidd-categories` waits up to 60 s for Klipper). Fluidd does not have to be opened first: when it never was, the macro settings are created here. If Klipper is not running the installer says so and tells you to run `--fluidd-categories` later. It never fails the install.
-- The settings Fluidd had before are saved in `~/ultra-backup/fluidd-macros/<date>/fluidd-macros-before-<time>.json`. Uninstalling does not remove the categories (they are your Fluidd settings). Hard-refresh the browser to see the change.
 
 ---
 
