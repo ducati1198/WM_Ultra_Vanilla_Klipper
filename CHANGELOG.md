@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.39.6
+
+Release number follows the panel 1.25.6. Built on the pi400, copied by hand to the main printer and tried there.
+
+- **Feed assist comes back after the ACE loses its power (F-297).** The fix is in the panel file `config/rpi_ace.cfg`, which the update installs; no installer file changed. After a power cut the ACE comes back with feed assist off. The console now says "the USB link to the ACE dropped and came back. Feed assist is on again for T..", and feed assist is switched on again for the tool on the carriage. Details in the panel changelog, 1.25.6.
+
 ## 2.39.5
 
 Release number follows the panel 1.25.5. Built on the pi400, copied by hand to the main printer and tried there.
