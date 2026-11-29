@@ -29,7 +29,7 @@ The "What" column is written from file names, file headers and the config that u
 | `extras/feed_slot.py` | 501 | feed slot module | factory |
 | `extras/fm17550.py` | 132 | RFID reader chip driver | factory |
 | `extras/collision_detect.py` | 281 | collision detection from the accelerometer (`COLLISION_DETECT_ENABLE/DISABLE`, `SET_COLLISION_THRESHOLD`) | factory |
-| `extras/stall_sensor.py` | 66 | TMC DIAG stall pin sensor (`QUERY_STALL`) | factory |
+| `extras/stall_sensor.py` | 67 | TMC DIAG stall pin sensor (`QUERY_STALL`); 3 signals in 0.5 s shut Klipper down | factory, changed in 2.39.8 (F-299: no `raise` of the shutdown result) |
 | `extras/gcode_shell_command.py` | 95 | `[gcode_shell_command]` (needed by auto speed and nozzle macros) | community extension |
 | `extras/auto_speed.py` + `extras/autospeed/` (`main.py` 1040, `move.py`, `funcs.py`, `wrappers.py`, `__init__.py`, LICENSE) | 12 + ~1275 | Klipper Auto Speed (`AUTO_SPEED`) | community project |
 | `extras/wm_adaptive_mesh.py` | 48 | adaptive bed mesh parameters | ours |

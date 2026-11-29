@@ -16,7 +16,13 @@ LOCK="${HOME}/printer_data/.wm_sv_guard.lock"
 if command -v flock >/dev/null 2>&1; then exec 9>"$LOCK" && flock -w 30 9; fi
 case "${1:-}" in
   backup)
-    healthy "$F" || { say "backup skipped: live file not healthy"; exit 0; }
+    # Klipper wipes the file and then writes it: a read in that moment sees an unfinished file. Look again (3 checks, 2 s apart) before skipping.
+    n=0
+    until healthy "$F"; do
+        n=$((n+1))
+        [ "$n" -ge 3 ] && { say "backup skipped: live file not healthy (checked 3 times)"; exit 0; }
+        sleep "${WM_SV_WAIT:-2}"
+    done
     cmp -s "$F" "$G" && exit 0
     T="$(mktemp "$G.tmp.XXXXXX")" || { say "backup failed: no temp file"; exit 0; }
     if cp "$F" "$T" && healthy "$T"; then mv -f "$T" "$G" && sync && say "backup saved"; else rm -f "$T"; say "backup failed"; fi

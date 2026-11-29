@@ -44,14 +44,15 @@ class StallSensor:
                     return
                 # === condition met: clear the queue and trigger ===
                 self.press_times.clear()
-                self.printer.command_error("STALL_SENSOR triggered")
                 if self.name == "Z_STALL_SENSOR":
-                    # raise shutdown
-                    raise self.printer.invoke_shutdown("ZRU-C016: Platform lowering error. Restart and remove obstacles underneath.")
+                    msg = "ZRU-C016: Platform lowering error. Restart and remove obstacles underneath."
                 elif self.name == "ET_STALL_SENSOR":
-                    raise self.printer.invoke_shutdown("ET_STALL_SENSOR triggered!")
+                    msg = "ET_STALL_SENSOR triggered!"
                 else:
-                    raise self.printer.invoke_shutdown("STALL_SENSOR triggered!")
+                    msg = "STALL_SENSOR triggered!"
+                # invoke_shutdown() returns nothing: "raise" of its result failed with a TypeError that was then logged as a traceback
+                self.printer.invoke_shutdown(msg)
+                return
             else:
                 self.gcode.run_script(template.render())
         except:

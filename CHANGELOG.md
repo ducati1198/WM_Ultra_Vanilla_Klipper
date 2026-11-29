@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.39.8
+
+Release number follows the panel 1.25.8. Built on the pi400, tried there first. F-298 and F-299 were also copied by hand to the main printer and tried there; F-299 was tried on two real Z stalls.
+
+- **The Spoolman add-on gets its service (B-089).** Spoolman's own `install.sh` asks "install as a systemd service? (y/n)". The installer ran it without an answer, so without a terminal the question was skipped: no Spoolman service, nothing on port 7912, Moonraker "spoolman_connected: false", but the installer still printed "Spoolman installed". The step now answers yes the same way the other add-ons do (`official_yes bash ./scripts/install.sh`). Tried on the pi400: Spoolman 0.27.1 runs as an enabled service and Moonraker connects. Spoolman is an add-on you choose; a printer that does not use it is not touched.
+- **The backup of the saved variables looks again before it skips (F-298).** `wm_sv_guard.sh backup` skipped twice in one day on the main printer with "live file not healthy": Klipper wipes `saved_variables.cfg` and then writes it, and a backup that lands in that moment sees an unfinished file. The backup now checks up to 3 times, 2 seconds apart (`WM_SV_WAIT` changes the 2 seconds), before it skips. The good copy is never replaced by an unfinished file, and `restore` is unchanged (strict, at once). Two new checks in the suite.
+- **The stall sensor shuts down without a Python error (F-299).** `stall_sensor.py` (factory file, `factory/ultra` and `factory/ultra-s`) shut Klipper down on a Z or extruder stall as designed, then failed with a TypeError because it raised the result of `invoke_shutdown()`, which is nothing, and logged a traceback. It now calls the shutdown and returns. Same messages, same rule (3 signals within 0.5 s), same shutdown; one line of dead code removed. Tried on two real Z stalls on the main printer: one clean shutdown, FIRMWARE_RESTART worked after both. Other tracebacks in a stall log come from Klipper's own timers and are not changed here. A driver file under `klippy/extras` is only loaded after a restart of the Klipper service, not by RESTART or FIRMWARE_RESTART.
+
 ## 2.39.7
 
 Release number follows the panel 1.25.7. Built on the pi400, tried there first.

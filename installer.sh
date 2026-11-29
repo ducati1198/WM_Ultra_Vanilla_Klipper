@@ -2020,7 +2020,7 @@ step_spoolman() {
         curl -fsSL -m 300 "$url" -o "$zip" || { warn_later "Spoolman could not be downloaded."; rm -f "$zip"; return 0; }
         mkdir -p "$dir" && unzip -q -o "$zip" -d "$dir"; rm -f "$zip"
         [ -f "$dir/scripts/install.sh" ] || { warn_later "Spoolman's download is missing scripts/install.sh. ~/Spoolman was left as it is."; return 0; }
-        ( cd "$dir" && bash ./scripts/install.sh ) || { warn_later "Spoolman's installer failed (see the output above). Run it again: cd ~/Spoolman && ./scripts/install.sh"; return 0; }
+        ( cd "$dir" && official_yes bash ./scripts/install.sh ) || { warn_later "Spoolman's installer failed (see the output above). Run it again: cd ~/Spoolman && ./scripts/install.sh"; return 0; }
     fi
     record "HOMEDIR Spoolman"
     if [ -f "$conf" ]; then

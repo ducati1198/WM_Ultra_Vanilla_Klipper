@@ -71,6 +71,11 @@ check "guard: the bad file is kept next to it" "ls $SG/printer_data/config/saved
 before="\$(md5sum < $SG/printer_data/config/saved_variables.cfg)"; sg restore; check "guard: restore leaves a healthy file alone" "[ \"\$(md5sum < $SG/printer_data/config/saved_variables.cfg)\" = \"$before\" ]"
 check "guard: the log has the restore lines" "grep -q RESTORED $SG/printer_data/logs/wm_sv_guard.log"
 check "guard: a wrong argument is refused" "! sg nope"
+printf '[Variables]\nace_filament_pos = bowden\n' > "$SG/printer_data/config/saved_variables.cfg"; : > "$SG/printer_data/logs/wm_sv_guard.log"
+sg backup; check "guard: a file that stays unhealthy is skipped after 3 checks and logged" "grep -q 'backup skipped: live file not healthy (checked 3 times)' $SG/printer_data/logs/wm_sv_guard.log"
+printf '[Variables]\nace_filament_pos = bowden\n' > "$SG/printer_data/config/saved_variables.cfg"; : > "$SG/printer_data/logs/wm_sv_guard.log"
+( sleep 1; mksv "$SG/printer_data/config/saved_variables.cfg"; echo "retry_marker = 2" >> "$SG/printer_data/config/saved_variables.cfg" ) & sg backup; wait
+check "guard: a file that is unfinished for a moment is backed up on the second look, not skipped" "grep -q 'retry_marker = 2' $SG/printer_data/config/saved_variables.cfg.wm-good && grep -q 'backup saved' $SG/printer_data/logs/wm_sv_guard.log && ! grep -q 'backup skipped' $SG/printer_data/logs/wm_sv_guard.log"
 
 sec "== install from stage folder"
 mkstage "$T/stage"; H="$T/h1"; mkdir -p "$H"
@@ -1502,6 +1507,7 @@ check "--help mentions the new options" "bash $ROOT/installer.sh --help | grep -
 check "--spoolman needs on or off" "! bash $ROOT/installer.sh --spoolman maybe"
 inst "$NS" --update --only-addon spoolman --spoolman on >/dev/null
 check "Spoolman: folder, service step, [spoolman] and update entry, service name in asvc" "[ -d $NS/Spoolman ] && grep -q '^\[spoolman\]' $NS/printer_data/config/moonraker.conf && grep -q 'update_manager Spoolman' $NS/printer_data/config/moonraker.conf && grep -qx Spoolman $NS/printer_data/moonraker.asvc && grep -q 'spoolman install.sh' $NS/.sudo.log"
+check "Spoolman (B-089): its install.sh is answered yes to the service question, also without a terminal, so the service exists and Moonraker can connect" "grep -q 'official_yes bash ./scripts/install.sh' $ROOT/installer.sh && ! grep -q '&& bash ./scripts/install.sh )' $ROOT/installer.sh"
 check "Spoolman is remembered and shown in the plan" "grep -q 'WANT_SPOOLMAN=1' $NS/wm-rpi-backup/install.conf && inst $NS --dry-run --update | grep -qi spoolman"
 mkdir -p "$NS/.local/share/spoolman"; echo db > "$NS/.local/share/spoolman/spoolman.db"
 check "--remove spoolman asks first and keeps everything on no" "M 'n\n' $NS --remove spoolman | grep -q 'Nothing changed' && [ -d $NS/Spoolman ]"
