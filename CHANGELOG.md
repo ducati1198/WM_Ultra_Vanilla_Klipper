@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.25.8
+
+Release number 2.39.8 (follows WM_Ultra_Vanilla_Klipper 2.39.8). Built on the pi400, tried there first.
+
+- **One panel file changed, comments only: `config/rpi_ace.cfg`.** The header now lists the 5 macros that were already in the file but missing from its list (`_WM_ACE_ASSIST_PULL`, `_WM_ACE_ASSIST_CHECK`, `_WM_ACE_UNLOAD_FULL`, `_WM_ACE_SLOT_SYNC` and the timer `_wm_ace_slot_watch`) and the macro count (32). It is the header of the file that runs on the main printer; no macro changed.
+- The rest of 2.39.8 is in the installer: the Spoolman service answer (B-089), the saved variables backup looking again before it skips (F-298) and the stall sensor shutdown without a Python error (F-299).
+
 ## 1.25.7
 
 Release number 2.39.7 (follows WM_Ultra_Vanilla_Klipper 2.39.7). Built on the pi400, tried there first.
