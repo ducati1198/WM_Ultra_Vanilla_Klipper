@@ -35,7 +35,7 @@ No bed mesh, PID results, input shaper, probe offset or tool offsets: a new inst
 | Item | Where | Note |
 |---|---|---|
 | The 5 compiled Python modules: `cs1237`, `hx711`, `heater_air_core`, `heater_feng`, `xy_offset_calibrator_core` | `<model>/klipper/klippy/extras/` | WonderMaker's binaries, copied unchanged from a ZR Ultra-S. **No source and no license to redistribute are published by WonderMaker.** They stay WonderMaker's property |
-| MCU firmware `klipper*.bin` and the `hid-flash` tool | `<model>/mcu/` | Never used or run by the installer, which never flashes anything. Upstream Klipper prints "deprecated code" warnings for this firmware; they are harmless |
+| MCU firmware `klipper*.bin` and the `hid-flash` tool | `<model>/mcu/` | Never used or run by the installer. (The installer does offer one flash, the load cell board's firmware V2 from its own project, after you answer yes; these files are not used for it.) Upstream Klipper prints "deprecated code" warnings for this firmware; they are harmless |
 
 Not included: WonderMaker's touchscreen app and its encrypted update package, and your own calibration, saved variables and logs.
 

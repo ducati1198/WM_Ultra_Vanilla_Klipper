@@ -4,7 +4,7 @@
 
 **Replace the screen/host board with a Raspberry Pi running upstream (vanilla) Klipper and Moonraker, WonderMaker's modules and Fluidd.**
 
-**Related projects:** [wm-ultra-fluidd-acepro-panel](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel) (Fluidd Toolheads card, ACE Pro, [OrcaSlicer plugin](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel/tree/main/orca_plugin)) · [acepro-any-klipper](https://github.com/ducati1198/acepro-any-klipper) (ACE Pro on any Klipper printer)
+**Related projects:** [wm-ultra-fluidd-acepro-panel](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel) (Fluidd Toolheads card, ACE Pro, see also the [OrcaSlicer plugin](https://github.com/ducati1198/wm-orca-slicer-plugin), its own repository) · [acepro-any-klipper](https://github.com/ducati1198/acepro-any-klipper) (ACE Pro on any Klipper printer)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE) ![Status: running on a ZR Ultra-S](https://img.shields.io/badge/status-running%20on%20a%20ZR%20Ultra--S-green)
 
@@ -16,7 +16,7 @@
 
 ## Contents
 
-- [Quick start](#quick-start) · [Everyday cheat sheet](#everyday-cheat-sheet) · [How it works](#how-it-works) · [If something goes wrong](#if-something-goes-wrong)
+- [Quick start](#quick-start) · [Everyday cheat sheet](#everyday-cheat-sheet) · [Calibration checklist](#calibration-checklist-what-to-run-in-which-order) · [How it works](#how-it-works) · [If something goes wrong](#if-something-goes-wrong)
 
 Details:
 
@@ -25,25 +25,19 @@ Details:
 3. [Install](#3-install) (including [the installer menu](#the-installer-menu) and the [command table](#34-command-table))
 4. [When the main board is connected](#4-when-the-main-board-is-connected) (including the [CAN ids of the other boards](#41-can-ids-of-the-other-boards), the [Z offset and first layer calibration](#43-z-offset-and-first-layer-calibration), the [slicer setup: OrcaSlicer and the Machine G-code](#42-slicer-use-orcaslicer-and-set-the-machine-g-code), the [load queue of the docked tools](#45-filament-sensors-of-the-docked-tools-and-the-load-queue), the [speed test](#46-speed-test-auto-speed-with-a-save-window) and [faster homing, idle timeout](#47-faster-homing-and-tool-changes-idle-timeout))
 5. [Fluidd (web panel and ZR Tools)](#5-fluidd-web-panel-and-zr-tools) (including the [OrcaSlicer plugin](#install-the-orcaslicer-plugin-optional-works-without-an-ace-pro))
-6. [KlipperScreen on the Raspberry Pi (touchscreen)](#6-klipperscreen-on-the-raspberry-pi-touchscreen)
-7. [KlipperScreen on the WonderMaker screen board (optional)](#7-klipperscreen-on-the-wondermaker-screen-board-optional)
+6. [The touchscreen: ZR Tools on KlipperScreen](#6-the-touchscreen-zr-tools-on-klipperscreen)
+7. [Set up the WonderMaker screen board (the touchscreen)](#7-set-up-the-wondermaker-screen-board-the-touchscreen)
 8. [Go back / uninstall](#8-go-back--uninstall)
 9. [Troubleshooting](#9-troubleshooting)
 10. [Repository layout](#10-repository-layout)
 11. [Credits and license](#11-credits-and-license)
 
-More:
+More, in groups (these sections come after section 11 in the file):
 
-- [Tools: new WonderMaker releases](#tools-new-wondermaker-releases-toolswm-release) (`tools/wm-release`)
-- [The menu](#the-menu)
-- Documents of the Pi: [MACROS](docs/MACROS.md) · [FLUIDD](docs/FLUIDD.md) · [MOONRAKER](docs/MOONRAKER.md) · [DIFFERENCES](docs/DIFFERENCES.md)
-- [One update at a time](#one-update-at-a-time-2350) (a hand-run update and Fluidd's never run together)
-- [How an update treats your files](#how-an-update-treats-your-files-2340) (3-way merge, your own macros, automatic return, one release number, a board in test, install in one command)
-- [Backup before every update](#backup-before-every-update)
-- [Status page and Network and system](#status-page-and-network-and-system)
-- [Klipper gcode shell command (installed automatically)](#klipper-gcode-shell-command-installed-automatically)
-- [Timelapse settings window](#timelapse-settings-window-wm_timelapse) (`WM_TIMELAPSE`)
-- Optional add-ons: [Anycubic ACE Pro](#anycubic-ace-pro-optional-add-on) · [Spoolman](#spoolman-optional-add-on) · [Klippain Shake&Tune](#klippain-shaketune-add-on-on-by-default) · [Remote access: Obico, OctoApp, OctoEverywhere](#remote-access-add-ons-obico-octoapp-octoeverywhere-optional)
+- **Keeping it up to date:** [One update at a time](#one-update-at-a-time-2350) (a hand-run update and Fluidd's never run together) · [How an update treats your files](#how-an-update-treats-your-files-2340) (3-way merge, your own macros, automatic return, one release number, a board in test, install in one command) · [Update from Fluidd](#update-from-fluidd) · [Backup before every update](#backup-before-every-update) · [Status page and Network and system](#status-page-and-network-and-system)
+- **Optional add-ons:** [Anycubic ACE Pro](#anycubic-ace-pro-optional-add-on) · [Spoolman](#spoolman-optional-add-on) · [Klippain Shake&Tune](#klippain-shaketune-add-on-on-by-default) · [Remote access: Obico, OctoApp, OctoEverywhere](#remote-access-add-ons-obico-octoapp-octoeverywhere-optional) · [OrcaSlicer plugin](#install-the-orcaslicer-plugin-optional-works-without-an-ace-pro) (own repository)
+- **Cameras, timelapse, shell command:** [Webcams (crowsnest)](#webcams-crowsnest) · [Timelapse settings window](#timelapse-settings-window-wm_timelapse) (`WM_TIMELAPSE`) · [Klipper gcode shell command](#klipper-gcode-shell-command-installed-automatically)
+- **Tools and documents:** [Tools: new WonderMaker releases](#tools-new-wondermaker-releases-toolswm-release) (`tools/wm-release`) · [The menu](#the-menu) · Documents of the Pi: [MACROS](docs/MACROS.md) · [FLUIDD](docs/FLUIDD.md) · [MOONRAKER](docs/MOONRAKER.md) · [DIFFERENCES](docs/DIFFERENCES.md) · [What changed in each version](CHANGELOG.md)
 
 ## Quick start
 
@@ -71,7 +65,7 @@ The idea: a Raspberry Pi takes over the job of the WonderMaker screen/host board
 
 5. **Set up the slicer:** use **OrcaSlicer** and write the Machine G-code lines of your printer profile **without a `;` in front** (`START_PRINT ...`, `PRINT_END`, `TIMELAPSE_TAKE_FRAME`, `PAUSE`). A line that starts with `;` is a comment, so Klipper would skip it and the print would start without heating, homing and the bed mesh. The exact lines, with pictures, are in [4.2](#42-slicer-use-orcaslicer-and-set-the-machine-g-code).
 
-Optional later: [use the original screen board as the touchscreen](#7-klipperscreen-on-the-wondermaker-screen-board-optional) or [add the ACE Pro panel and the OrcaSlicer plugin](#5-fluidd-web-panel-and-zr-tools).
+The touchscreen is part of the install (the install asks for the screen board, [section 7](#7-set-up-the-wondermaker-screen-board-the-touchscreen)). Optional later: [add the ACE Pro panel and the OrcaSlicer plugin](#5-fluidd-web-panel-and-zr-tools).
 
 ## Everyday cheat sheet
 
@@ -99,7 +93,7 @@ Run these in `~/wm_ultra_vanilla_klipper` on the Pi.
 | See the **log** of the last run | `./installer.sh --show-log` | Prints where the log is (`~/wm-install-logs/`) and its last 40 lines |
 | **Ask for help** | `./installer.sh --support-bundle` | One `.tgz` with passwords, tokens, Wi-Fi and private IPs removed |
 
-The full command list is in [3.4](#34-command-table). The installer **never flashes any board** and never writes to the original screen board.
+The full command list is in [3.4](#34-command-table). The installer flashes a board only when you answer yes: the one firmware it can flash is the **load cell board's firmware V2** ([4.1b](#41b-load-cell-board-firmware-v2)); it writes to the original screen board only when you set the touchscreen up ([section 7](#7-set-up-the-wondermaker-screen-board-the-touchscreen)).
 
 ## How it works
 
@@ -109,13 +103,13 @@ The full command list is in [3.4](#34-command-table). The installer **never flas
 2. The **Pi takes over from the screen/host board**: it runs upstream Klipper and Moonraker with WonderMaker's modules, so the printer behaves as before.
 3. **Fluidd** (the web page) is served by nginx on the Pi. Open it from a phone or computer on your network.
 4. The installer **sets up Klipper, Moonraker and the printer settings from the files in this repository** (no old board needed). After that the Pi does not need the repository, except to update.
-5. An **optional screen** (KlipperScreen on the Pi, or on the original screen board) shows the same ZR Tools pages as the original touchscreen.
+5. The **touchscreen** (KlipperScreen with the ZR Tools pages, on the original WonderMaker screen board; the installer sets it up) shows the same ZR Tools pages as the original touchscreen.
 
 ## Vanilla Klipper: what is different
 
 - **Klipper and Moonraker are the upstream ones**, not WonderMaker's modified copies, and they are pinned in this repository (Klipper v0.13.0-827-g29d4ec2d6, Moonraker v0.11.0-4-gb559b9a). Upstream is what WonderMaker's code was forked from, so the printer's own modules are added to it (the 5 compiled ones, unchanged, and the Python ones).
 - **A clean start.** The files in this repository carry no bed mesh, PID results, input shaper, probe offset or tool offsets: a new install calibrates itself (`WM_BED_LEVELING`, `WM_FIRST_RUN_CAL`, the Z offset of each tool with `WM_FULL_OFFSET_CAL`; see the macros in `rpi-cfg/rpi_calibration.cfg`). The probe `z_offset` in `printer.cfg` starts at `0`.
-- **MCU firmware is WonderMaker's.** The boards keep their firmware (the installer never flashes anything). Upstream Klipper would print "deprecated code" warnings for it (Fluidd would show them); `wm_mcu_tweaks` hides those two (set `hide_mcu_deprecated: False` under `[wm_mcu_tweaks]` to show them). They are harmless: the printer works.
+- **MCU firmware is WonderMaker's.** The boards keep their firmware. The only flash the installer offers is the load cell board's firmware V2, and only after you answer yes ([4.1b](#41b-load-cell-board-firmware-v2)). Upstream Klipper would print "deprecated code" warnings for it (Fluidd would show them); `wm_mcu_tweaks` hides those two (set `hide_mcu_deprecated: False` under `[wm_mcu_tweaks]` to show them). They are harmless: the printer works.
 - **Fan guard:** `rpi_fan_guard.cfg` replaces WonderMaker's patched fan check with plain Klipper macros: if the part cooling fan (and, on the Ultra-S, the auxiliary fan) is on but reports 0 RPM for 30 seconds, it shows an error and pauses the print. On an Ultra, `[include zru-s.cfg]` is commented out and the guard only watches the part fan. It never checks the fans in `zru-s.cfg` (chamber fans, air filter). Set `variable_enabled: 0` to switch it off.
 - **Python:** Klipper runs in Python 3.9 (`uv` installs it next to Bookworm's 3.11); Moonraker runs in Bookworm's 3.11.
 - **A Pi that already runs WonderMaker's Klipper (or an install made with wm-ultra-rpi) is not converted.** The installer stops with a message before changing anything. Use a fresh SD card.
@@ -140,13 +134,33 @@ The full command list is in [3.4](#34-command-table). The installer **never flas
 
 More in [Troubleshooting](#9-troubleshooting).
 
+## Calibration checklist: what to run, in which order
+
+A new install carries no bed mesh, PID, input shaper or tool offsets, so every printer calibrates itself once. Find all of these in Fluidd under the macro category **RPI Calibration**, or on the touchscreen under ZR Tools > **Calibrate**. Every window explains itself and has Cancel.
+
+| Step | What it is for | Run | Time | Details |
+|---|---|---|---|---|
+| **1. One click for all of it** | Does steps 2 to 8 below in this order, with a window for every step | `WM_FIRST_RUN_CAL` (First Run Calibration) | long (the PID runs take a while) | [4.3](#43-z-offset-and-first-layer-calibration) |
+| 2. Tool setter position | Where the nozzle touches the two small metal blocks at the back right. *Automatic* finds it (T0), *Manual* lets you move the nozzle with buttons | `WM_SETTER_PROBE_POSITION` | about 5 min | [4.3](#43-z-offset-and-first-layer-calibration) |
+| 3. Tool offsets | Every tool prints at the same place as T0 (rapid) | `WM_OFFSETS_RAPID`, or the full run `WM_FULL_OFFSET_CAL` | long | [4.3](#43-z-offset-and-first-layer-calibration) |
+| 4. Hot Z offsets | The height of each nozzle when hot | `WM_OFFSETS_Z_HOT` | long | [4.3](#43-z-offset-and-first-layer-calibration) |
+| 5. Input shaper | Less ringing at speed. It is loud | in First Run Calibration | several min | [Klippain Shake&Tune](#klippain-shaketune-add-on-on-by-default) |
+| 6. Bed PID | Steady bed temperature | `WM_BED_PID` | several min | RPI Calibration |
+| 7. Bed leveling (mesh) | Maps the bed. Run it again when the bed is moved | `WM_BED_LEVELING` | few min | [4.8](#48-bed-warp-wait-before-the-bed-mesh-2110) |
+| 8. Nozzle PID and nozzle heat growth | Steady nozzle temperature, and how much each nozzle grows when hot | `WM_NOZZLE_FULL_PID`, `WM_NOZZLE_GROWTH_CAL` | long | [4.3](#43-z-offset-and-first-layer-calibration) |
+| After: first layer by eye | Fine tune each tool while the first layer prints | `WM_Z_TRIM_MENU` and Live Z during a print | during a print | [4.3](#43-z-offset-and-first-layer-calibration) |
+| After: E-step (extrusion amount) | Checks one tool's `rotation_distance` with a 100 mm mark test | `WM_ESTEP_CAL` | about 10 min | [4.9](#49-e-step-calibration-wm_estep_cal-2240) |
+| Later: speed | Finds the fastest settings your printer takes | `WM_AUTO_SPEED` (Speed test) | long | [4.6](#46-speed-test-auto-speed-with-a-save-window) |
+
+Before any of them: a **clean bed and clean nozzle tips**, filament in every toolhead for the offset step, and all toolheads in their docks. Already calibrated on another install? Bring your values over with [`--import-settings`](#32b-bring-your-own-calibration-over---import-settings).
+
 ---
 
 ## Disclaimer (use at your own risk)
 
 This is a community project, not made or supported by WonderMaker. It is provided "as is", without warranty. **It has been tested on one printer: a WonderMaker ZR Ultra-S with a Raspberry Pi (Bookworm) running the install, `--doctor`, Fluidd, Moonraker, Klipper, the ACE Pro, printing and the calibration macros, with KlipperScreen on the WonderMaker screen board (section 7), and with the OrcaSlicer plugin.** Your printer or firmware may differ. Please report what works and what does not.
 
-The installer never flashes any board and never starts Klipper unless you ask for it. You still work on a printer with mains power and heaters: you are responsible for what you connect and run.
+The installer flashes only the load cell board's firmware V2, and only after you answer yes, and it never starts Klipper unless you ask for it. You still work on a printer with mains power and heaters: you are responsible for what you connect and run.
 
 ## What you get
 
@@ -161,7 +175,7 @@ The installer never flashes any board and never starts Klipper unless you ask fo
 | Safe without the printer | Moonraker and Fluidd work right away. Without the main board Klipper starts but only reports "cannot connect" (nothing moves); `--no-start` leaves it off until `--first-start` |
 | ACE page on the touchscreen | Big spools, four large buttons (Load, Unload, Feed, Retract) and one page each for the dryer, the endless spool and Feed/Retract with a Stop button; a Load menu on the Filament page (2.22.0) |
 | Purge, filament colours and start purge (2.23.0) | Purge while a print is paused, a confirmation page before Resume with a new tool, the Filament page with spool colours, a purge after a spool swap and a purge line for every toolhead the print uses |
-| Optional touchscreen | KlipperScreen with a **ZR Tools** page, on the WonderMaker screen board or a screen connected to the Pi (tested on the WonderMaker screen board) |
+| Touchscreen | KlipperScreen with a **ZR Tools** page, on the WonderMaker screen board; the install sets it up (tested on the WonderMaker screen board) |
 
 ![Before and after](docs/img/overview.svg)
 
@@ -175,9 +189,31 @@ The installer never flashes any board and never starts Klipper unless you ask fo
 - A **USB-A to JST-XH 2.54 mm 4-pin cable**, bought or made, from the Pi's USB-A port to the red 4-pin connector of the main board. A ready-made one must be **re-pinned** to the board's order (DM, DP, G; leave VIN empty). **VIN is 24 V: cut or do not connect the red wire, never feed it to the Pi.** See [docs/WIRING.md](docs/WIRING.md).
 
   ![USB 2.0 to JST-XH 4-pin cable for the main board](docs/img/cable-usb-a-to-jst-xh-mcu.jpg)
-- **Only if you do not use the factory screen board** (the WonderMaker board with the screen, see 7): a **USB-A to MX1.25 (1.25 mm pitch) 4-pin camera cable, at least 1 m (3 ft) long**, to wire the factory camera to a USB port of the Pi. Wire colours: red 5 V, white Data-, green Data+, black GND. Not needed if the camera stays plugged into the factory screen board (the installer then streams it from the board, see "Webcams") or if you do not use the camera. Details: [docs/WIRING.md](docs/WIRING.md#camera-cable-usb-a-to-mx125-4-pin).
+- **The factory screen board** (the WonderMaker board with the touchscreen, [section 7](#7-set-up-the-wondermaker-screen-board-the-touchscreen)) stays in the printer: it is the touchscreen. **It needs its own 24 V power.** Until now its cable went to the main board's USB connector and the main board powered it. With the Pi connected to the main board instead, that cable is disconnected, so the screen board must be powered from the printer's power supply (PSU):
+  - **Buy** a 4-wire **JST 2.54 mm (JST-XH) cable with a female plug**, for example [this one on AliExpress](https://a.aliexpress.com/_m0nXez5) (black cable with red, black, white and green or yellow wires).
+  - **Keep the female side** (it plugs onto the screen board) and **cut off the male side**. Strip the end of the **red** and the **black** wire.
+  - **Red = 24 V positive, black = ground (negative).** Connect **red to the PSU's V+ (+24 V) terminal** and **black to its V- (0 V) terminal**, the DC output side. The other two wires (white and green or yellow) are not used: cut them short and cover each end with tape or heat shrink so they can never touch anything.
+  - The female end goes onto the **4-pin socket of the screen board** where the old cable from the main board was plugged in.
 
-  ![USB-A to MX1.25 4-pin camera cable](docs/img/cable-usb-a-to-mx125-camera.jpg)
+  ![Screen board power cable: female plug kept, male side cut, red to V+, black to V-](docs/img/screen-power-cable.svg)
+
+  The wires run straight through the cable, so the order is the same on both plugs, pin 1 to pin 4: **red, black, yellow, green**.
+
+  ![The cable: female and male plug lined up, red black yellow green](docs/img/screen-power-cable-order.svg)
+
+  > ## ⚠️ WARNING: CHECK THE WIRE COLOURS ON THE FEMALE PLUG BEFORE YOU PLUG IT IN
+  >
+  > **The RED wire and the BLACK wire must sit on the right pins of the screen board's socket: red on the pin that carries +24 V, black on the pin that carries ground (the same two pins the red and black wires of the original cable used).** Hold the plug against the socket and check, wire by wire, that red and black line up with those two pins **before** you push it on. The seller's wire order is not always the same as the board's.
+  >
+  > **If the colours do not match:** do **not** plug it in. **Unpin the wires from the female plug** (lift the small latch of each metal pin with a thin needle or a small flat screwdriver and pull the wire out backwards) and **push each wire into the correct pin socket of the plug** so red is on the +24 V pin and black on the ground pin. Then check again, with the printer unplugged, before you power it on.
+  >
+  > A reversed or shifted plug sends 24 V to the wrong pin and **burns the screen board**. A burnt board cannot be undone.
+
+  > **WARNING: never connect these wires to the 115 V / 220 V (mains) side of the PSU** (the L, N and ground screw terminals where the power cord comes in). Use only the **V+ and V-** terminals of the 24 V DC output. Work with the printer **unplugged**, check the colours and the polarity twice, and only then power on. Reversed polarity or mains voltage destroys the screen board and can hurt you.
+
+- **Optional: the factory camera plugged straight into the Pi.** You do not need this if you use the screen board: the factory camera stays plugged into the screen board and the installer streams it from there to Fluidd (the stream is called **Camera**, see [Webcams](#the-factory-camera-on-the-screen-board-2190)). Only if you want the camera on a USB port of the Pi instead (or you have no screen board), you need a **USB-A to MX1.25 (1.25 mm pitch) 4-pin camera cable, at least 1 m (3 ft) long**. Wire colours: red 5 V, white Data-, green Data+, black GND. Details: [docs/WIRING.md](docs/WIRING.md#optional-camera-cable-usb-a-to-mx125-4-pin).
+
+  ![Optional: USB-A to MX1.25 4-pin camera cable](docs/img/cable-usb-a-to-mx125-camera.jpg)
 - Nothing else: Klipper, Moonraker and the printer settings are in this repository (see 3.1).
 
 ### 2.2 How it is connected
@@ -192,7 +228,7 @@ The screen/host board's job (screen, Wi-Fi, running Klipper) moves to the Pi. St
 
 ### 2.3 What is not covered
 
-The original touchscreen of the Ultra-S is not replaced one-to-one. Use Fluidd in a browser, or connect a screen to the Pi (see 6, KlipperScreen on the Raspberry Pi).
+The original touchscreen of the Ultra-S is not replaced one-to-one: it keeps running on the factory screen board with the ZR Tools pages ([section 7](#7-set-up-the-wondermaker-screen-board-the-touchscreen)). You can also use Fluidd in a browser.
 
 ## 3. Install
 
@@ -294,7 +330,7 @@ The installer first asks **which printer you have** (ZR Ultra or ZR Ultra-S; or 
 
 ### 3.3 Safety checks
 
-- It never flashes any firmware and never writes to the original screen board.
+- It flashes a board only after you answer yes (the load cell board's firmware V2, [4.1b](#41b-load-cell-board-firmware-v2)) and writes to the screen board only when you set the touchscreen up.
 - At the very end the installer **enables and starts Klipper, Moonraker, nginx and crowsnest**, so everything comes back after a reboot. It first runs the checks (USB bridge, can0, CAN devices, config, modules); a failed check is reported, and Klipper then shows the problem until you fix it. `--no-start` starts nothing; `--first-start` later does the checks and stops without starting if one fails.
 - Nothing runs on a schedule and nothing is backed up unless you ask (`--backup`).
 - A running print stops `--update`, `--repair`, `--restore`, `--undo` and `--first-start` (override with `--force`).
@@ -687,50 +723,40 @@ Without an Anycubic ACE Pro the ACE parts stay hidden. If you add one later, use
 
 ### Install the OrcaSlicer plugin (optional, works without an ACE Pro)
 
-> **Tested in OrcaSlicer on a WonderMaker ZR Ultra-S.** You need OrcaSlicer **2.5 or newer** (it has the plugin system).
+> **The plugin has its own repository now:** [ducati1198/wm-orca-slicer-plugin](https://github.com/ducati1198/wm-orca-slicer-plugin). It is one file, `wm_device.py`, and needs OrcaSlicer **2.5.2 or newer** (the first version with the plugin system). The old `orca_plugin/` folder of the Fluidd panel repository is gone.
 
-The plugin ([WM Toolhead Mapper](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel/tree/main/orca_plugin), from the [wm-ultra-fluidd-acepro-panel](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel) repository) lets you pick, inside Orca, which toolhead prints each filament. When you send or export, it writes the choice at the top of the G-code, so the print needs no popup at start. It reads your four toolheads (colour, material, loaded or empty) from the printer, so an ACE Pro is not needed.
+It adds two things to OrcaSlicer:
 
-**On the Pi (once):** the plugin calls a macro (`WM_SET_TOOL_MAP`) that lives in the panel repository's `rpi_stats.cfg`. Install it with that repository's installer, then restart Klipper:
+- **A WM Device tab** next to Prepare and Preview: live status of the printer (camera, progress, the four toolheads with colour and material, temperatures, fans, move and control buttons), the printer's files, the last 25 prints and its messages. It talks to Moonraker, so it works with this Pi and with a factory printer.
+- **WM Tool Map**, a step of the slicing pipeline: after you slice, a window asks which toolhead (T0 to T3) prints each filament, and the choice is written at the top of the G-code, so the print needs no popup at start. **Cancel** there stops the export, so a cancelled job cannot start by mistake.
 
-```bash
-cd ~
-git clone https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel
-cd wm-ultra-fluidd-acepro-panel
-./installer.sh
-```
-
-(Already cloned? `cd ~/wm-ultra-fluidd-acepro-panel && git pull && ./installer.sh --update`.) Say **no** to the ACE Pro question if you have none.
+**On the Pi (once):** the plugin calls macros of the ZR Tools (`WM_SET_TOOL_MAP`, `_ZR_SET_TOOL_INFO`, `WM_CHAMBER_LIGHT`, `WM_UNLOAD_MENU`), so a normal install or update is enough. Moonraker must answer on port 7125 (the default).
 
 **In OrcaSlicer (once):**
 
-1. Download the plugin file: [`wm_toolhead_mapper.py`](https://raw.githubusercontent.com/ducati1198/wm-ultra-fluidd-acepro-panel/main/orca_plugin/wm_toolhead_mapper.py) (right-click, save as; keep the `.py` name). You can also download it from the [orca_plugin folder of the wm-ultra-fluidd-acepro-panel repository](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel/tree/main/orca_plugin): open `wm_toolhead_mapper.py` there and use the download button.
-2. Open Orca's **Printer settings → Connection** and make sure the host is your Pi's address, for example `192.168.0.50:7125`. The plugin uses it to read the toolheads.
-3. Open **File → Plugins**, use the split button **Browse plugins → Install local plugin**, and pick `wm_toolhead_mapper.py`.
-4. When Orca asks whether the plugin may connect to your printer, click **Yes**.
-5. The plugin brings two parts, **WM Toolheads** (the panel) and **WM Tool Map** (the G-code step). If the Plugins window shows them disabled, enable both.
-6. Switch Orca to **Advanced** mode. Open your **Process** settings → **Others** → **Slicing Pipeline Plugin**, add **WM Tool Map**, and save the process preset. Do this for each process preset you print with.
-7. Restart Orca. The **WM Toolheads** panel docks on the right of the 3D view.
+1. Download [`wm_device.py`](https://github.com/ducati1198/wm-orca-slicer-plugin) from the plugin repository (keep the `.py` name).
+2. Open **File → Plugins**, press **Install local plugin** and pick the file.
+3. Tick **Activate** for WM Device and approve the permission dialog (network access to your printer).
+4. A **WM Device** tab appears. Type your Pi's address (for example `192.168.0.50`) and press **Connect**. For a new printer, close and reopen Orca once, approve the dialog and connect again.
+5. For the toolhead choice: switch Orca to **Advanced** mode, open your **Process** settings → **Others** → **Slicing Pipeline Plugin**, add **WM Tool Map** and save the process preset (once per process preset you print with).
 
-**Use it:** in the panel, each filament shows its best toolhead (**Auto**: same material, closest colour, each toolhead used once). Change a row to a specific toolhead or **As sliced**, then slice and use **Upload and Print**. If you choose toolheads in Fluidd's **Choose toolheads** window for the same file, the Fluidd choice wins. Full details: [`orca_plugin/INSTALL.md`](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel/blob/main/orca_plugin/INSTALL.md).
+**Update:** download the new `wm_device.py` and install it again, pressing **Overwrite** (do not remove the old one first: your saved printer list lives in the plugin's data folder). If you choose toolheads in Fluidd's **Choose toolheads** window for the same file, the Fluidd choice wins. Full guide and troubleshooting: the [plugin README](https://github.com/ducati1198/wm-orca-slicer-plugin).
 
-## 6. KlipperScreen on the Raspberry Pi (touchscreen)
+## 6. The touchscreen: ZR Tools on KlipperScreen
 
-Use this if you connect a touchscreen directly to the Raspberry Pi. KlipperScreen runs on the Pi next to Klipper and Moonraker, with the ZR Tools panel. For the original WonderMaker screen board as the screen, see section 7 instead.
+The touchscreen is part of the install. The original WonderMaker screen board runs KlipperScreen with the **ZR Tools** pages, and the installer sets it up for you: the install asks **"Set up the touchscreen board now?"** (default yes), then the board's address and user; the board's password is asked once and never stored. Skipped it? Run `./installer.sh --screen-board t13dp@<board-ip>` any time (wiring and the board's own steps are in [section 7](#7-set-up-the-wondermaker-screen-board-the-touchscreen)).
 
-> **Tested on the WonderMaker screen board.** A screen connected directly to a Pi has not been tried. Please report what you see.
+The Pi itself does not run KlipperScreen (since 2.27.0): the Pi gets the ZR Tools macros the screen needs, and a KlipperScreen found on a Pi by an older install is removed by the update (its settings file is copied first).
 
-The installer asks **"Add a touchscreen?"** (default yes). Skip it with `--screen off`. Options:
+> **Tested on the WonderMaker screen board.**
 
 | Option | Meaning |
 |---|---|
-| `--screen on\|off\|macros` | `on`: KlipperScreen on the Pi (for a screen plugged into the Pi). `off`: nothing. `macros`: only the ZR Tools macros in `printer.cfg`, for people who use the WonderMaker screen board (section 7) |
+| `--screen-board user@host` | install or repair the touchscreen on the screen board over ssh |
+| `--screen on\|off\|macros` | what the Pi installs: `macros` (the default, and what `on` means now) puts only the ZR Tools macros in `printer.cfg`; `off` installs nothing |
 | `--screen-layout tabs\|grid` | `tabs` (default): big touch buttons with bottom tabs. `grid`: cards on a home page |
-| `--screen-test` | read-only: shows the screen and touch device found |
 
-What it does: installs [KlipperScreen](https://github.com/KlipperScreen/KlipperScreen) pinned to one tested commit (`34610ce`, so a later upstream change cannot break it), copies the ZR Tools panel into it, adds the helper macros (`zr_tools.cfg`) to `printer.cfg` and enables the `KlipperScreen` service. KlipperScreen's own home screen and menus stay as they are; ZR Tools is one extra menu entry.
-
-The screen is detected for you (the video output and the touch device through udev). The default size is **Comfortable** (big touch buttons); on the Settings page you can pick Compact, or Auto.
+On the board the installer installs [KlipperScreen](https://github.com/KlipperScreen/KlipperScreen) pinned to one tested version (so a later upstream change cannot break it) and copies the ZR Tools panel into it. The default size is **Comfortable** (big touch buttons); on the Settings page you can pick Compact, or Auto.
 
 **Screen sizes and orientation.** ZR Tools adapts to the size and to wide or tall screens. The sizes it is built for:
 
@@ -768,7 +794,7 @@ Auto uses Compact when the short side is 520 px or less, or the long side is 900
 
 **Since 2.38.0 (screen S1.4.0):** the top bar shows the temperature of all four nozzles (the tool number is inside the icon, the tool on the carriage has a blue outline); **Move**: Z up brings the bed closer to the nozzle and every button flashes blue when pressed; the **More > System** tile is called **Uninstall KlipperScreen**; the Toolhead pages have an **Extrude menu** button (Extrude / Retract without moving the head, with a Cool button), the Unload menu works like the Load menu (tick several tools), and PA / Nylon is 260 C, all PLA types and Marble 220 C. On the Pi: the tool gate stops a tool change, load, unload or print start when a tool is not in its dock, `WM_EXTRUDE_MENU` extrudes or retracts, the Fluidd switch `Wipe_Slow_Fast` makes the nozzle wipe slow, fast, slow, fast, and the head wipes while a nozzle cools (see the [changelog](CHANGELOG.md#2380)).
 
-**Since 2.33.0 (screen S1.3.0):** the screen board shows only the important green banners; **More > Print map** draws which file filament prints on which toolhead; **More > System** has **Factory software** (switch to the factory software without removing anything, see [Go back to the factory software](#screen-boards)), **Reboot screen** (restarts only the screen board), **Reboot the Pi** and **Shut down the Pi** (each asks first, not during a print). The ACE **Load** and **Unload** buttons open the macro's own Start window with a **What it does** button. The same window style is now used by `WM_BED_PID`, `WM_RESUME_TOOL`, `WM_NOZZLE_GROWTH`, `ACE_WM_LOAD` and `ACE_WM_UNLOAD`. The tool change at the dock runs at factory speed and slows down for the last 15 mm in front of the tool (`change_macros.cfg`).
+**Since 2.33.0 (screen S1.3.0):** the screen board shows only the important green banners; **More > Print map** draws which file filament prints on which toolhead; **More > System** has **Factory software** (switch to the factory software without removing anything, see [Go back to the factory software](#the-screen-board-menu)), **Reboot screen** (restarts only the screen board), **Reboot the Pi** and **Shut down the Pi** (each asks first, not during a print). The ACE **Load** and **Unload** buttons open the macro's own Start window with a **What it does** button. The same window style is now used by `WM_BED_PID`, `WM_RESUME_TOOL`, `WM_NOZZLE_GROWTH`, `ACE_WM_LOAD` and `ACE_WM_UNLOAD`. The tool change at the dock runs at factory speed and slows down for the last 15 mm in front of the tool (`change_macros.cfg`).
 
 **Since 2.9.0** (changes to KlipperScreen's own files, made by `zr_tools/patch_ks_wm.py` from the list `zr_tools/ks_wm_patches.json`; each file is copied to `<file>.wm-orig` first, and a KlipperScreen of another version is left alone with a warning):
 
@@ -831,15 +857,13 @@ The `grid` layout shows the same pages as cards instead of tabs;.
 
 `--update`, `--repair` and `--doctor` copy the panel files back if a KlipperScreen update removed them. Using the original WonderMaker screen board as the KlipperScreen is section 7.
 
-## 7. KlipperScreen on the WonderMaker screen board (optional)
+## 7. Set up the WonderMaker screen board (the touchscreen)
 
 ### Power the screen board first (24 V and ground)
 
-The screen board needs **24 V and ground** from the printer's power supply. On the board's **8-pin connector** (the larger of the two sockets), use the **bottom pin of the right-hand column for 24 V (red wire)** and the **pin directly above it for ground (black wire)**:
+The screen board needs **24 V and ground** from the printer's power supply (PSU). Its old cable came from the main board, and that cable is disconnected now. Power it with the **4-wire JST 2.54 mm cable** described in [section 2.1](#21-what-you-need): keep the female plug, cut the male side, red to the PSU's V+ (+24 V), black to V- (0 V), and **check that red and black line up with the +24 V and ground pins of the board's 4-pin socket before you plug it in** (if not, unpin the wires and put them in the right pin sockets).
 
-![Screen board power pins: 24 V and ground on the 8-pin connector](docs/img/screen-board-power.png)
-
-> **WARNING: connect 24 V only to that one pin (red wire). Never put 24 V on any other pin of the board: not the other 7 pins of this connector, not the small 2-pin connector, and not any signal, data, UART, USB or display pin.** Those pins are not made for 24 V and **you will burn the screen board**. Check the pins twice with the printer switched off and unplugged before you power it on. A wrong wire cannot be undone.
+> **WARNING: 24 V only on the +24 V pin (red wire), ground only on the ground pin (black wire). Never put 24 V on any other pin of the board, and never on the 115 V / 220 V side of the PSU.** A wrong wire **burns the screen board** and cannot be undone. Check twice with the printer switched off and unplugged before you power it on.
 
 Run `bash scripts/screen_board.sh` on the board to get this menu:
 
@@ -1124,7 +1148,7 @@ tools/split_suite.py    cuts run_tests.sh into its parts and finds which part ne
 
 ## 11. Credits and license
 
-Klipper, Moonraker and Fluidd are their own projects and licenses. The Anycubic ACE Pro and WonderMaker are trademarks of their owners; this project is unaffiliated. Layout inspired by [acepro-any-klipper](https://github.com/ducati1198/acepro-any-klipper). The Fluidd Toolheads card, the ACE Pro driver config and the OrcaSlicer plugin live in [wm-ultra-fluidd-acepro-panel](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel) ([plugin](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel/tree/main/orca_plugin)). The speed test uses [klipper_auto_speed](https://github.com/Anonoei/klipper_auto_speed) by Anonoei (MIT licence, kept with the files in `klippy/extras/autospeed/LICENSE`), with the changes for this printer listed in section 4.6. This repository is under the GPL v3, see [LICENSE](LICENSE).
+Klipper, Moonraker and Fluidd are their own projects and licenses. The Anycubic ACE Pro and WonderMaker are trademarks of their owners; this project is unaffiliated. Layout inspired by [acepro-any-klipper](https://github.com/ducati1198/acepro-any-klipper). The Fluidd Toolheads card, the ACE Pro driver config and the OrcaSlicer plugin live in [wm-ultra-fluidd-acepro-panel](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel) ([plugin](https://github.com/ducati1198/wm-orca-slicer-plugin)). The speed test uses [klipper_auto_speed](https://github.com/Anonoei/klipper_auto_speed) by Anonoei (MIT licence, kept with the files in `klippy/extras/autospeed/LICENSE`), with the changes for this printer listed in section 4.6. This repository is under the GPL v3, see [LICENSE](LICENSE).
 
 ## Tools: new WonderMaker releases (tools/wm-release)
 

@@ -35,7 +35,7 @@ Hidden file `.moonraker.conf.bkp` exists (Moonraker's own backup of the file).
 | Macros (Klipper side) | `action_call_remote_method("set_device_power", device="chamber_light", state=...)` in `WM_CHAMBER_LIGHT`; timelapse macros call `timelapse_newframe`, `timelapse_render` via `action_call_remote_method` | chamber light, timelapse |
 | Screen board (KlipperScreen patches, `zr_tools`) | Moonraker websocket and `machine.device_power.post_device` | Light buttons, status pages |
 | Fluidd patched build | Moonraker websocket subscriptions: `ace_instance_0`, `filament_switch_sensor path_N` / `filament<N>`, `save_variables`, `print_stats`, `gcode_macro *`; file metadata `/server/files/metadata` | Toolheads card, Choose toolheads window |
-| OrcaSlicer plugin `orca_plugin/spool_toolhead_mapper.py` | `/server/files/list`, `/server/files/metadata`, `/printer/objects/query` | spool to toolhead mapping before print |
+| OrcaSlicer plugin `wm_device.py` (repository wm-orca-slicer-plugin) | `/server/files/list`, `/server/files/metadata`, `/printer/objects/query` | spool to toolhead mapping before print |
 
 ## Custom things
 - Two extra `update_manager` entries (installer and panel) that really install on Update (services `wm-pi-update`, `wm-panel-update`).

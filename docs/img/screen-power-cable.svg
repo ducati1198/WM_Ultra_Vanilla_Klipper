@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 392" font-family="Helvetica,Arial,sans-serif">
+<rect width="760" height="392" fill="#ffffff"/>
+<text x="20" y="30" font-size="18" font-weight="bold" fill="#111">Power cable for the screen board (24 V)</text>
+<!-- female plug -->
+<rect x="20" y="70" width="90" height="120" rx="8" fill="#f1efe8" stroke="#555" stroke-width="2"/>
+<g fill="#888"><rect x="38" y="84" width="16" height="22"/><rect x="38" y="112" width="16" height="22"/><rect x="38" y="140" width="16" height="22"/><rect x="38" y="168" width="16" height="14"/></g>
+<text x="20" y="214" font-size="13" fill="#111">Female JST 2.54 plug</text>
+<text x="20" y="231" font-size="13" fill="#111">KEEP this side: it goes on</text>
+<text x="20" y="248" font-size="13" fill="#111">the screen board's 4-pin socket</text>
+<!-- wires -->
+<path d="M110 95 H330" stroke="#d62020" stroke-width="7" fill="none"/>
+<path d="M110 123 H330" stroke="#111" stroke-width="7" fill="none"/>
+<path d="M110 151 H250" stroke="#bbb" stroke-width="7" fill="none"/>
+<path d="M110 179 H250" stroke="#e0b800" stroke-width="7" fill="none"/>
+<!-- cut mark -->
+<line x1="215" y1="60" x2="215" y2="200" stroke="#d62020" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="150" y="52" font-size="13" fill="#d62020">cut off the male side here</text>
+<!-- unused ends -->
+<rect x="250" y="146" width="14" height="10" fill="#333"/><rect x="250" y="174" width="14" height="10" fill="#333"/>
+<text x="272" y="156" font-size="13" fill="#111">white: not used, tape it</text>
+<text x="272" y="184" font-size="13" fill="#111">green or yellow: not used, tape it</text>
+<!-- PSU -->
+<rect x="470" y="70" width="270" height="170" rx="8" fill="#eef2f7" stroke="#555" stroke-width="2"/>
+<text x="485" y="94" font-size="14" font-weight="bold" fill="#111">Power supply (PSU), DC side</text>
+<circle cx="520" cy="128" r="12" fill="#d62020"/><text x="545" y="133" font-size="14" fill="#111">V+  (+24 V)</text>
+<circle cx="520" cy="168" r="12" fill="#111"/><text x="545" y="173" font-size="14" fill="#111">V-  (0 V, ground)</text>
+<path d="M330 95 H470 V128 H532" stroke="#d62020" stroke-width="4" fill="none"/>
+<path d="M330 123 H455 V168 H532" stroke="#111" stroke-width="4" fill="none"/>
+<text x="335" y="86" font-size="13" fill="#d62020">red</text><text x="335" y="116" font-size="13" fill="#111">black</text>
+<!-- warning -->
+<rect x="20" y="268" width="720" height="48" rx="6" fill="#fff4f4" stroke="#d62020" stroke-width="2"/>
+<text x="34" y="289" font-size="14" font-weight="bold" fill="#b00000">WARNING: never to the 115 V / 220 V side (L, N, earth) of the PSU.</text>
+<text x="34" y="307" font-size="13" fill="#b00000">Only V+ and V-. Printer unplugged while you wire it. Check the colours twice.</text>
+<rect x="20" y="326" width="720" height="52" rx="6" fill="#fff4f4" stroke="#d62020" stroke-width="2"/>
+<text x="34" y="347" font-size="14" font-weight="bold" fill="#b00000">CHECK: red and black on the plug must match the board's +24 V and ground pins.</text>
+<text x="34" y="366" font-size="13" fill="#b00000">No match? Unpin the wires from the female plug and put them in the right pin sockets.</text>
+</svg>

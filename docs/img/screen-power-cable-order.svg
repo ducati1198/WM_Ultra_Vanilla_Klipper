@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" font-family="Helvetica,Arial,sans-serif">
+<rect width="800" height="360" fill="#ffffff"/>
+<text x="20" y="30" font-size="18" font-weight="bold" fill="#111">The cable: both plugs, same wire order, pin 1 to pin 4</text>
+<!-- FEMALE plug (left) -->
+<text x="40" y="62" font-size="15" font-weight="bold" fill="#111">FEMALE plug</text>
+<text x="40" y="80" font-size="12" fill="#444">(KEEP: goes on the screen board)</text>
+<rect x="40" y="100" width="110" height="200" rx="10" fill="#f1efe8" stroke="#555" stroke-width="3"/>
+
+<text x="95" y="256" font-size="1" fill="#fff"> </text>
+<!-- MALE plug (right) -->
+<text x="610" y="62" font-size="15" font-weight="bold" fill="#111">MALE plug</text>
+<text x="610" y="80" font-size="12" fill="#444">(CUT OFF this side)</text>
+<rect x="640" y="100" width="120" height="200" rx="6" fill="#e9e6dc" stroke="#555" stroke-width="3"/>
+<g fill="#b8860b" stroke="#6b4f00" stroke-width="1.5"><rect x="660" y="124" width="60" height="14" rx="2"/><rect x="660" y="174" width="60" height="14" rx="2"/><rect x="660" y="224" width="60" height="14" rx="2"/><rect x="660" y="268" width="60" height="14" rx="2"/></g>
+<!-- wires, 4 straight parallel lines, same order both ends -->
+<g stroke-width="9" fill="none" stroke-linecap="butt">
+<path d="M75 131 H665" stroke="#d62020"/>
+<path d="M75 181 H665" stroke="#111111"/>
+<path d="M75 231 H665" stroke="#e8c400"/>
+<path d="M75 279 H665" stroke="#1f9d3a"/>
+</g>
+<g fill="#222" stroke="#f1efe8" stroke-width="2"><rect x="62" y="116" width="26" height="30" rx="3"/><rect x="62" y="166" width="26" height="30" rx="3"/><rect x="62" y="216" width="26" height="30" rx="3"/><rect x="62" y="264" width="26" height="30" rx="3"/></g>
+<!-- cut line -->
+<line x1="590" y1="92" x2="590" y2="308" stroke="#d62020" stroke-width="2.5" stroke-dasharray="7 6"/>
+<text x="500" y="326" font-size="13" fill="#d62020">cut here, strip red and black</text>
+<!-- labels on the wires -->
+<g font-size="14" font-weight="bold">
+<text x="230" y="114" fill="#d62020">1  RED  = +24 V</text>
+<text x="230" y="164" fill="#111">2  BLACK  = ground (0 V)</text>
+<text x="230" y="214" fill="#9a7d00">3  YELLOW  = not used (tape it)</text>
+<text x="230" y="262" fill="#1f7a32">4  GREEN  = not used (tape it)</text>
+</g>
+<!-- pin numbers at plugs -->
+<g font-size="12" fill="#444" text-anchor="middle"><text x="167" y="113">1</text><text x="167" y="163">2</text><text x="167" y="213">3</text><text x="167" y="261">4</text></g>
+<text x="20" y="348" font-size="13" fill="#b00000">Red and black must line up with the +24 V and ground pins of the board's socket. If not: unpin and re-pin the wires.</text>
+</svg>
