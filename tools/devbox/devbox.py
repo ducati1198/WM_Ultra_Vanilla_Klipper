@@ -193,6 +193,10 @@ def extract_dicts(out_dir, quiet=False):
             say("  %s dictionary %-5s %-34s %s" % (OK, key, j["version"], j["config"].get("MCU", "?")))
     if "main" not in got:
         die("main MCU firmware (klipper.bin) not found in %s" % src)
+    host = json.loads(json.dumps(got["main"]))   # B-087: the Pi's own MCU: same protocol, the Pi's pin names
+    host["enumerations"]["pin"] = HOST_PINS
+    host["config"]["MCU"] = "linux"
+    json.dump(host, open(os.path.join(out_dir, "host.json"), "w"))
     if "cell" not in got and "thr" in got:
         shutil.copyfile(os.path.join(out_dir, "thr.json"), os.path.join(out_dir, "cell.json"))
         if not quiet:
@@ -219,9 +223,36 @@ def mcu_names(folder=None):
     return names
 
 
-def dict_for(name):
+# B-087: the Pi's own pins (the host MCU, service klipper-mcu). A pin like rpi:gpio17 is valid on the real machine, so the fake MCU of the
+# host gets the pin names of Klipper's Linux process dictionary (the same ranges as its klipper.dict), not those of a board
+HOST_SERIAL = "/tmp/klipper_host_mcu"
+HOST_PINS = dict([("analog0", [4096, 8]), ("gpio0", [0, 288])]
+                 + [("gpiochip%d/gpio0" % i, [i * 288, 288]) for i in range(16)]
+                 + [("pwmchip%d/pwm0" % i, [65536 + i * 16, 16]) for i in range(8)])
+
+
+def host_mcu_names(folder=None):
+    """names of the [mcu NAME] sections that are the Pi's own host MCU (serial /tmp/klipper_host_mcu)"""
+    names = []
+    for root, _, files in os.walk(folder or CFG):
+        for fn in files:
+            if not fn.endswith(".cfg") or ".before-" in fn or ".zrbak" in fn:
+                continue
+            try:
+                text = open(os.path.join(root, fn), errors="replace").read()
+            except OSError:
+                continue
+            for m in re.finditer(r"^\[mcu\s+([^\]\s]+)\]([^\[]*)", text, re.M):
+                if HOST_SERIAL in m.group(2) and m.group(1) not in names:
+                    names.append(m.group(1))
+    return names
+
+
+def dict_for(name, hosts=()):
     if not name:
         return "main"
+    if name in hosts or name == "rpi":
+        return "host"
     for prefix, key in DICT_FOR:
         if name.upper().startswith(prefix):
             return key
@@ -420,11 +451,12 @@ def cmd_on(a):
     tokens = strip_dev_args(shlex.split(m.group(1)))
     tokens = [DEV_PRINTER_CFG if t == os.path.join(CFG, "printer.cfg") else t for t in tokens]
     names = mcu_names()
+    hosts = host_mcu_names()
     tokens += ["-o", os.path.join(DEV, "out", "mcu")]
     tokens += ["-d", os.path.join(dicts, "main.json")]
     for n in names:
         if n:
-            tokens += ["-d", "%s=%s" % (n, os.path.join(dicts, dict_for(n) + ".json"))]
+            tokens += ["-d", "%s=%s" % (n, os.path.join(dicts, dict_for(n, hosts) + ".json"))]
     write_args(tokens)
     say("  %s Klipper arguments changed: %d fake MCUs (%s)" % (OK, len(names), ", ".join(n or "main" for n in names)))
     if not restart_klipper():
@@ -583,9 +615,10 @@ def cmd_check(a):
         os.makedirs(out); open(os.path.join(tmp, "in.gcode"), "w").close()
         cmd = [py, klippy, os.path.join(cdir, "printer.cfg"), "-i", os.path.join(tmp, "in.gcode"), "-o", os.path.join(out, "mcu"),
                "-l", os.path.join(tmp, "log"), "-d", os.path.join(dicts, "main.json")]
+        hosts = host_mcu_names(cdir)
         for n in mcu_names(cdir):
             if n:
-                cmd += ["-d", "%s=%s" % (n, os.path.join(dicts, dict_for(n) + ".json"))]
+                cmd += ["-d", "%s=%s" % (n, os.path.join(dicts, dict_for(n, hosts) + ".json"))]
         try:
             r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=a.timeout, cwd=KLIPPER)
         except subprocess.TimeoutExpired:

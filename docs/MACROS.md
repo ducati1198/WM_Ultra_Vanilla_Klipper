@@ -3601,11 +3601,11 @@ Installer part: nozzle macros, flow matching, auto speed
 - **Risk**: none  |  **Tags**: calibration  |  **Fluidd**: —
 - **Tested**: no per-macro record in FIX-LOG.md
 
-## rpi_pi.cfg
-Installer part: Pi/board sensors, chamber light
+## rpi_light.cfg
+Chamber light macro (own file since 2.39.7; before it lived in rpi_pi.cfg)
 
 ### WM_CHAMBER_LIGHT
-- **File / lines**: rpi_pi.cfg L80-89 (gcode_macro)
+- **File / lines**: rpi_light.cfg L4-11 (gcode_macro)
 - **What it does**: Chamber light STATE=on, off or toggle (default toggle)
 - **Calls**: -
 - **Called by**: START_PRINT

@@ -55,6 +55,44 @@ class Tool(unittest.TestCase):
         self.assertEqual([D.dict_for(n) for n in ("T0", "T3", "EX_T", "HUB", "CELL", "SOMETHING")],
                          ["thr", "thr", "ext", "hub", "cell", "thr"])
 
+    def test_host_mcu_gets_the_pis_pin_names_B087(self):
+        # B-087: a fan or sensor on the Pi's own pin (rpi:gpio17) is valid; the check must not call it "not a valid pin name"
+        self.assertEqual(D.dict_for("rpi"), "host")
+        self.assertEqual(D.dict_for("MYHOST", ("MYHOST",)), "host")
+        self.assertEqual(D.dict_for("T0", ("MYHOST",)), "thr")
+        d = tempfile.mkdtemp(dir=TMP)
+        write(os.path.join(d, "printer.cfg"), "[mcu]\nserial: x\n[include a.cfg]\n")
+        write(os.path.join(d, "a.cfg"), "# the host MCU\n[mcu pi]\nserial: /tmp/klipper_host_mcu\n[mcu T0]\ncanbus_uuid: 1\n")
+        write(os.path.join(d, "a.cfg.before-update"), "[mcu old]\nserial: /tmp/klipper_host_mcu\n")
+        self.assertEqual(D.host_mcu_names(d), ["pi"])
+        for pin in ("gpio17", "gpiochip0/gpio17", "gpiochip4/gpio4", "analog0", "pwmchip0/pwm0"):
+            base = pin.rstrip("0123456789")
+            self.assertTrue(any(k.rstrip("0123456789") == base for k in D.HOST_PINS), pin)
+        self.assertEqual(D.HOST_PINS["gpio0"], [0, 288])
+        out = tempfile.mkdtemp(dir=TMP)
+        try:
+            D.extract_dicts(out, quiet=True)
+        except SystemExit:
+            self.skipTest("firmware not in this checkout")
+        import json
+        j = json.load(open(os.path.join(out, "host.json")))
+        self.assertEqual(j["enumerations"]["pin"], {k: list(v) for k, v in D.HOST_PINS.items()})
+        self.assertEqual(j["config"]["MCU"], "linux")
+        self.assertNotEqual(json.load(open(os.path.join(out, "main.json")))["enumerations"]["pin"], j["enumerations"]["pin"])
+
+    @unittest.skipUnless(os.path.exists(os.path.expanduser("~/klipper/klippy/klippy.py")) and os.path.exists(os.path.expanduser("~/printer_data/config/printer.cfg")),
+                         "needs Klipper and a real config on this machine")
+    def test_check_accepts_a_fan_on_the_pis_own_pin_B087(self):
+        live = os.path.expanduser("~/printer_data/config")
+        cfg = os.path.join(tempfile.mkdtemp(dir=TMP), "cfg")
+        shutil.copytree(live, cfg, ignore=shutil.ignore_patterns("backup"))
+        self.assertEqual(self._check(cfg)[0], 0)
+        with open(os.path.join(cfg, "printer.cfg"), "a") as f:   # a second host MCU name, so this also works where [mcu rpi] already exists
+            f.write("\n[mcu hosttest]\nserial: /tmp/klipper_host_mcu\n\n[temperature_fan hosttest_fan]\npin: hosttest:gpio17\nsensor_type: temperature_host\n"
+                    "min_temp: 0\nmax_temp: 85\ntarget_temp: 50\ncontrol: watermark\nmax_delta: 3\nmax_speed: 1.0\nmin_speed: 0\n")
+        rc, out = self._check(cfg)
+        self.assertEqual(rc, 0, out)
+
     def test_mcu_names_found_in_all_config_files(self):
         write(os.path.join(D.CFG, "printer.cfg"), "[mcu]\nserial: x\n[include a.cfg]\n")
         write(os.path.join(D.CFG, "a.cfg"), "[mcu T0]\ncanbus_uuid: 1\n[mcu HUB]\ncanbus_uuid: 2\n")

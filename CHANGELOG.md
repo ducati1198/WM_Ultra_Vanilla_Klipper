@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.39.7
+
+Release number follows the panel 1.25.7. Built on the pi400, tried there first.
+
+- **The update no longer warns about a fan on a Pi pin (B-087).** A fan such as `[temperature_fan raspberry_fan]` with `pin: rpi:gpio17` is correct Klipper, but the config check of the update said "Pin gpio17 is not a valid pin name on mcu rpi". The check (`tools/devbox/devbox.py`) now gives every Pi host MCU the Pi pin names, so that fan passes. Nothing about the printer changed; only the check.
+- **The chamber light macro has its own file (B-088).** `WM_CHAMBER_LIGHT` is now in `rpi_light.cfg` (included from `printer.cfg`) and the light step (`--light`) never writes `rpi_pi.cfg` any more, so a section you added to `rpi_pi.cfg` by hand is never touched by it. The first run on an older install moves the macro out of `rpi_pi.cfg` (its light part is removed, a copy of `rpi_pi.cfg` goes to `config/backup/rpi_pi.cfg.wm-before-light-move-STAMP`). If you changed the light part inside `rpi_pi.cfg` by hand, that change is only in the backup.
+- **Quick check and tests.** `tools/quick_check.sh` now runs every check in a subshell, so an `exit 1` inside one check no longer ends the script silently. The macro index header of `rpi_calibration.cfg` is refreshed. The first-run-calibration render checks follow F-294/F-295 (the Automatic or Manual question); a new check covers the question itself.
+- **Correction for 2.39.6:** its quick check was failing (stale macro index in `rpi_calibration.cfg`, plus the silent exit above). Nothing was wrong on the printers; both are fixed here.
+
 ## 2.39.6
 
 Release number follows the panel 1.25.6. Built on the pi400, copied by hand to the main printer and tried there.

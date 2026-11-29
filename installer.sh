@@ -499,7 +499,7 @@ rpi_names_migrate() {
     print_info "$n config file(s) renamed from wm_ to rpi_. Copies of the old files: $bak"
     print_info "Klipper reads the new names at its next restart; the screen board uploads rpi_chamber_light.json after its own update."
 }
-# rpi_pi.cfg is written by scripts/wm_rpi_pi.py from the parts this Pi uses (host MCU, Pi temperature, board temperatures, chamber light)
+# rpi_pi.cfg is written by scripts/wm_rpi_pi.py from the parts this Pi uses (host MCU, Pi temperature, board temperatures). The chamber light macro is its own file, rpi_light.cfg (since 2.39.7)
 rpipi_py() { echo "$SCRIPT_DIR/scripts/wm_rpi_pi.py"; }
 rpipi_has() { python3 -I "$(rpipi_py)" has "$HOME_DIR/printer_data/config" "$1" >/dev/null 2>&1; }
 rpipi_include() {   # [include rpi_pi.cfg] above the other includes (a copy of printer.cfg first); nothing when it is there already
@@ -526,7 +526,7 @@ rpipi_step() {   # rpi_pi.cfg: old separate files become parts, the Pi temperatu
     local cd="$HOME_DIR/printer_data/config" ex="$HOME_DIR/klipper/klippy/extras" out rc
     [ -f "$(rpipi_py)" ] || return 0
     out="$(python3 -I "$(rpipi_py)" migrate "$cd" "$ULTRA/config/$(date +%F)/rpi-pi-$STAMP" 2>&1)"; rc=$?
-    [ "$rc" = 10 ] && { echo "$out" | sed 's/^/        /'; print_info "rpi_pi.cfg now holds the host MCU, the temperatures and the chamber light (old files kept in ~/ultra-backup/config/<date>/rpi-pi-$STAMP)"; }
+    [ "$rc" = 10 ] && { echo "$out" | sed 's/^/        /'; print_info "rpi_pi.cfg now holds the host MCU and the temperatures (old files kept in ~/ultra-backup/config/<date>/rpi-pi-$STAMP)"; }
     if [ ! -d "$ex" ] || [ -f "$ex/temperature_host.py" ]; then   # the Pi temperature needs Klipper's temperature_host
         python3 -I "$(rpipi_py)" set "$cd" pi-temp "$SCRIPT_DIR/config/rpi_pi_temp.cfg" || print_warning "rpi_pi.cfg: the Pi temperature part could not be written"
     fi
@@ -549,7 +549,7 @@ rpicfg_role() {   # $1 = rpi-cfg file, $2 = name | effect: what the file is, and
 rpicfg_included() { grep -qE "^[[:space:]]*\[include[[:space:]]+$1[[:space:]]*\]" "$HOME_DIR/printer_data/config/printer.cfg" 2>/dev/null; }
 step_rpicfg() {   # the Pi's own config files (repo folder rpi-cfg/, not WonderMaker's): copy them and include them in printer.cfg
     print_header "Step 4c: the Pi's calibration macros (rpi-cfg)"
-    why "WonderMaker's screen has buttons for bed leveling, vibration compensation, nozzle PID, tool offsets and probe calibration. The Pi has no such screen, so rpi-cfg/rpi_calibration.cfg adds the same actions as macros you start from Fluidd (WM_BED_LEVELING, WM_FIRST_RUN_CAL, ...). The same file holds the Z offset tools (WM_FULL_OFFSET_CAL, WM_OFFSETS_Z_HOT, WM_Z_TRIM_MENU); rpi_base.cfg holds the small helpers (switch pins, unload menu WM_UNLOAD_MENU, start-up safety check, head sensor load queue, live Z), rpi_homing.cfg the homing and idle timeout, rpi_bed_soak.cfg the bed warp wait before the bed mesh (switch Bed_Warp_Stabilisation, on by default) and its measurement, and rpi_pi.cfg (written here) the Pi side: host MCU, temperatures, chamber light. They are the Pi's own files, not WonderMaker's: a WonderMaker update never changes them."
+    why "WonderMaker's screen has buttons for bed leveling, vibration compensation, nozzle PID, tool offsets and probe calibration. The Pi has no such screen, so rpi-cfg/rpi_calibration.cfg adds the same actions as macros you start from Fluidd (WM_BED_LEVELING, WM_FIRST_RUN_CAL, ...). The same file holds the Z offset tools (WM_FULL_OFFSET_CAL, WM_OFFSETS_Z_HOT, WM_Z_TRIM_MENU); rpi_base.cfg holds the small helpers (switch pins, unload menu WM_UNLOAD_MENU, start-up safety check, head sensor load queue, live Z), rpi_homing.cfg the homing and idle timeout, rpi_bed_soak.cfg the bed warp wait before the bed mesh (switch Bed_Warp_Stabilisation, on by default) and its measurement, and rpi_pi.cfg (written here) the Pi side: host MCU and temperatures (the chamber light macro is the file rpi_light.cfg, set up with the screen board). They are the Pi's own files, not WonderMaker's: a WonderMaker update never changes them."
     local cd="$HOME_DIR/printer_data/config" cfg="$HOME_DIR/printer_data/config/printer.cfg" f
     [ -n "$(rpicfg_list)" ] || { print_warning "the rpi-cfg folder is missing from this repository: calibration macros not installed"; return 0; }
     if [ "$DRY" = 1 ] || [ ! -f "$cfg" ]; then echo -e "  ${DIM}would copy rpi-cfg/*.cfg into the config folder and add an [include] line for each to printer.cfg${NC}"; return 0; fi
@@ -619,12 +619,26 @@ step_light_watch() {   # the screen board announces its chamber light (rpi_chamb
     SUDO systemctl enable --now wm-light.path
     rm -f "$pth" "$svc"
 }
+light_macro_install() {   # B-088 (2.39.7): the macro WM_CHAMBER_LIGHT is the file rpi_light.cfg: a 3-way merge like the other Pi files, its own include line. rpi_pi.cfg belongs to this machine and the light step does not write it. An old part "light" in rpi_pi.cfg is taken out in the same step (a copy goes to backup/), so the macro is never defined twice when Klipper restarts
+    local cd="$HOME_DIR/printer_data/config" cfg="$HOME_DIR/printer_data/config/printer.cfg" f=rpi_light.cfg
+    filemerge_one "$cd/$f" "$SCRIPT_DIR/config/$f" "config/$f" || { print_warning "$f could not be merged: left as it is"; return 1; }
+    if rpicfg_included "$f"; then print_success "WM_CHAMBER_LIGHT is installed ($f)"
+    else
+        cp "$cfg" "$cfg.wm-before-light-$STAMP"
+        if grep -q '^\[include ' "$cfg"; then sed -i "0,/^\[include /s//[include $f]\n&/" "$cfg"; else sed -i "1i [include $f]" "$cfg"; fi
+        print_success "WM_CHAMBER_LIGHT is installed ($f, included in printer.cfg; copy of the old printer.cfg: printer.cfg.wm-before-light-$STAMP)"
+    fi
+    if [ -f "$(rpipi_py)" ] && rpipi_has light; then
+        mkdir -p "$cd/backup" && cp -p "$cd/rpi_pi.cfg" "$cd/backup/rpi_pi.cfg.wm-before-light-move-$STAMP"
+        python3 -I "$(rpipi_py)" del "$cd" light && print_info "WM_CHAMBER_LIGHT moved out of rpi_pi.cfg into $f (copy of rpi_pi.cfg: backup/rpi_pi.cfg.wm-before-light-move-$STAMP)"
+    fi
+}
 step_light() {   # ./installer.sh --light, and in every install and update: the chamber light as a Moonraker power device
     print_header "Chamber light"
     step_light_watch
     why "The chamber light hangs on the screen board. As the Moonraker power device chamber_light it is switched by the Fluidd Toolheads card, by the Light buttons on the touchscreen and by the macro WM_CHAMBER_LIGHT, and all three always show the same state. A print turns it on at its start. The board tells the Pi its address by itself (rpi_chamber_light.json), so this step only works once a screen board is installed and has started."
     local cd="$HOME_DIR/printer_data/config" conf="$HOME_DIR/printer_data/config/moonraker.conf" cfg="$HOME_DIR/printer_data/config/printer.cfg" url rc
-    if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would add [power chamber_light] to moonraker.conf and WM_CHAMBER_LIGHT (rpi_pi.cfg) when a screen board has announced its light service${NC}"; return 0; fi
+    if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would add [power chamber_light] to moonraker.conf and WM_CHAMBER_LIGHT (rpi_light.cfg) when a screen board has announced its light service${NC}"; return 0; fi
     url="$(light_url)"
     if [ -z "$url" ]; then print_info "The screen board has not announced its chamber light yet (rpi_chamber_light.json is not in the config folder). Nothing to do: the Pi sets the light up by itself when the board announces it (wm-light.path; log ~/wm-light.log)."; return 0; fi
     [ -f "$conf" ] && [ -f "$cfg" ] && [ -f "$SCRIPT_DIR/config/rpi_light.cfg" ] || { print_info "moonraker.conf, printer.cfg or config/rpi_light.cfg is missing: chamber light not set up"; return 0; }
@@ -636,12 +650,8 @@ step_light() {   # ./installer.sh --light, and in every install and update: the 
         0)  print_success "moonraker.conf already has the chamber light ($url)" ;;
         *)  print_warning "could not check moonraker.conf for the chamber light"; return 0 ;;
     esac
-    # WM_CHAMBER_LIGHT is the part "light" of rpi_pi.cfg (until 2.9.0 the file rpi_light.cfg, which the migration moves in)
-    if [ -f "$(rpipi_py)" ]; then
-        python3 -I "$(rpipi_py)" migrate "$cd" "$ULTRA/config/$(date +%F)/rpi-pi-$STAMP" | sed 's/^/        /'
-        if rpipi_has light && rpicfg_included rpi_pi.cfg; then python3 -I "$(rpipi_py)" set "$cd" light "$SCRIPT_DIR/config/rpi_light.cfg"; print_success "WM_CHAMBER_LIGHT is installed (rpi_pi.cfg)"
-        else python3 -I "$(rpipi_py)" set "$cd" light "$SCRIPT_DIR/config/rpi_light.cfg" && rpipi_include && print_success "WM_CHAMBER_LIGHT is installed (rpi_pi.cfg, part light)"; fi
-    fi
+    # B-088: WM_CHAMBER_LIGHT is its own file rpi_light.cfg (as before 2.9.0); this step never writes rpi_pi.cfg any more
+    light_macro_install
     board_offer_add
 }
 do_light() {   # ./installer.sh --light
@@ -3719,7 +3729,7 @@ do_doctor() {
         fi
     done
     if [ -f "$HOME_DIR/printer_data/config/rpi_pi.cfg" ]; then
-        rpicfg_included rpi_pi.cfg && doc_ok "rpi_pi.cfg (host MCU, temperatures, chamber light: $(python3 -I "$(rpipi_py)" parts "$HOME_DIR/printer_data/config" 2>/dev/null)) is included" || { doc_bad "rpi_pi.cfg is not included in printer.cfg" "The Pi temperature, the board temperatures, the host MCU and WM_CHAMBER_LIGHT are missing."; offer_fix "include rpi_pi.cfg" rpipi_step; }
+        rpicfg_included rpi_pi.cfg && doc_ok "rpi_pi.cfg (host MCU, temperatures: $(python3 -I "$(rpipi_py)" parts "$HOME_DIR/printer_data/config" 2>/dev/null)) is included" || { doc_bad "rpi_pi.cfg is not included in printer.cfg" "The Pi temperature, the board temperatures and the host MCU are missing."; offer_fix "include rpi_pi.cfg" rpipi_step; }
     fi
     if rpicfg_included rpi_base.cfg && grep -qE '^\[(homing_override|idle_timeout|gcode_macro z_rise)\]' "$HOME_DIR/printer_data/config/printer.cfg" 2>/dev/null; then
         doc_bad "printer.cfg still has its own homing / idle timeout sections, and rpi_base.cfg has them too" "They live in rpi_base.cfg; the ones in printer.cfg win. Run ./installer.sh --cfg-merge to take them out of printer.cfg (it asks first)."
@@ -3741,8 +3751,8 @@ do_doctor() {
     local lurl; lurl="$(light_url)"
     if [ -n "$lurl" ] && [ -f "$HOME_DIR/printer_data/config/moonraker.conf" ]; then
         python3 -I "$(light_py)" conf "$HOME_DIR/printer_data/config/moonraker.conf" "$lurl"; case "$?" in
-            0) if rpipi_has light && rpicfg_included rpi_pi.cfg; then doc_ok "chamber light: Moonraker power device chamber_light at $lurl, WM_CHAMBER_LIGHT installed"
-               else doc_bad "chamber light: WM_CHAMBER_LIGHT is not in rpi_pi.cfg or rpi_pi.cfg is not included in printer.cfg" "A print does not turn the light on at its start."; offer_fix "install WM_CHAMBER_LIGHT" step_light; fi ;;
+            0) if [ -f "$HOME_DIR/printer_data/config/rpi_light.cfg" ] && rpicfg_included rpi_light.cfg && ! rpipi_has light; then doc_ok "chamber light: Moonraker power device chamber_light at $lurl, WM_CHAMBER_LIGHT installed"
+               else doc_bad "chamber light: WM_CHAMBER_LIGHT is not in rpi_light.cfg, rpi_light.cfg is not included in printer.cfg, or rpi_pi.cfg still has an old copy of it" "A print does not turn the light on at its start, or Klipper stops with the macro defined twice."; offer_fix "install WM_CHAMBER_LIGHT" step_light; fi ;;
             10) doc_bad "chamber light: moonraker.conf has no [power chamber_light] for the screen board at $lurl (missing, or the board got a new address)" "The Light buttons in Fluidd and on the touchscreen do nothing."; offer_fix "write [power chamber_light] for $lurl" step_light ;;
             12) doc_ok "chamber light: moonraker.conf has a [power chamber_light] section of your own" ;;
         esac

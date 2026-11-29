@@ -5,7 +5,7 @@ set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT"
 PASS=0; FAIL=0; W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 qc() {  # name, command
-    if eval "$2" >"$W/out" 2>&1; then PASS=$((PASS+1)); echo "  ok   $1"
+    if ( eval "$2" ) >"$W/out" 2>&1; then PASS=$((PASS+1)); echo "  ok   $1"
     else FAIL=$((FAIL+1)); echo "  FAIL $1"; tail -n 6 "$W/out" | sed 's/^/        /'; fi; }
 echo "== quick check ($(head -n1 VERSION), screen $(head -n1 SCREEN_VERSION))"
 qc "shell scripts: syntax" "for f in installer.sh scripts/*.sh tests/run_tests.sh tools/quick_check.sh screen_rescue/wm-screen-rescue screen_rescue/wm-screen-mode; do bash -n \$f || exit 1; done"

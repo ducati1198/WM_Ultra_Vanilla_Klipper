@@ -4,7 +4,7 @@
   host-mcu     [mcu rpi], the host MCU (service klipper-mcu)                    added by ./installer.sh --pi-sensors
   pi-temp      [temperature_sensor raspberry_pi], the Pi's own temperature      added by the rpi-cfg step (Klipper with temperature_host)
   board-temps  [temperature_sensor mcu_*], the chip temperature of every board  added by ./installer.sh --pi-sensors
-  light        WM_CHAMBER_LIGHT, the chamber light of the screen board          added by ./installer.sh --light
+  light        (until 2.39.6 WM_CHAMBER_LIGHT; it is the file rpi_light.cfg now, "del light" takes an old part out)
   other        sections found in an old rpi_pi.cfg that are none of the above (kept as they were)
 
 Each part sits between "# ===== part NAME" and "# ===== end NAME" lines, always in the order above, so the installer can add, replace
@@ -26,10 +26,10 @@ import sys
 
 ORDER = ["host-mcu", "pi-temp", "board-temps", "light", "other"]
 NAME = "rpi_pi.cfg"
-HEAD = ["# rpi_pi.cfg  -  the Raspberry Pi side: host MCU, the Pi's and every board's temperature, the chamber light macro.",
+HEAD = ["# rpi_pi.cfg  -  the Raspberry Pi side: host MCU, the Pi's and every board's temperature.",
         "# Written by the installer (scripts/wm_rpi_pi.py) from the parts this Pi uses. A part may be rewritten by ./installer.sh",
-        "# (--update, --pi-sensors, --light); put your own sections in another file."]
-OLD_FILES = {"rpi_mcu.cfg": "host-mcu", "rpi_mcu_temps.cfg": "board-temps", "rpi_light.cfg": "light"}
+        "# (--update, --pi-sensors); put your own sections in another file."]
+OLD_FILES = {"rpi_mcu.cfg": "host-mcu", "rpi_mcu_temps.cfg": "board-temps"}   # rpi_light.cfg is not joined in any more (2.39.7): it is the file of the chamber light macro
 INC = re.compile(r"^\s*\[include\s+(\S+?)\s*\]\s*$")
 
 
