@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.26.1
+
+Release number 2.40.1 (follows WM_Ultra_Vanilla_Klipper 2.40.1). No panel file changed. The installer now puts the new screen file zr_print.py on a screen board that is updated from before 2.40.0 (see the installer CHANGELOG).
+
 ## 1.26.0
 
 Release number 2.40.0 (follows WM_Ultra_Vanilla_Klipper 2.40.0). Built on the pi400, tried there first, then put on the main printer .35 by hand and tried in a real print (tangle pause, Pause and Resume): passed on the user's word.
