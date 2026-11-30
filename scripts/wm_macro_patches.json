@@ -789,5 +789,89 @@
   "new": "switch_pin: !HUB:PA3\npause_on_runout: False\nrunout_gcode:\n    {% if printer.print_stats.state == \"printing\" %}\n        PAUSE\n    {% endif %}\n    {% if printer.print_stats.state in [\"printing\", \"paused\"] %}",
   "old": "switch_pin: !HUB:PA3\npause_on_runout: True\nrunout_gcode:\n    {% if printer.print_stats.state in [\"printing\", \"paused\"] %}",
   "version": "2.39.0"
+ },
+ {
+  "file": "macros.cfg",
+  "n": 1,
+  "new": "        {% elif pcur != pt %}\n            RESPOND MSG=\"RESUME: T{pt + 1} is not on the carriage, picking it up\"\n            _CHANGE_TOOL T={pt}",
+  "old": "        {% elif pcur != pt %}\n            RESPOND MSG=\"RESUME: T{pt} is not on the carriage, picking it up\"\n            _CHANGE_TOOL T={pt}",
+  "version": "2.41.0"
+ },
+ {
+  "file": "extruder0.cfg",
+  "n": 1,
+  "new": "    {% if printer.print_stats.state == \"printing\" %}\n        RESPOND MSG=\"Filament runout detected, pausing in 0.5 seconds...\"\n        UPDATE_DELAYED_GCODE ID=delayed_pause0 DURATION=0.5\n    {% endif %}",
+  "old": "    {% if printer.print_stats.state == \"printing\" %}\n        RESPOND MSG=\"Filament runout detected, pausing in 2.5 seconds...\"\n        UPDATE_DELAYED_GCODE ID=delayed_pause0 DURATION=2.5\n    {% endif %}",
+  "version": "2.41.0"
+ },
+ {
+  "file": "extruder0.cfg",
+  "n": 2,
+  "new": "insert_gcode:\n    _WM_INSERT T=0\n",
+  "old": "insert_gcode:\n    _WM_ACE_HEAD T=0\n    {% set printer_state = printer.print_stats.state %}\n    {% if \"gcode_macro _WM_HEAD_MARK\" in printer %}\n        _WM_HEAD_MARK T=0             # tells the head sensor watcher that Klipper started this load (rpi_head_sensors.cfg)\n    {% endif %}\n    {% set bed_leveling = printer[\"gcode_macro G29\"].bed_leveling|default(False) %}\n    {% set idle_state = printer.idle_timeout.state %}\n    {% if printer_state != \"printing\" and not (bed_leveling and idle_state == \"Printing\") %} \n        { action_respond_info(\"Push filament until resistance is felt after blue light turns on (Load operation required before printing)!\") }\n        UPDATE_DELAYED_GCODE ID=delayed_pause0 DURATION=0    # cancel the delayed pause, so it does not pause by mistake after insertion\n        ACTIVATE_EXTRUDER EXTRUDER=extruder\n        SAVE_VARIABLE VARIABLE=if_check_extruder_status value=0\n        _WM_ACE_GRAB T=0\n        filament_insert\n        SAVE_VARIABLE VARIABLE=if_check_extruder_status value=1\n        M104 S220 T0\n        T0\n        M109 S220 T0\n        filament_insert_gcode T=0\n        M104 S0 T0\n        # F-166: while a print is paused the print's tool stays on the carriage after its load (RESUME continues with it); any other tool is parked\n        {% if printer.print_stats.state == \"paused\" and printer.save_variables.variables.wm_pause_tool|default(99)|int == 0 %}\n            RESPOND MSG=\"T0 loaded: it is the print's tool, it stays on the carriage until RESUME\"\n        {% else %}\n            PARK_CURRENT_TOOL\n        {% endif %}\n        _WM_ACE_HEAD_DONE T=0\n    {% endif %}\n",
+  "version": "2.41.0"
+ },
+ {
+  "file": "extruder0.cfg",
+  "n": 3,
+  "new": "gcode:\n    RESPOND MSG=\"Pausing now\"\n    PAUSE",
+  "old": "gcode:\n    RESPOND MSG=\"2.5 seconds completed, pausing now\"\n    PAUSE",
+  "version": "2.41.0"
+ },
+ {
+  "file": "extruder1.cfg",
+  "n": 1,
+  "new": "    {% if printer.print_stats.state == \"printing\" %}\n        RESPOND MSG=\"Filament runout detected, pausing in 0.5 seconds...\"\n        UPDATE_DELAYED_GCODE ID=delayed_pause1 DURATION=0.5\n    {% endif %}",
+  "old": "    {% if printer.print_stats.state == \"printing\" %}\n        RESPOND MSG=\"Filament runout detected, pausing in 2.5 seconds...\"\n        UPDATE_DELAYED_GCODE ID=delayed_pause1 DURATION=2.5\n    {% endif %}",
+  "version": "2.41.0"
+ },
+ {
+  "file": "extruder1.cfg",
+  "n": 2,
+  "new": "insert_gcode:\n    _WM_INSERT T=1\n\n[delayed_gcode delayed_pause1]\ngcode:\n    RESPOND MSG=\"Pausing now\"\n    PAUSE",
+  "old": "insert_gcode:\n    _WM_ACE_HEAD T=1\n    {% set printer_state = printer.print_stats.state %}\n    {% if \"gcode_macro _WM_HEAD_MARK\" in printer %}\n        _WM_HEAD_MARK T=1             # tells the head sensor watcher that Klipper started this load (rpi_head_sensors.cfg)\n    {% endif %}\n    {% set bed_leveling = printer[\"gcode_macro G29\"].bed_leveling|default(False) %}\n    {% set idle_state = printer.idle_timeout.state %}\n    {% if printer_state != \"printing\" and not (bed_leveling and idle_state == \"Printing\") %} \n        { action_respond_info(\"Push filament until resistance is felt after blue light turns on (Load operation required before printing)!\") }\n        UPDATE_DELAYED_GCODE ID=delayed_pause1 DURATION=0    # cancel the delayed pause, so it does not pause by mistake after insertion\n        ACTIVATE_EXTRUDER EXTRUDER=extruder1\n        SAVE_VARIABLE VARIABLE=if_check_extruder_status value=0\n        _WM_ACE_GRAB T=1\n        filament_insert\n        SAVE_VARIABLE VARIABLE=if_check_extruder_status value=1\n        M104 S220 T1\n        T1\n        M109 S220 T1\n        filament_insert_gcode T=1\n        M104 S0 T1\n        # F-166: while a print is paused the print's tool stays on the carriage after its load (RESUME continues with it); any other tool is parked\n        {% if printer.print_stats.state == \"paused\" and printer.save_variables.variables.wm_pause_tool|default(99)|int == 1 %}\n            RESPOND MSG=\"T1 loaded: it is the print's tool, it stays on the carriage until RESUME\"\n        {% else %}\n            PARK_CURRENT_TOOL\n        {% endif %}\n        _WM_ACE_HEAD_DONE T=1\n    {% endif %}\n    \n[delayed_gcode delayed_pause1]\ngcode:\n    RESPOND MSG=\"2.5 seconds completed, pausing now\"\n    PAUSE",
+  "version": "2.41.0"
+ },
+ {
+  "file": "extruder2.cfg",
+  "n": 1,
+  "new": "    {% if printer.print_stats.state == \"printing\" %}\n        RESPOND MSG=\"Filament runout detected, pausing in 0.5 seconds...\"\n        UPDATE_DELAYED_GCODE ID=delayed_pause2 DURATION=0.5\n    {% endif %}",
+  "old": "    {% if printer.print_stats.state == \"printing\" %}\n        RESPOND MSG=\"Filament runout detected, pausing in 2.5 seconds...\"\n        UPDATE_DELAYED_GCODE ID=delayed_pause2 DURATION=2.5\n    {% endif %}",
+  "version": "2.41.0"
+ },
+ {
+  "file": "extruder2.cfg",
+  "n": 2,
+  "new": "insert_gcode:\n    _WM_INSERT T=2\n",
+  "old": "insert_gcode:\n    _WM_ACE_HEAD T=2\n    {% set printer_state = printer.print_stats.state %}\n    {% if \"gcode_macro _WM_HEAD_MARK\" in printer %}\n        _WM_HEAD_MARK T=2             # tells the head sensor watcher that Klipper started this load (rpi_head_sensors.cfg)\n    {% endif %}\n    {% set bed_leveling = printer[\"gcode_macro G29\"].bed_leveling|default(False) %}\n    {% set idle_state = printer.idle_timeout.state %}\n    {% if printer_state != \"printing\" and not (bed_leveling and idle_state == \"Printing\") %} \n        { action_respond_info(\"Push filament until resistance is felt after blue light turns on (Load operation required before printing)!\") }\n        UPDATE_DELAYED_GCODE ID=delayed_pause2 DURATION=0    # cancel the delayed pause, so it does not pause by mistake after insertion\n        ACTIVATE_EXTRUDER EXTRUDER=extruder2\n        SAVE_VARIABLE VARIABLE=if_check_extruder_status value=0\n        _WM_ACE_GRAB T=2\n        filament_insert\n        SAVE_VARIABLE VARIABLE=if_check_extruder_status value=1\n        M104 S220 T2\n        T2\n        M109 S220 T2\n        filament_insert_gcode T=2\n        M104 S0 T2\n        # F-166: while a print is paused the print's tool stays on the carriage after its load (RESUME continues with it); any other tool is parked\n        {% if printer.print_stats.state == \"paused\" and printer.save_variables.variables.wm_pause_tool|default(99)|int == 2 %}\n            RESPOND MSG=\"T2 loaded: it is the print's tool, it stays on the carriage until RESUME\"\n        {% else %}\n            PARK_CURRENT_TOOL\n        {% endif %}\n        _WM_ACE_HEAD_DONE T=2\n    {% endif %}\n",
+  "version": "2.41.0"
+ },
+ {
+  "file": "extruder2.cfg",
+  "n": 3,
+  "new": "gcode:\n    RESPOND MSG=\"Pausing now\"\n    PAUSE",
+  "old": "gcode:\n    RESPOND MSG=\"2.5 seconds completed, pausing now\"\n    PAUSE",
+  "version": "2.41.0"
+ },
+ {
+  "file": "extruder3.cfg",
+  "n": 1,
+  "new": "    {% if printer.print_stats.state == \"printing\" %}\n        RESPOND MSG=\"Filament runout detected, pausing in 0.5 seconds...\"\n        UPDATE_DELAYED_GCODE ID=delayed_pause3 DURATION=0.5\n    {% endif %}",
+  "old": "    {% if printer.print_stats.state == \"printing\" %}\n        RESPOND MSG=\"Filament runout detected, pausing in 2.5 seconds...\"\n        UPDATE_DELAYED_GCODE ID=delayed_pause3 DURATION=2.5\n    {% endif %}",
+  "version": "2.41.0"
+ },
+ {
+  "file": "extruder3.cfg",
+  "n": 2,
+  "new": "insert_gcode:\n    _WM_INSERT T=3\n",
+  "old": "insert_gcode:\n    _WM_ACE_HEAD T=3\n    {% set printer_state = printer.print_stats.state %}\n    {% if \"gcode_macro _WM_HEAD_MARK\" in printer %}\n        _WM_HEAD_MARK T=3             # tells the head sensor watcher that Klipper started this load (rpi_head_sensors.cfg)\n    {% endif %}\n    {% set bed_leveling = printer[\"gcode_macro G29\"].bed_leveling|default(False) %}\n    {% set idle_state = printer.idle_timeout.state %}\n    {% if printer_state != \"printing\" and not (bed_leveling and idle_state == \"Printing\") %} \n        { action_respond_info(\"Push filament until resistance is felt after blue light turns on (Load operation required before printing)!\") }\n        UPDATE_DELAYED_GCODE ID=delayed_pause3 DURATION=0    # cancel the delayed pause, so it does not pause by mistake after insertion\n        ACTIVATE_EXTRUDER EXTRUDER=extruder3\n        SAVE_VARIABLE VARIABLE=if_check_extruder_status value=0\n        _WM_ACE_GRAB T=3\n        filament_insert\n        SAVE_VARIABLE VARIABLE=if_check_extruder_status value=1\n        M104 S220 T3\n        T3\n        M109 S220 T3\n        filament_insert_gcode T=3\n        M104 S0 T3\n        # F-166: while a print is paused the print's tool stays on the carriage after its load (RESUME continues with it); any other tool is parked\n        {% if printer.print_stats.state == \"paused\" and printer.save_variables.variables.wm_pause_tool|default(99)|int == 3 %}\n            RESPOND MSG=\"T3 loaded: it is the print's tool, it stays on the carriage until RESUME\"\n        {% else %}\n            PARK_CURRENT_TOOL\n        {% endif %}\n        _WM_ACE_HEAD_DONE T=3\n    {% endif %}\n",
+  "version": "2.41.0"
+ },
+ {
+  "file": "extruder3.cfg",
+  "n": 3,
+  "new": "gcode:\n    RESPOND MSG=\"Pausing now\"\n    PAUSE",
+  "old": "gcode:\n    RESPOND MSG=\"2.5 seconds completed, pausing now\"\n    PAUSE",
+  "version": "2.41.0"
  }
 ]
