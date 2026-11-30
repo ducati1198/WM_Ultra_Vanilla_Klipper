@@ -1117,7 +1117,7 @@ refresh_installer_folder() {   # the folder this script runs from must be the ne
     return 0
 }
 panels_differ() {   # true when the screen's panel files are not the ones in folder $1 (the version marks can lie after a git pull: the files are the truth)
-    local f; for f in zr_tools zr_views zr_logic wm_sensors wm_setter wm_ztrim; do [ -f "$1/zr_tools/$f.py" ] || continue; cmp -s "$1/zr_tools/$f.py" "$KS_DIR/panels/$f.py" || return 0; done; return 1
+    local f; for f in zr_tools zr_views zr_logic zr_print wm_sensors wm_setter wm_ztrim; do [ -f "$1/zr_tools/$f.py" ] || continue; cmp -s "$1/zr_tools/$f.py" "$KS_DIR/panels/$f.py" || return 0; done; return 1
 }
 do_post_update() {   # optional argument: the folder that holds the newest files (default: the installer folder)   # the system-level files that buttons need (root copy of this script, sudoers lines, version marks). An update runs this with the NEW
     # script, so what a new version adds is applied even when the update itself was started by an older script. Also the fix when a button says its permission is missing.

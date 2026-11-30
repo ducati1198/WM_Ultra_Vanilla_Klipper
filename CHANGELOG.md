@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.40.1
+
+Release number follows the panel 1.26.1. Screen S1.5.1. Built on the pi400 and the screen board .37 first.
+
+- **A screen board that was updated from before 2.40.0 now gets `zr_print.py` (ZR Tools Print view).** A board's update runs the `screen_board.sh` the board already has, and one from before S1.5.0 does not know the new file `zr_print.py`: it copied the other screen files, left this one out, and ZR Tools could not start (`zr_tools.py` imports it). `installer.sh` (`do_update_boards`, new `board_send_new_files`) now puts `zr_print.py` on a board that is behind before the board's own update starts. `scripts/screen_board.sh` `panels_differ` now also compares `zr_print.py`, so a second update (or the Fluidd Update button) repairs a board that is missing it. Three suite checks. A board that already has `zr_print.py` is not changed.
+
 ## 2.40.0
 
 Release number follows the panel 1.26.0. Built on the pi400 and the screen board .37 first, then put on the main printer .35 and the screen board .36 by hand and tried there in a real print (tangle pause, Pause and Resume, Z tune, buttons): all passed on the user's word.

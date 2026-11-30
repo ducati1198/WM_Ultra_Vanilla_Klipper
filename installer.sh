@@ -3350,6 +3350,15 @@ update_lock() {   # one update at a time: the same lock the Fluidd Update button
     fi
     export WM_UPDATE_LOCK_HELD=1
 }
+board_send_new_files() {   # 2.40.1: a board's update runs the screen_board.sh it already has. An older one does not know screen files that came later (zr_print.py came with S1.5.0), so it left them out and ZR Tools could not start. Put them on the board first.
+    local t="$1" f
+    for f in zr_print.py; do
+        [ -f "$REPO_DIR/zr_tools/$f" ] || continue
+        if wm_ssh "$t" "test -d ~/KlipperScreen/panels && cat > ~/KlipperScreen/panels/$f.wm-new && mv ~/KlipperScreen/panels/$f.wm-new ~/KlipperScreen/panels/$f" < "$REPO_DIR/zr_tools/$f" >/dev/null 2>&1; then
+            print_info "Board $t: $f was put on the board first (the board's own update script is older and does not copy it)."
+        fi
+    done
+}
 do_update_boards() {   # runs the board's own Update (the same root copy the Update button on its screen runs), only for boards whose SCREEN version is behind
     print_header "Update the screen boards"
     local t n=0 bad=0
@@ -3379,6 +3388,7 @@ do_update_boards() {   # runs the board's own Update (the same root copy the Upd
         if [ -n "$need" ] && ver_newer "$need" "$pi"; then print_warning "Board $t: screen $newv needs this Pi on installer $need or newer (it is on $pi): the board is NOT updated. Run ./installer.sh --update first."; bad=$((bad+1)); continue; fi
         if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would update board $t from screen $(screen_show "$bv") to $newv${NC}"; continue; fi
         if [ -n "$(wm_ssh "$t" 'systemctl is-active wm-screen-update-run 2>/dev/null | grep -x -e active -e activating' 2>/dev/null | tr -d "[:space:]")" ]; then print_info "Board $t: its update is already running (started a moment ago). It restarts the screen by itself in about a minute."; continue; fi
+        board_send_new_files "$t"
         if wm_ssh "$t" 'sudo -n /usr/local/sbin/wm-factory-restore --update --yes --detach' 2>&1 | tail -n 3; [ "${PIPESTATUS[0]}" = 0 ]; then
             print_success "Board $t: update started (screen $(screen_show "$bv") -> $newv). Its screen restarts by itself in about a minute."; n=$((n+1))
         else print_warning "Board $t: the update did not start. On the board run once: bash ~/wm_ultra_vanilla_klipper/scripts/screen_board.sh --post-update"; bad=$((bad+1)); fi
