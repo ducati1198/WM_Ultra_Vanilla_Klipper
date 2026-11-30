@@ -34,9 +34,11 @@ from ks_includes.screen_panel import ScreenPanel  # noqa: E402
 try:                                   # KlipperScreen loads panels as "panels.<name>"
     from panels import zr_logic as L  # noqa: E402
     from panels.zr_views import ViewsMixin  # noqa: E402
+    from panels.zr_print import PrintMixin  # noqa: E402
 except ImportError:                    # tests import the files from this folder
     import zr_logic as L  # noqa: E402
     from zr_views import ViewsMixin  # noqa: E402
+    from zr_print import PrintMixin  # noqa: E402
 
 NTOOLS = 4
 POLL_SECONDS = 2
@@ -165,7 +167,7 @@ def _tool_from_ext(name):
 BIG_H = 78       # height of the Yes / Cancel and the big tiles = the buttons of the Bed PID window
 
 
-class Panel(ViewsMixin, ScreenPanel):
+class Panel(PrintMixin, ViewsMixin, ScreenPanel):
 
     # F-137: page history, so the Back button of KlipperScreen goes to the page you came from
     @property
@@ -233,7 +235,8 @@ class Panel(ViewsMixin, ScreenPanel):
         return bool(L.screen_profile(width, height)["portrait"])
 
     def _nav_entries(self):
-        e = [("toolchanger", "Toolheads", self.show_main, ("main", "tool", "tool_edit", "color_pick", "hsv_pick")),
+        e = [] if not self._busy() else [("printer", "Print", self.show_print, ("print", "ztune"))]      # F-303: the Print tab while a print runs
+        e += [("toolchanger", "Toolheads", self.show_main, ("main", "tool", "tool_edit", "color_pick", "hsv_pick")),
              ("move", "Move", self.show_move, ("move", "goto")),   # F-235: the Filament tab became Move; a toolhead card opens its filament page
              ("heat-up", "Climate", self.show_chamber, ("chamber",))]
         if not self.tiny:            # on a 3 to 4 inch screen Calibrate moves into More to keep the tabs big enough to hit
@@ -249,7 +252,7 @@ class Panel(ViewsMixin, ScreenPanel):
         bar.set_homogeneous(True)
         self.nav_btns = {}
         for icon, label, cb, views in self._nav_entries():
-            b = self._tab_button(icon, L.short_label(label, self.portrait, self.density), cb)
+            b = self._tab_button(icon, ('Heads' if (label == 'Toolheads' and 'Print' in [x[1] for x in self._nav_entries()]) else L.short_label(label, self.portrait, self.density)), cb)
             b.set_size_request(-1, self.sz["nav_h"])
             bar.pack_start(b, True, True, 0)
             self.nav_btns[label] = (b, views)
@@ -265,7 +268,7 @@ class Panel(ViewsMixin, ScreenPanel):
 
     def _rebuild_nav_if_needed(self):
         """The ACE tab appears as soon as an ACE shows up in the printer data."""
-        if self.nav is not None and ("ACE" in self.nav_btns) != L.has_ace(self.st):
+        if self.nav is not None and (("ACE" in self.nav_btns) != L.has_ace(self.st) or ("Print" in self.nav_btns) != self._busy()):
             self._apply_settings()
 
     def _home_view(self):
@@ -286,7 +289,17 @@ class Panel(ViewsMixin, ScreenPanel):
         if self._timer is None:
             self._timer = GLib.timeout_add_seconds(POLL_SECONDS, self._poll)
         pend = getattr(self._screen, "zr_pending_print", None)
-        if pend:                                  # F-208: a print was started from the screen: choose the toolheads first
+        goto = getattr(self._screen, "zr_goto", None)
+        if goto:                                  # F-304: a tab of the native pages' tab bar was tapped
+            self._screen.zr_goto = None
+            fn = self._view_fn(goto) or getattr(self, "show_" + goto, None)
+            if fn is not None:
+                fn()
+            return
+        if getattr(self._screen, "zr_open_print", False) and self._busy():      # F-303: a print started: open the Print view
+            self._screen.zr_open_print = False
+            self.show_print()
+        elif pend:                                  # F-208: a print was started from the screen: choose the toolheads first
             self._screen.zr_pending_print = None
             self._map_begin(pend)
         elif self.view == "map_start":            # the page was left with Back
@@ -301,9 +314,10 @@ class Panel(ViewsMixin, ScreenPanel):
         m = {"main": self.show_main, "hub": self.show_hub, "more": self.show_more, "chamber": self.show_chamber,
              "ace": self.show_ace, "ace_feed": self.show_ace_feed, "ace_endless": self.show_ace_endless, "ace_dryer": self.show_ace_dryer, "utilities": self.show_utilities, "cal_cat": self.show_cal_cat, "collision": self.show_collision,
              "extras": self.show_extras, "system": self.show_system, "settings": self.show_settings,
-             "mapping": self.show_mapping, "map_start": self.show_map_start, "growth": self.show_growth, "unload": self.show_unload, "load": self.show_load, "resume_tool": self.show_resume_tool, "resume_tool2": self.show_resume_tool2, "resume_confirm": self.show_resume_confirm,
+             "mapping": self.show_mapping, "map_start": self.show_map_start, "growth": self.show_growth, "unload": self.show_unload, "load": self.show_load, "ztune": self.show_ztune, "resume_tool": self.show_resume_tool, "resume_tool2": self.show_resume_tool2, "resume_confirm": self.show_resume_confirm,
              "purge": lambda: self.show_purge(self.view_tool),
              "extrude": self.show_extrude,
+             "print": self.show_print,
              "tool": lambda: self.show_tool(self.view_tool), "tool_edit": lambda: self.show_tool_edit(self.view_tool), "color_pick": lambda: self.show_color_pick(), "hsv_pick": lambda: self.show_hsv_pick()}
         return m.get(v)
 
@@ -359,10 +373,16 @@ class Panel(ViewsMixin, ScreenPanel):
     def _objects(self):
         objs = {
             "toolhead": ["extruder", "homed_axes", "position"],
-            "print_stats": ["state", "filename"],
+            "print_stats": ["state", "filename", "print_duration", "total_duration", "info"],   # F-303 print view
+            "display_status": ["progress"],
+            "virtual_sdcard": ["progress"],
+            "gcode_move": ["speed_factor", "extrude_factor"],
+            "heater_bed": ["temperature", "target"],
+            "fan": ["speed"],
             "output_pin ACE_Pro": ["value"],
             "output_pin Nozzle_Heat_Growth": ["value"],
             "gcode_macro _WM_ENDLESS": None,
+            "gcode_macro _WM_LIVEZ": None,          # F-310 live Z shown on the ZR Z tune page
             "gcode_macro _WM_UNLOAD": None,
             "gcode_macro _WM_PURGE_SEL": None,
             "gcode_macro _WM_ENDLESS_CONTINUE": None,
@@ -929,6 +949,7 @@ class Panel(ViewsMixin, ScreenPanel):
             self._card_text(a, b)
         row.pack_start(txt, True, True, 0)
         ev.add(row)
+        self._fb(ev)
         ev.connect("button-release-event", lambda _w, _e, n=i: on_tap(n))
         return ev
 
@@ -1393,6 +1414,7 @@ class Panel(ViewsMixin, ScreenPanel):
         if style == "color1" and label in self._PRIMARY_LABELS:      # one clear primary action; the rest stay calm
             ctx.add_class("zr_btn_primary")
         btn.connect("clicked", lambda _w: callback(*args))
+        self._fb(btn)
         return btn
 
     def _tab_button(self, icon, label, callback):
@@ -1401,6 +1423,7 @@ class Panel(ViewsMixin, ScreenPanel):
         btn.set_vexpand(False)
         btn.get_style_context().add_class("zr_tab")
         btn.connect("clicked", lambda _w: (callback(), self.__dict__.__setitem__("_hist", [])))
+        self._fb(btn)
         return btn
 
     def _header(self, title, back=None, action=None):
@@ -1515,6 +1538,7 @@ class Panel(ViewsMixin, ScreenPanel):
             box.pack_start(c["ace"], False, False, 0)
         box.pack_end(c["dock"], False, False, 0)
         ev.add(box)
+        self._fb(ev)
         ev.connect("button-release-event", lambda *_a, t=i: self.show_tool(t))
         self.w["cards"].append(c)
         return ev
@@ -1614,6 +1638,7 @@ class Panel(ViewsMixin, ScreenPanel):
 
         card = Gtk.EventBox()
         card.get_style_context().add_class("zr_card")
+        self._fb(card)
         card.connect("button-release-event", lambda *_a, n=i: self.show_tool_edit(n))     # F-137: tap the spool to edit the filament
         self.w["h_card"] = card
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
@@ -1661,6 +1686,7 @@ class Panel(ViewsMixin, ScreenPanel):
         ]
         for icon, text, style, cb, cls, col, row, span, height in items:
             btn = self._gtk.Button(icon, text, style, lines=1)
+            self._fb(btn)
             btn.get_style_context().add_class("zr_btn")
             if style in self._STYLE_CLASS:
                 btn.get_style_context().add_class(self._STYLE_CLASS[style])
@@ -1687,6 +1713,7 @@ class Panel(ViewsMixin, ScreenPanel):
             actions.attach(lm_btn, 0, 1, 1, 1)
         elif L.has_ace(self.st):        # old Pi without WM_LOAD_MENU: ACE feed assist of this toolhead, purple + green ON, dark grey + red OFF
             assist_btn = Gtk.Button()
+            self._fb(assist_btn)
             assist_btn.get_style_context().add_class("zr_btn")
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             box.set_halign(Gtk.Align.CENTER)
@@ -1762,6 +1789,7 @@ class Panel(ViewsMixin, ScreenPanel):
             dot.set_halign(Gtk.Align.CENTER)
             dot.get_style_context().add_class("zr_dot")
             self._set_swatch(dot, col)
+            self._fb(dot)
             dot.connect("button-release-event", lambda *_a, c=col: self._pick_color(c))
             dots.attach(dot, n % 6, n // 6, 1, 1)
             self.w["dots"][col] = dot
@@ -1796,6 +1824,7 @@ class Panel(ViewsMixin, ScreenPanel):
         self.w["chips"] = {}
         for n, (name, _t) in enumerate(MATERIALS):
             chip = Gtk.Button(label=name)
+            self._fb(chip)
             chip.get_style_context().add_class("zr_chip")
             chip.set_size_request(-1, self.sz["btn_h"] - 4)
             chip.connect("clicked", lambda _w, idx=n: self._pick_material(idx))
@@ -1837,6 +1866,7 @@ class Panel(ViewsMixin, ScreenPanel):
         chips.set_homogeneous(True)
         for n, (lname, items) in enumerate(L.COLOR_LISTS):
             chip = Gtk.Button(label="%s (%d)" % (lname, len(items)))
+            self._fb(chip)
             chip.get_style_context().add_class("zr_chip")
             if n == cat:
                 chip.get_style_context().add_class("zr_chip_on")
@@ -1877,6 +1907,7 @@ class Panel(ViewsMixin, ScreenPanel):
             tb.pack_start(nl, False, False, 0)
             tb.pack_start(hl, False, False, 0)
             tile.add(tb)
+            self._fb(tile)
             tile.connect("button-release-event", lambda *_a, c=col: self._cp_pick(c))
             grid.attach(tile, k % cols, k // cols, 1, 1)
             self.w["cp_tiles"][col] = tile
@@ -2355,6 +2386,7 @@ class Panel(ViewsMixin, ScreenPanel):
             grid.attach(left, 0, 1 + i, 1, 1)
             for h in range(NTOOLS):
                 b = Gtk.Button()
+                self._fb(b)
                 b.set_size_request(-1, rowh)
                 b.set_hexpand(True)
                 box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
@@ -2841,6 +2873,10 @@ class Panel(ViewsMixin, ScreenPanel):
                 self._refresh_growth()
             elif self.view == "move":
                 self._refresh_move()
+            elif self.view == "print":
+                self._refresh_print()
+            elif self.view == "ztune":
+                self._refresh_ztune()
             else:
                 self.refresh_extra_views()
             self._rebuild_nav_if_needed()

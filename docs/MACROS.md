@@ -1179,6 +1179,7 @@ ZR tools: tool info/mapping, chamber, load/unload without ACE
 - **Commands**: all exist (built-in/module commands used: G1, G4, G92, M400, M83, RESPOND, RESTORE_GCODE_STATE, SAVE_GCODE_STATE, SET_HEATER_TEMPERATURE, SET_STEPPER_ENABLE, TEMPERATURE_WAIT) - checked 2026-11-18
 - **Risk**: MOVES THE TOOLHEAD, HEATS  |  **Tags**: load, unload  |  **Fluidd**: —
 - **Tested**: F-106/F-119 tested 2026-11-17
+- **Changed 2026-11-29 (F-291, 2.40.0)**: the tip recipe can have `soak_s`: the nozzle holds the full temperature that many seconds before the snap (ABS 25 s). Recipes without it do not wait. Tested on the main printer .35 by the user.
 ### ZR_LOAD
 - **File / lines**: zr_tools.cfg L214-236 (gcode_macro)
 - **What it does**: Load toolhead T without the ACE: picks it up and heats it at the wipe area; then insert the filament (the head sensor loads it). Already loaded: short push, wipe, park

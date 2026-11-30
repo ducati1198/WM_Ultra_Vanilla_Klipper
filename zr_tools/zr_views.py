@@ -619,6 +619,7 @@ class ViewsMixin:
             for key in ("title", "spool", "chip", "hub"):
                 box.pack_start(c[key], False, False, 0)
             ev.add(box)
+            self._fb(ev)
             ev.connect("button-release-event", lambda *_a, n=i: self._ace_select(n))
             cards.pack_start(ev, True, True, 0)
             self.w["ace_cards"].append(c)
@@ -637,6 +638,7 @@ class ViewsMixin:
         for n, (icon, text, cls, cb) in enumerate(acts):
             if text == "Feed assist":       # F-193: blue when feed assist is on, red when off, with a small ON / OFF tag
                 b = Gtk.Button()
+                self._fb(b)
                 b.get_style_context().add_class("zr_btn")
                 bx = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)      # label and tag side by side = same height as the other buttons
                 bx.set_halign(Gtk.Align.CENTER)

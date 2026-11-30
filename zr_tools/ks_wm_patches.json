@@ -197,5 +197,11 @@
   {
    "done": "# F-219: ONE standard writing for every popup window"
   }
+ ],
+ "screen_print": [
+  {
+   "old": "    def state_printing(self):\n        self.base_panel.close_update_dialog(force=True)\n        self.show_panel(\"job_status\", remove_all=True)\n",
+   "new": "    def state_printing(self):\n        self.base_panel.close_update_dialog(force=True)\n        # F-303: the ZR Tools Print view is the print page; the native job_status stays one tap away (Tune, Exclude object)\n        if self._config.get_main_config().getboolean(\"zr_print_view\", fallback=True):\n            if self._cur_panels and self._cur_panels[-1] == \"zr_tools\" and \"zr_tools\" in self.panels:\n                self.panels[\"zr_tools\"].show_print()          # the ZR panel is already open: switch its view\n                return\n            self.zr_open_print = True\n            # F-309: the native main menu stays under the ZR page, so the left grid icon and the back arrow open the Klipper menu while printing\n            self.show_panel(\"main_menu\", remove_all=True, items=self._config.get_menu_items(\"__main\"))\n            self.show_panel(\"zr_tools\", \"ZR Tools\")\n            return\n        self.show_panel(\"job_status\", remove_all=True)\n"
+  }
  ]
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.40.0
+
+Release number follows the panel 1.26.0. Built on the pi400 and the screen board .37 first, then put on the main printer .35 and the screen board .36 by hand and tried there in a real print (tangle pause, Pause and Resume, Z tune, buttons): all passed on the user's word.
+
+- **The print page of the touchscreen is the ZR Tools Print view (F-303, F-306, F-307).** While a print runs (and while it is paused) the screen shows the ZR Tools Print view: file name, state, layer, progress bar, the temperatures in big white writing and three buttons. Pause switches to Resume when the print is paused (and back). Cancel is red. KlipperScreen's own print page stays one tap away. New key `screen_print` in `zr_tools/ks_wm_patches.json` (screen.py), new file `zr_tools/zr_print.py`; `zr_print_view = False` in KlipperScreen.conf goes back to the native page.
+- **The Klipper menu is always one tap away (F-309).** The native main menu stays under the ZR page, so the left grid icon (and the back arrow) opens the Klipper menu during a print. While the print is paused the Tune button becomes **Resume tool** (picks the tool up again).
+- **ZR Z tune page (F-310).** Tune opens a ZR page for the live Z of the tool on the carriage: steps 0.01, 0.025, 0.05, 0.1, Further (+/- buttons), Set to 0, Speed, Flow and Fan sliders in big buttons, Pause on that page, and the Save all / Do not save window when you leave.
+- **Every button lights up when pressed (F-311, user rule).** A pressed button turns green at once and stays lit for a moment. Done in one place (`_fb()` called by the shared button builders), so the tab bar, every page, the chips, the toolhead cards, the ACE cards and the colour tiles all have it.
+- **The ABS unload tip soaks the nozzle first (F-291).** `zr_tools.cfg`: ABS recipe has `soak_s: 25`; `_WM_UNLOAD_TIP` holds the nozzle at the full temperature that long before the snap, so a plug that sat cold in the heatbreak is soft all the way up. Other materials do not wait.
+- **Purge line beside the real first layer (F-300).** `rpi-cfg/rpi_base.cfg` `_WM_LINE_PURGE` and the driver `wm_print_info.py` (`factory/ultra`, `factory/ultra-s`, checksums updated): the first layer is read from the G-code (lowest and highest X and Y of the extruding moves between the first and second layer marker, arcs, relative moves and G92 E included; status `printer.wm_print_info.layer1`). The purge line goes beside it: front, left, right, behind, inside the bed mesh. No room on the bed: each head with its own line pushes `purge_amount` at the purge location and retracts; without per-head lines the line is skipped. No first layer found and no object outlines: the old behaviour (left edge of the mesh). Tried on four real print files and in a real print on the main printer (passed, user's word). Needs a Klipper restart on an installed Pi: the macro and the driver load together.
+- **ACE Pro switch off = no ACE error on Pause and Resume (F-308).** In the panel project's `rpi_ace.cfg` (panel 1.26.0).
+
 ## 2.39.8
 
 Release number follows the panel 1.25.8. Built on the pi400, tried there first. F-298 and F-299 were also copied by hand to the main printer and tried there; F-299 was tried on two real Z stalls.

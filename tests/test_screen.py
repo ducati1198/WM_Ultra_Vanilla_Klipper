@@ -314,7 +314,7 @@ class Logic(unittest.TestCase):
 def fake_ks(tmp):
     """Build a folder that looks like KlipperScreen (panels/ + ks_includes/) with a stand-in Gtk."""
     os.makedirs(os.path.join(tmp, "panels")); os.makedirs(os.path.join(tmp, "ks_includes"))
-    for f in ("zr_tools.py", "zr_views.py", "zr_logic.py"):
+    for f in ("zr_tools.py", "zr_views.py", "zr_logic.py", "zr_print.py"):
         shutil.copy(os.path.join(SRC, f), os.path.join(tmp, "panels", f))
     open(os.path.join(tmp, "panels", "__init__.py"), "w").close()
     open(os.path.join(tmp, "ks_includes", "__init__.py"), "w").close()

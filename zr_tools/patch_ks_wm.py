@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """WonderMaker changes to KlipperScreen's own files (2.9.0). The changes are listed in ks_wm_patches.json next to this script.
 
-  patch_ks_wm.py KEY FILE        KEY = extrude | job_status | gcodes | fine_tune | prompts | prompts2 | screen | main_menu | temperature
+  patch_ks_wm.py KEY FILE        KEY = extrude | job_status | gcodes | fine_tune | prompts | prompts2 | screen | screen_print | main_menu | temperature
 
   extrude     panels/extrude.py           the sensor strip shows T<n> head, T<n> hub and Tool lock of the tool on the carriage,
                                           and a button "All sensors" opens the Sensors page (panels/wm_sensors.py)
@@ -26,6 +26,7 @@
                                           the filament sensors are read again 8 s after the start (they showed off after a
                                           Klipper restart); and 30 s after KlipperScreen stopped retrying to reach
                                           the Pi it starts a new round of tries by itself (2.13.0)
+  screen_print screen.py               (2.40.0, F-303 F-306 F-309: the ZR Tools Print view is the print page; the native Klipper menu stays under it)
   main_menu   panels/main_menu.py         no temperature graph on the main menu (2.11.0: the graph drew up to 1200 points per line
   temperature panels/temperature.py       and no graph on the Temperature page   in Python without a GPU and took a whole core of
                                           the screen board; the temperatures stay as numbers)

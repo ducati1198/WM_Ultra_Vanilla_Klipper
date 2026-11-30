@@ -112,7 +112,7 @@ patch_ks_job_status_light() {   # the Chamber light button on the print screen
     python3 "$py" "$f" || { cp "$f.wm-orig" "$f"; warn_later "Could not add the Chamber light button to KlipperScreen's print screen."; }
 }
 
-KS_WM_KEYS="extrude:panels/extrude.py job_status:panels/job_status.py gcodes:panels/gcodes.py fine_tune:panels/fine_tune.py prompts:ks_includes/widgets/prompts.py prompts2:ks_includes/widgets/prompts.py screen:screen.py main_menu:panels/main_menu.py temperature:panels/temperature.py"   # key:file of every change in zr_tools/ks_wm_patches.json (used by the update and by the doctor check, 2.26.0)
+KS_WM_KEYS="extrude:panels/extrude.py job_status:panels/job_status.py gcodes:panels/gcodes.py fine_tune:panels/fine_tune.py prompts:ks_includes/widgets/prompts.py prompts2:ks_includes/widgets/prompts.py screen:screen.py screen_print:screen.py main_menu:panels/main_menu.py temperature:panels/temperature.py"   # key:file of every change in zr_tools/ks_wm_patches.json (used by the update and by the doctor check, 2.26.0)
 
 patch_ks_wm() {   # 2.9.0 (graphs off 2.11.0): sensor strip and Sensors page, live Z adjust on the print and Fine Tuning screens, windows show every line and close at once, sensors read again after the start (zr_tools/patch_ks_wm.py, list ks_wm_patches.json)
     local d="${REPO_DIR:-.}/zr_tools" key f rc
@@ -514,7 +514,7 @@ step_klipperscreen() {
     fi
     # ZR Tools panel files
     if [ "$DRY" != 1 ]; then
-        mkdir -p "$KS_DIR/panels"; cp "$REPO_DIR"/zr_tools/{zr_tools.py,zr_views.py,zr_logic.py,wm_sensors.py,wm_setter.py,wm_ztrim.py} "$KS_DIR/panels/"; cp "$REPO_DIR/VERSION" "$KS_DIR/panels/zr_version.txt" 2>/dev/null; write_screen_marks "$REPO_DIR"
+        mkdir -p "$KS_DIR/panels"; cp "$REPO_DIR"/zr_tools/{zr_tools.py,zr_views.py,zr_logic.py,zr_print.py,wm_sensors.py,wm_setter.py,wm_ztrim.py} "$KS_DIR/panels/"; cp "$REPO_DIR/VERSION" "$KS_DIR/panels/zr_version.txt" 2>/dev/null; write_screen_marks "$REPO_DIR"
         # The stock Network panel needs NetworkManager. This board uses wpa_supplicant (WonderMaker's setup), so use a wpa_cli panel instead.
         if [ -S /run/wpa_supplicant/wlan0 ] || systemctl is-active --quiet makerbase-wlan0 2>/dev/null; then cp "$REPO_DIR/zr_tools/wifi_panel.py" "$KS_DIR/panels/network.py"; fi
         cp "$REPO_DIR/zr_tools/pi_address_panel.py" "$KS_DIR/panels/pi_address.py"
@@ -1207,7 +1207,7 @@ do_update_board_core() {
     ls -1t "$BKDIR"/screen-backup-*-before-update.tgz 2>/dev/null | tail -n +6 | while read -r o; do rm -f "$o"; done   # only the newest 5 automatic backups stay; ones you made yourself are never deleted
     progress_bar 40 100 "Update step 3 of 6: copying the new files"
     if [ "$DRY" != 1 ]; then
-        mkdir -p "$KS_DIR/panels"; cp "$w"/zr_tools/{zr_tools.py,zr_views.py,zr_logic.py} "$KS_DIR/panels/"; for f in wm_sensors wm_setter wm_ztrim; do [ -f "$w/zr_tools/$f.py" ] && cp "$w/zr_tools/$f.py" "$KS_DIR/panels/"; done; cp "$w/VERSION" "$KS_DIR/panels/zr_version.txt"
+        mkdir -p "$KS_DIR/panels"; cp "$w"/zr_tools/{zr_tools.py,zr_views.py,zr_logic.py,zr_print.py} "$KS_DIR/panels/"; for f in wm_sensors wm_setter wm_ztrim; do [ -f "$w/zr_tools/$f.py" ] && cp "$w/zr_tools/$f.py" "$KS_DIR/panels/"; done; cp "$w/VERSION" "$KS_DIR/panels/zr_version.txt"
         [ -f "$w/zr_tools/pi_address_panel.py" ] && cp "$w/zr_tools/pi_address_panel.py" "$KS_DIR/panels/pi_address.py"
         patch_ks_zcalibrate; REPO_DIR="$w" patch_ks_menu_light; REPO_DIR="$w" patch_ks_ws_dup; REPO_DIR="$w" patch_ks_job_status_light; REPO_DIR="$w" patch_ks_wm; REPO_DIR="$w" patch_ks_update; REPO_DIR="$w" patch_ks_topbar
         [ -f "$KS_DIR/panels/network.py" ] && grep -q wpa_cli "$KS_DIR/panels/network.py" 2>/dev/null && [ -f "$w/zr_tools/wifi_panel.py" ] && cp "$w/zr_tools/wifi_panel.py" "$KS_DIR/panels/network.py"
@@ -1268,10 +1268,10 @@ do_doctor_board() {
         if [ "$TESTING" != 1 ] && [ "$(systemctl is-active KlipperScreen 2>/dev/null)" = activating ]; then print_info "KlipperScreen is still starting, waiting up to 60 s ..."; wait_ks; fi
         if svc_active KlipperScreen; then ok "KlipperScreen is running"
         else pb "KlipperScreen is not running" "journalctl -u KlipperScreen -n 40"; fixit "start it" start_ks; fi
-        for f in zr_tools.py zr_views.py zr_logic.py wm_sensors.py wm_setter.py wm_ztrim.py; do
+        for f in zr_tools.py zr_views.py zr_logic.py zr_print.py wm_sensors.py wm_setter.py wm_ztrim.py; do
             [ -f "$KS_DIR/panels/$f" ] && continue
             pb "ZR Tools file missing: $f" "a KlipperScreen update may have removed it."
-            fixit "copy the ZR Tools files again" bash -c "mkdir -p '$KS_DIR/panels' && cp '$REPO_DIR'/zr_tools/{zr_tools.py,zr_views.py,zr_logic.py,wm_sensors.py,wm_setter.py,wm_ztrim.py} '$KS_DIR/panels/'"; break
+            fixit "copy the ZR Tools files again" bash -c "mkdir -p '$KS_DIR/panels' && cp '$REPO_DIR'/zr_tools/{zr_tools.py,zr_views.py,zr_logic.py,zr_print.py,wm_sensors.py,wm_setter.py,wm_ztrim.py} '$KS_DIR/panels/'"; break
         done
         put_ks_wm() { patch_ks_wm; ks_restart; }
         local k kf krc kbad=0 kn=0   # 2.26.0: the ZR changes inside KlipperScreen's own files (a KlipperScreen update can remove them)
