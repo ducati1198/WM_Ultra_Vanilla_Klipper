@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.27.0
+
+Release number 2.41.0 (follows WM_Ultra_Vanilla_Klipper 2.41.0). Built on the main printer .35 and the pi400. F-313 and F-314 were tried by the user on the .35 with real tools; F-315 and F-316 were seen working in a runout test; F-317 has not been tried on a printer yet.
+
+- **ACE grab heats once, to the temperature saved for the toolhead (F-314), `config/rpi_ace.cfg`.** `_WM_ACE_GRAB` used a fixed 220 C first. It now uses the temperature saved with Edit filament (the same rule as the insert and the Load menu), or the default when none is saved.
+- **An empty ACE slot is no "USB link dropped" (F-315), `config/rpi_ace.cfg`.** `_WM_ACE_WATCH` read an empty slot (spool ended) as a lost USB link and tried to switch feed assist on again every 14 seconds. It now says once "slot N is empty, feed assist stays off for T<n>" (new variable `empty_told`).
+- **Endless spool ignores a tool that is only being loaded (F-317), `config/rpi_endless.cfg`.** `_WM_ENDLESS_TICK` only reacts to the tool of the print (`wm_pause_tool`), so loading a tool during a pause no longer raises a false "no tool of this print uses T<n>" error.
+- The shared insert (F-313), the 0.5 second runout pause (F-316) and the RESUME message fix are in the installer (see its CHANGELOG).
+
 ## 1.26.1
 
 Release number 2.40.1 (follows WM_Ultra_Vanilla_Klipper 2.40.1). No panel file changed. The installer now puts the new screen file zr_print.py on a screen board that is updated from before 2.40.0 (see the installer CHANGELOG).
