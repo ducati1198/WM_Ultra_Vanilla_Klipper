@@ -37,11 +37,15 @@
  ],
  "job_status": [
   {
+   "from": "        self.buttons[\"wm_save_trim\"].connect(\"clicked\", self.wm_save_trim)\n\n    def wm_chamber_light(self, widget):",
+   "to": "        self.buttons[\"wm_save_trim\"].connect(\"clicked\", self.wm_save_trim)\n\n    def wm_exclude(self, widget):\n        # WonderMaker: open the object map; with fewer than 2 labelled objects say why there is nothing to pick\n        if len(self._printer.get_stat(\"exclude_object\", \"objects\")) > 1:\n            self.menu_item_clicked(None, {\"panel\": \"exclude\"})\n        else:\n            self._screen.show_popup_message(_(\"No objects to exclude.\") + \"\\n\" + _(\"Turn on Label objects in the slicer.\"))\n\n    def wm_chamber_light(self, widget):"
+  },
+  {
    "new": "# -*- coding: utf-8 -*-\nimport json\nimport logging\nimport os\nimport threading\nimport urllib.request\n",
    "old": "# -*- coding: utf-8 -*-\nimport logging\nimport os\n"
   },
   {
-   "new": "        self.buttons[\"save_offset_probe\"].connect(\"clicked\", self.save_offset, \"probe\")\n        self.buttons[\"save_offset_endstop\"].connect(\"clicked\", self.save_offset, \"endstop\")\n        # WonderMaker: one button that opens the Save all / Do not save window of the live Z adjust\n        self.buttons[\"wm_save_trim\"] = self._gtk.Button(\"home-z\", _(\"Save Z\") + \"\\n\" + \"Trim\", \"color1\")\n        self.buttons[\"wm_save_trim\"].connect(\"clicked\", self.wm_save_trim)\n\n    def wm_chamber_light(self, widget):",
+   "new": "        self.buttons[\"save_offset_probe\"].connect(\"clicked\", self.save_offset, \"probe\")\n        self.buttons[\"save_offset_endstop\"].connect(\"clicked\", self.save_offset, \"endstop\")\n        # WonderMaker: one button that opens the Save all / Do not save window of the live Z adjust\n        self.buttons[\"wm_save_trim\"] = self._gtk.Button(\"home-z\", _(\"Save Z\") + \"\\n\" + \"Trim\", \"color1\")\n        self.buttons[\"wm_save_trim\"].connect(\"clicked\", self.wm_save_trim)\n\n    def wm_exclude(self, widget):\n        # WonderMaker: open the object map; with fewer than 2 labelled objects say why there is nothing to pick\n        if len(self._printer.get_stat(\"exclude_object\", \"objects\")) > 1:\n            self.menu_item_clicked(None, {\"panel\": \"exclude\"})\n        else:\n            self._screen.show_popup_message(_(\"No objects to exclude.\") + \"\\n\" + _(\"Turn on Label objects in the slicer.\"))\n\n    def wm_chamber_light(self, widget):",
    "old": "        self.buttons[\"save_offset_probe\"].connect(\"clicked\", self.save_offset, \"probe\")\n        self.buttons[\"save_offset_endstop\"].connect(\"clicked\", self.save_offset, \"endstop\")\n\n    def wm_chamber_light(self, widget):"
   },
   {
@@ -63,6 +67,18 @@
   {
    "old": "                self._screen._ws.api.gcode_script(\"SDCARD_RESET_FILE\")\n            self._screen._ws.api.print_start(self.filename)\n",
    "new": "                self._screen._ws.api.gcode_script(\"SDCARD_RESET_FILE\")\n            try:                                              # F-208: choose the toolheads first; the page starts the print\n                import os as _os\n                if _os.path.exists(_os.path.join(_os.path.dirname(__file__), \"zr_tools.py\")):\n                    self.enable_button(\"restart\")\n                    self._screen.zr_pending_print = self.filename\n                    self._screen.show_panel(\"zr_tools\", \"ZR Tools\")\n                    return\n            except Exception as e:\n                logging.error(f\"ZR: Choose toolheads page failed: {e}\")\n            self._screen._ws.api.print_start(self.filename)\n"
+  },
+  {
+   "old": "            ),\n        }\n        self.buttons[\"cancel\"].connect(\"clicked\", self.cancel)\n        self.buttons[\"control\"].connect(\"clicked\", self._screen._go_to_submenu, \"\")\n        # WonderMaker: chamber light button (always shown during a print)\n        self.buttons[\"wm_light\"] = self._gtk.Button(\"light\", _(\"Light\"), \"color3\")",
+   "new": "            ),\n        }\n        self.buttons[\"cancel\"].connect(\"clicked\", self.cancel)\n        # WonderMaker: Exclude Object button on the print status page (opens the stock exclude panel)\n        self.buttons[\"wm_exclude\"] = self._gtk.Button(\"exclude\", _(\"Exclude\"), \"color4\")\n        self.buttons[\"wm_exclude\"].connect(\"clicked\", self.wm_exclude)\n        self.buttons[\"control\"].connect(\"clicked\", self._screen._go_to_submenu, \"\")\n        # WonderMaker: chamber light button (always shown during a print)\n        self.buttons[\"wm_light\"] = self._gtk.Button(\"light\", _(\"Light\"), \"color3\")"
+  },
+  {
+   "old": "            self.buttons[\"button_grid\"].attach(self.buttons[\"fine_tune\"], 2, 0, 1, 1)\n            self.buttons[\"button_grid\"].attach(self.buttons[\"control\"], 3, 0, 1, 1)\n            self.buttons[\"button_grid\"].attach(self.buttons[\"wm_light\"], 4, 0, 1, 1)\n            self.enable_button(\"pause\", \"cancel\")\n            self._gtk.Button_busy(self.buttons[\"cancel\"], False)\n            self.can_close = False",
+   "new": "            self.buttons[\"button_grid\"].attach(self.buttons[\"fine_tune\"], 2, 0, 1, 1)\n            self.buttons[\"button_grid\"].attach(self.buttons[\"control\"], 3, 0, 1, 1)\n            self.buttons[\"button_grid\"].attach(self.buttons[\"wm_light\"], 4, 0, 1, 1)\n            self.buttons[\"button_grid\"].attach(self.buttons[\"wm_exclude\"], 5, 0, 1, 1)\n            self.enable_button(\"pause\", \"cancel\")\n            self._gtk.Button_busy(self.buttons[\"cancel\"], False)\n            self.can_close = False"
+  },
+  {
+   "old": "            self.buttons[\"button_grid\"].attach(self.buttons[\"fine_tune\"], 2, 0, 1, 1)\n            self.buttons[\"button_grid\"].attach(self.buttons[\"control\"], 3, 0, 1, 1)\n            self.buttons[\"button_grid\"].attach(self.buttons[\"wm_light\"], 4, 0, 1, 1)\n            self.enable_button(\"resume\", \"cancel\")\n            self._gtk.Button_busy(self.buttons[\"cancel\"], False)\n            self.can_close = False",
+   "new": "            self.buttons[\"button_grid\"].attach(self.buttons[\"fine_tune\"], 2, 0, 1, 1)\n            self.buttons[\"button_grid\"].attach(self.buttons[\"control\"], 3, 0, 1, 1)\n            self.buttons[\"button_grid\"].attach(self.buttons[\"wm_light\"], 4, 0, 1, 1)\n            self.buttons[\"button_grid\"].attach(self.buttons[\"wm_exclude\"], 5, 0, 1, 1)\n            self.enable_button(\"resume\", \"cancel\")\n            self._gtk.Button_busy(self.buttons[\"cancel\"], False)\n            self.can_close = False"
   }
  ],
  "prompts": [
@@ -202,6 +218,18 @@
   {
    "old": "    def state_printing(self):\n        self.base_panel.close_update_dialog(force=True)\n        self.show_panel(\"job_status\", remove_all=True)\n",
    "new": "    def state_printing(self):\n        self.base_panel.close_update_dialog(force=True)\n        # F-303: the ZR Tools Print view is the print page; the native job_status stays one tap away (Tune, Exclude object)\n        if self._config.get_main_config().getboolean(\"zr_print_view\", fallback=True):\n            if self._cur_panels and self._cur_panels[-1] == \"zr_tools\" and \"zr_tools\" in self.panels:\n                self.panels[\"zr_tools\"].show_print()          # the ZR panel is already open: switch its view\n                return\n            self.zr_open_print = True\n            # F-309: the native main menu stays under the ZR page, so the left grid icon and the back arrow open the Klipper menu while printing\n            self.show_panel(\"main_menu\", remove_all=True, items=self._config.get_menu_items(\"__main\"))\n            self.show_panel(\"zr_tools\", \"ZR Tools\")\n            return\n        self.show_panel(\"job_status\", remove_all=True)\n"
+  }
+ ],
+ "prompts3": [
+  {
+   "from": "if self.header.strip() == \"Nozzle clean\":      # F-212: o",
+   "to": "if self.header.strip() in (\"Nozzle clean\", \"Bed Screws result\"):      # F-212: o"
+  }
+ ],
+ "screen_wmks": [
+  {
+   "old": "        self.process_update(\"notify_active_spool_set\", {\"spool_id\": spool_id})\n\n    def process_action(self, action):\n        if action.startswith(\"prompt\"):\n            if action.startswith(\"prompt_begin\"):\n                if self.prompt is not None:",
+   "new": "        self.process_update(\"notify_active_spool_set\", {\"spool_id\": spool_id})\n\n    def process_action(self, action):\n        # WonderMaker: windows meant for KlipperScreen only are sent as action:wmks_prompt_*; Fluidd ignores them\n        if action.startswith(\"wmks_\"):\n            action = action[5:]\n        if action.startswith(\"prompt\"):\n            if action.startswith(\"prompt_begin\"):\n                if self.prompt is not None:"
   }
  ]
 }

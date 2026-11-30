@@ -166,7 +166,9 @@ class PrintMixin:
         cancel.get_style_context().add_class("zr_btn_red")
         tune = self._button("fine-tune", "Tune", "color3", self._pr_tune_or_tool)
         w["pr_tune"] = tune
-        for b in (w["pr_pause"], cancel, tune):
+        excl = self._button("exclude", "Exclude", "color3", self._pr_exclude)   # F-321 Exclude Object on the ZR print page
+        w["pr_excl"] = excl
+        for b in (w["pr_pause"], cancel, tune, excl):
             b.set_size_request(-1, bh)
             b.connect("pressed", lambda x: x.get_style_context().add_class("zr_pressed"))
             b.connect("released", lambda x: GLib.timeout_add(350, self._pr_unpress, x))
@@ -299,6 +301,17 @@ class PrintMixin:
             self._resume_tool_open()
         else:
             self.show_ztune()
+
+    def _pr_exclude(self):
+        # F-321: open the object map; with fewer than 2 labelled objects say why there is nothing to pick
+        try:
+            n = len(self._printer.get_stat("exclude_object", "objects"))
+        except Exception:
+            n = 0
+        if n > 1:
+            self._screen.show_panel("exclude", "Exclude Object")
+        else:
+            self._screen.show_popup_message("No objects to exclude.\nTurn on Label objects in the slicer.")
 
     def _pr_cancel(self):
         buttons = [

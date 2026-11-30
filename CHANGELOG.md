@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.42.0
+
+Release number follows the panel 1.27.0. Screen S1.5.2. Built on the pi400 and the screen board .37 first, then put on the main printer .35 and the screen board .36 by hand; the Exclude button (F-321) was tried on the .36 and passed on the user's word; the Z trim ask after a cancel (B-101) and the bed screw result window (B-102) were seen working on the .36 and the .35 with KlipperScreen.
+
+- **Exclude button on the print page of the touchscreen (F-321), `zr_tools/zr_print.py`, `zr_tools/ks_wm_patches.json` (key `job_status`).** The ZR Tools Print view and KlipperScreen's own print page have a fourth button, Exclude: it opens the object map (the stock exclude page) so one object can be dropped from the running print. With fewer than two labelled objects it shows "No objects to exclude. Turn on Label objects in the slicer."
+- **Z trim: the Save all / Do not save window also opens after a cancelled print (B-101), `rpi-cfg/rpi_calibration.cfg` `_WM_LIVEZ_WATCH`.** A cancel ends in the print state "standby", never "cancelled", so the watcher never asked. It now remembers that a print ran (`wasp` in `_WM_LIVEZ`) and asks when the print ends as complete, cancelled, error or standby after a print, if any tool still has a live Z adjust. A start of the next print clears the memory.
+- **Bed screws: a result window on KlipperScreen (B-102), `rpi-cfg/rpi_calibration.cfg` `WM_SCREWS_CAL`, new hidden `_WM_SCREWS_RESULT`; `zr_tools/ks_wm_patches.json` keys `prompts2` and `screen`.** After the check each screw is shown on the touchscreen in the screw's place: red with the turn and the amount (for example "turn CW 00:10") when it is more than 5 minutes off, green when it is good, and "All level" when all four are good. Run again goes straight to the check (no start page). When the printer is already homed it is not homed again. The window is sent as `action:wmks_prompt_*` so only KlipperScreen shows it (Fluidd keeps its own Screws Tilt Adjust dialog); KlipperScreen strips the `wmks_` prefix in `process_action` (`screen.py`) and colours the window like the Nozzle clean window (`prompts.py`).
+- **Faster XY travel between the screws, `factory/*/config/printer.cfg` and the config variants.** `[screws_tilt_adjust] speed: 150` (it was the default 50). A Pi that is already installed keeps its own `printer.cfg`: add the line `speed: 150` under `[screws_tilt_adjust]` by hand.
+- **Test suite:** the check for the head sensor load mark follows 2.41.0 (the mark is now set inside `_WM_INSERT`), and three new checks cover the items above.
+
 ## 2.41.0
 
 Release number follows the panel 1.27.0. No screen change (S1.5.1). Built on the main printer .35 and the pi400. The shared insert (F-313) and the ACE grab temperature (F-314) were tried by the user on the .35 with real tools; the 0.5 second runout pause (F-316) and the empty ACE slot message (F-315) were seen working in a runout test; the endless spool fix (F-317) has not been tried on a printer yet.
