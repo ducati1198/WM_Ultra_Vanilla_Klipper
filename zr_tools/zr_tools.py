@@ -1277,6 +1277,8 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
             self.root.remove(child)
         self.w = {}
         self._mark_nav()
+        if getattr(self, "_off_shown", False):      # Klipper off: the page is grey, only the System view stays usable (Uninstall KlipperScreen, Rescue)
+            self.root.set_sensitive(getattr(self, "view", "") in ("system", "ask"))
 
     def _label(self, text="", css=None, wrap=False):
         lbl = Gtk.Label(label=text)

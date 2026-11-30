@@ -176,6 +176,12 @@ def prune_config_backup(home, ult, dry):
         p = os.path.join(bdir, name)
         if os.path.isfile(p):
             items.append((os.path.getmtime(p), p, size_of(p), copy_base(name) or name))
+    if dry:   # B-106: the sweep will move the copies lying next to the config files in here first, so count them too (the dry run said "would delete 0" and the real run deleted one)
+        cdir = os.path.dirname(bdir)
+        for name in os.listdir(cdir):
+            p = os.path.join(cdir, name)
+            if os.path.isfile(p) and name not in KEEP_NAMES and not name.endswith(KEEP_SUFFIX) and copy_base(name) is not None and not os.path.exists(os.path.join(bdir, name)):
+                items.append((os.path.getmtime(p), p, size_of(p), copy_base(name) or name))
     items.sort()   # oldest first
     removed = 0
     by_base = {}

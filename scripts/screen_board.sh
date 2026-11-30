@@ -112,7 +112,7 @@ patch_ks_job_status_light() {   # the Chamber light button on the print screen
     python3 "$py" "$f" || { cp "$f.wm-orig" "$f"; warn_later "Could not add the Chamber light button to KlipperScreen's print screen."; }
 }
 
-KS_WM_KEYS="extrude:panels/extrude.py job_status:panels/job_status.py gcodes:panels/gcodes.py fine_tune:panels/fine_tune.py prompts:ks_includes/widgets/prompts.py prompts2:ks_includes/widgets/prompts.py prompts3:ks_includes/widgets/prompts.py screen:screen.py screen_print:screen.py screen_wmks:screen.py main_menu:panels/main_menu.py temperature:panels/temperature.py"   # key:file of every change in zr_tools/ks_wm_patches.json (used by the update and by the doctor check, 2.26.0)
+KS_WM_KEYS="extrude:panels/extrude.py job_status:panels/job_status.py gcodes:panels/gcodes.py fine_tune:panels/fine_tune.py prompts:ks_includes/widgets/prompts.py prompts2:ks_includes/widgets/prompts.py prompts3:ks_includes/widgets/prompts.py screen:screen.py screen_print:screen.py screen_wmks:screen.py splash:panels/splash_screen.py main_menu:panels/main_menu.py temperature:panels/temperature.py"   # key:file of every change in zr_tools/ks_wm_patches.json (used by the update and by the doctor check, 2.26.0)
 
 patch_ks_wm() {   # 2.9.0 (graphs off 2.11.0): sensor strip and Sensors page, live Z adjust on the print and Fine Tuning screens, windows show every line and close at once, sensors read again after the start (zr_tools/patch_ks_wm.py, list ks_wm_patches.json)
     local d="${REPO_DIR:-.}/zr_tools" key f rc
@@ -393,6 +393,7 @@ else do_free_space() { echo "  The free-space helper (lib_free_space.sh) is not 
 
 preflight() {
     print_header "Checking this board"
+    record_originals
     if [ "$TESTING" != 1 ]; then
         [ "$(id -un)" = "$WM_USER" ] || [ "$(id -u)" = 0 ] || die_with_fix "user is $(id -un), not $WM_USER." "log in as $WM_USER."
         grep -q 'VERSION_ID="11"' /etc/os-release 2>/dev/null || die_with_fix "this is not Debian 11." "this script is written for the WonderMaker screen board image (Debian 11)."
@@ -933,6 +934,75 @@ do_install() {
 }
 
 # ---------------------------------------------------------------- uninstall / restore
+record_originals() {   # what the board looked like BEFORE the first install, so Uninstall can put back only what the installer changed
+    [ "$DRY" = 1 ] && return 0
+    local o="$BK/originals"; [ -f "$o/done" ] && return 0
+    [ -f "$BK/board_mode" ] && return 0     # installed by an older version: the original state is not known
+    mkdir -p "$o"
+    if [ "$TESTING" = 1 ]; then echo "${WM_TEST_TZ:-America/Toronto}" > "$o/timezone"; echo "${WM_TEST_NTP:-no}" > "$o/ntp"; printf '%s\n' ${WM_TEST_PKGS_BEFORE:-} | sort > "$o/packages"
+    else
+        timedatectl show -p Timezone --value > "$o/timezone" 2>/dev/null || cat /etc/timezone > "$o/timezone" 2>/dev/null
+        timedatectl show -p NTP --value > "$o/ntp" 2>/dev/null
+        dpkg-query -W -f='${Package}\n' 2>/dev/null | sort > "$o/packages"
+    fi
+    cp -p /etc/hosts "$o/hosts" 2>/dev/null; cp -p /etc/apt/sources.list "$o/sources.list" 2>/dev/null
+    [ -f /etc/apt/apt.conf.d/99no-check-valid-until ] && echo yes > "$o/apt_conf_existed" || echo no > "$o/apt_conf_existed"
+    cp -p "$HOME_DIR/.ssh/authorized_keys" "$o/authorized_keys" 2>/dev/null
+    touch "$o/done"
+}
+restore_originals() {   # Uninstall: put back only what the installer recorded as new or changed. Factory Klipper, Moonraker, Fluidd, timelapse, crowsnest and their files are never touched.
+    local o="$BK/originals" p new="" bad="" sim line h0 tz0 cur ntp0
+    local fac="${WM_TEST_FACTORY_FILE:-$REPO_DIR/zr_tools/factory_packages_tm_t1.txt}"   # 2.43.0: every package of the factory image of this board; one the installer put on in an EARLIER run is not "original"
+    was_original() { grep -qxF -- "$1" "$o/packages" 2>/dev/null && { [ ! -s "$fac" ] || grep -qxF -- "$1" "$fac"; }; }
+    if [ ! -f "$o/done" ]; then print_info "No record of this board before the install (an older version installed it): packages, time zone, time sync and hosts stay as they are."; return 0; fi
+    if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would put back the packages (also the ones an earlier install added that the factory image does not have), time zone, time sync, apt sources, hosts line and ssh keys the installer changed, and delete its leftover files${NC}"; return 0; fi
+    print_header "Putting back what the installer changed"
+    # 1. packages the installer added (never one that was there before; nothing else is removed with them)
+    for p in $APT_PKGS libmpv-dev fonts-nanum fonts-ipafont xserver-xorg-legacy systemd-timesyncd; do
+        was_original "$p" && continue
+        { [ "$TESTING" = 1 ] || dpkg -s "$p" >/dev/null 2>&1; } && new="$new $p"
+    done
+    if [ -n "$new" ]; then
+        if [ "$TESTING" != 1 ]; then
+            sim="$(sudo -n apt-get -s remove $new 2>/dev/null | awk '/^Remv/{print $2}')"
+            for p in $sim; do case " $new " in *" $p "*) continue;; esac; grep -qxF -- "$p" "$o/packages" 2>/dev/null && bad="$bad $p"; done
+        fi
+        if [ -n "$bad" ]; then print_warning "The packages were NOT removed: apt would also remove$bad, which were on the board before."
+        else
+            SUDO env DEBIAN_FRONTEND=noninteractive apt-get remove -y $new >/dev/null 2>&1 && print_success "Removed the packages the installer added:$new" || print_warning "apt could not remove some packages:$new"
+            if [ "$TESTING" != 1 ]; then   # helpers only they needed (and not on the board before) go too
+                sim="$(sudo -n apt-get -s autoremove 2>/dev/null | awk '/^Remv/{print $2}')"; bad=""
+                for p in $sim; do grep -qxF -- "$p" "$o/packages" 2>/dev/null && bad="$bad $p"; done
+                if [ -n "$sim" ] && [ -z "$bad" ]; then SUDO env DEBIAN_FRONTEND=noninteractive apt-get autoremove -y >/dev/null 2>&1 && print_success "Removed the helper packages only they needed"; fi
+                [ -z "$bad" ] || print_info "Helper packages left as they are (apt would also remove$bad)."
+            fi
+        fi
+    fi
+    # 2. apt sources and the date-check file
+    if [ -f "$o/sources.list" ] && ! cmp -s "$o/sources.list" /etc/apt/sources.list 2>/dev/null; then SUDO cp "$o/sources.list" /etc/apt/sources.list && print_success "apt sources are as they were"; fi
+    [ "$(cat "$o/apt_conf_existed" 2>/dev/null)" = no ] && SUDO rm -f /etc/apt/apt.conf.d/99no-check-valid-until
+    # 3. time zone and time sync
+    tz0="$(cat "$o/timezone" 2>/dev/null)"
+    if [ "$TESTING" = 1 ]; then cur="${WM_TEST_TZ_NOW:-}"; else cur="$(timedatectl show -p Timezone --value 2>/dev/null)"; fi
+    if [ -n "$tz0" ] && [ "$tz0" != "$cur" ]; then SUDO timedatectl set-timezone "$tz0" && print_success "Time zone is $tz0 again (was $cur)"; fi
+    ntp0="$(cat "$o/ntp" 2>/dev/null)"
+    [ "$ntp0" = no ] && SUDO timedatectl set-ntp false
+    # 4. the hosts line
+    h0="$(grep -m1 '^127\.0\.1\.1' "$o/hosts" 2>/dev/null)"; line="$(grep -m1 '^127\.0\.1\.1' /etc/hosts 2>/dev/null)"
+    [ -n "$h0" ] && [ "$h0" != "$line" ] && SUDO sed -i "s|^127\.0\.1\.1.*|$h0|" /etc/hosts
+    # 5. the Pi updater key (the installer added it; your own keys stay)
+    if [ -f "$HOME_DIR/.ssh/authorized_keys" ] && ! grep -q ' wm-pi-updater$' "$o/authorized_keys" 2>/dev/null && grep -q ' wm-pi-updater$' "$HOME_DIR/.ssh/authorized_keys"; then
+        sed -i '/ wm-pi-updater$/d' "$HOME_DIR/.ssh/authorized_keys" && print_success "The Pi updater key was removed from authorized_keys"
+    fi
+    # 6. leftover files of the installer (copies it made, the downloaded installer folder)
+    local d=""; [ -s "$BK/installer_dir" ] && d="$(cat "$BK/installer_dir")"
+    case "$(basename "$d")" in wm_ultra_vanilla_klipper*|WM_Ultra_Vanilla_Klipper*) ;; *) d="" ;; esac
+    if [ -n "$d" ] && [ "$d" != "$HOME_DIR" ] && [ -d "$d" ]; then case "$SCRIPT_DIR/" in "$d"/*) ;; *) rm -rf "$d" && print_success "Deleted the downloaded installer folder $d" ;; esac; fi
+    rm -f "$HOME_DIR/.wm-ntp-asked" "$HOME_DIR"/wm-screen-support-*.tgz /tmp/screen_board_report.txt "$CFG_DIR"/backup/KlipperScreen.conf.wm-before-* 2>/dev/null
+    SUDO rm -f /etc/systemd/system/KlipperScreen.service.wm-before-* "$KS_START".wm-before-*
+    rm -rf "$o"     # a new install records the board again
+}
+
 remove_klipperscreen() {
     print_header "Removing KlipperScreen"
     remove_rescue
@@ -953,7 +1023,8 @@ remove_klipperscreen() {
         [ -f "$BK/KlipperScreen.conf.orig" ] && cp "$BK/KlipperScreen.conf.orig" "$CFG_DIR/KlipperScreen.conf" || rm -f "$CFG_DIR/KlipperScreen.conf"
         rm -f "$CFG_DIR/zr_screen.conf"
     else echo -e "  ${DIM}would delete $KS_DIR and $KS_ENV${NC}"; fi
-    print_success "KlipperScreen removed. The installed apt packages and your factory files are left alone."
+    restore_originals
+    print_success "KlipperScreen removed. Your factory files are left alone."
 }
 
 do_uninstall() {   # removing KlipperScreen must never leave the screen black: the factory services come back too

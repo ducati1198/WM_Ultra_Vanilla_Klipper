@@ -99,6 +99,7 @@ TESTING="${WM_INSTALLER_TEST:-0}"        # 1 = no sudo, no apt, no systemctl, no
 MODE="install"
 DRY=0
 MOONRAKER_CHANGED=0; IMPORT_HOST=""; SRC_KIND=""; SRC_ARG=""; MODEL="ultra-s"; MODULES_DIR=""; FROM_FACTORY=0
+APT_WAIT="-o DPkg::Lock::Timeout=300"   # B-107: wait up to 5 minutes for another apt (crowsnest, PackageKit, an update) instead of failing at once
 WANT_PANEL=1; WANT_SCREEN=ask; WANT_TIMELAPSE=1; WANT_CROWSNEST=1; CAM_COUNT=""; CAM_RES=""; CAM_FPS=""; CAM_MODE=""; SCREEN_CAM=""; CLI_SCREEN_CAM=""; CLI_CAM_COUNT=""; CLI_CAM_RES=""; CLI_CAM_FPS=""; CLI_CAM_MODE=""; CLI_REMOTE=""; ONLY_ADDON=""; WANT_SHELLCMD=1; OBICO_SERVER=""; WANT_OBICO=ask; WANT_OCTOAPP=ask; WANT_OCTOEVERYWHERE=ask; WANT_NETMGR=ask; WANT_SHAKETUNE=1; WANT_SPOOLMAN=0; WANT_ACEPRO=ask; NO_BACKUP=0; FIXALL=0
 SCREEN_LAYOUT=""; SCREEN_BACKEND="x11"; REPO_DIR="$SCRIPT_DIR"
 STAMP="$(date +%Y%m%d-%H%M%S)"
@@ -405,9 +406,9 @@ step_packages() {
     print_header "Step 1: system packages"
     why "nginx serves Fluidd; can-utils and iproute2 talk to the CAN bus; the rest builds the Python environments."
     [ "$TESTING" = 1 ] && { SUDO apt-get install -y "${APT_PACKAGES[@]}"; return; }
-    SUDO apt-get update -qq
+    SUDO apt-get update -qq $APT_WAIT
     heartbeat_start "installing packages"
-    SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y "${APT_PACKAGES[@]}" || { heartbeat_stop; die_with_fix "apt could not install the packages." "check the internet connection, then run the installer again."; }
+    SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y "${APT_PACKAGES[@]}" $APT_WAIT || { heartbeat_stop; die_with_fix "apt could not install the packages." "check the internet connection, then run the installer again."; }
     heartbeat_stop
     print_success "Packages installed"
 }
@@ -965,8 +966,8 @@ step_packagekit() {
     why "Fluidd's update manager checks PackageKit's PolicyKit actions. Without the packagekit package Moonraker says 'PolKit warnings detected'."
     if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would run: sudo apt-get install -y packagekit${NC}"; return 0; fi
     if [ "$TESTING" = 1 ]; then SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y packagekit; touch "$HOME_DIR/.polkit_fixed"; return 0; fi
-    SUDO apt-get update -qq >/dev/null 2>&1
-    if SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y packagekit >/dev/null 2>&1 && packagekit_present; then print_success "PackageKit installed (the PolKit warning source)"; return 0; fi
+    SUDO apt-get update -qq $APT_WAIT >/dev/null 2>&1
+    if SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y packagekit $APT_WAIT >/dev/null 2>&1 && packagekit_present; then print_success "PackageKit installed (the PolKit warning source)"; return 0; fi
     print_warning "PackageKit could not be installed (no internet, or this Debian's package list is old)."
     moonraker_no_system_updates || warn_later "Could not stop Moonraker's PolKit warning. Run: sudo apt install packagekit, then restart Moonraker."
 }
@@ -1512,6 +1513,12 @@ ultrabackup_ok() {   # 0 when the helper is in place and no backup is lying arou
     cmp -s "$SCRIPT_DIR/scripts/wm_ultra_backup.py" "$(ultrabackup_dst)" || return 1
     python3 -I "$(ultrabackup_dst)" sweep --dry-run --home "$HOME_DIR" >/dev/null 2>&1; [ "$?" != 10 ]
 }
+quiet_sweep() {   # B-105: a step run on its own (--light, --extruder-setup, --nozzle ...) makes copies after the sweep of an install: move them into printer_data/config/backup when the command ends
+    [ "${DRY:-0}" = 1 ] && return 0
+    [ "${WM_NO_AUTO_SWEEP:-0}" = 1 ] && return 0
+    local h; h="$(ultrabackup_dst)"; [ -f "$h" ] || return 0
+    python3 -I "$h" sweep --home "$HOME_DIR" >/dev/null 2>&1 || true
+}
 step_cfgindex() {   # every install and update (F-158): the header index of the rpi_*.cfg files and zr_tools.cfg, comments only
     [ -f "$SCRIPT_DIR/scripts/wm_cfg_index.py" ] || return 0
     local cd="$HOME_DIR/printer_data/config"; [ -d "$cd" ] || return 0
@@ -1800,7 +1807,7 @@ step_timelapse() {
     [ "$WANT_TIMELAPSE" = 1 ] || return 0
     print_header "Step 12: Moonraker timelapse"
     why "WonderMaker's config includes timelapse.cfg and a [timelapse] section; the component and ffmpeg make them work."
-    SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y ffmpeg
+    SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y ffmpeg $APT_WAIT || warn_later "ffmpeg could not be installed (another program was using apt, or no network): timelapse cannot make videos until it is. Run ./installer.sh --update to try again."
     local pin url sha; pin="$(addon_pin moonraker-timelapse)"; url="${pin%|*}"; sha="${pin#*|}"
     fetch_addon "$url" "$sha" "$HOME_DIR/moonraker-timelapse" || { warn_later "Could not download moonraker-timelapse (network?)."; return 0; }
     run mkdir -p "$HOME_DIR/printer_data/timelapse" "$HOME_DIR/printer_data/frames" "$HOME_DIR/moonraker/moonraker/components"
@@ -1856,7 +1863,7 @@ step_shaketune() {
         print_success "Shake&Tune is already installed (update it from Fluidd's update manager)"; return 0
     fi
     pin="$(addon_pin shaketune)"; url="${pin%|*}"; sha="${pin#*|}"
-    SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y libopenblas-dev || { warn_later "libopenblas-dev could not be installed (network?). Shake&Tune was not installed."; return 0; }
+    SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y libopenblas-dev $APT_WAIT || { warn_later "libopenblas-dev could not be installed (another program was using apt, or no network). Shake&Tune was not installed. Run ./installer.sh --update --shaketune on to try again."; return 0; }
     fetch_addon "$url" "$sha" "$dir" || { warn_later "Could not download Shake&Tune (network?). Run ./installer.sh --update --shaketune on to retry."; return 0; }
     [ "$DRY" = 1 ] || [ "$TESTING" = 1 ] || shaketune_on_branch "$dir"
     if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would run: pip install -r requirements.txt (in ~/klippy-env), link shaketune into klippy/extras, add shaketune.cfg and the update manager section${NC}"; return 0; fi
@@ -2010,7 +2017,7 @@ step_spoolman() {
     remote_precheck || return 0
     if [ -d "$dir" ] && [ "$DRY" != 1 ]; then print_success "Spoolman is already installed (update it from Fluidd's update manager)"; return 0; fi
     if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would run: download Spoolman's release (spoolman.zip) to ~/Spoolman, then ./scripts/install.sh, then add [spoolman] and its update entry to moonraker.conf${NC}"; return 0; fi
-    SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y unzip curl python3-venv python3-pip || { warn_later "Spoolman's system packages could not be installed (network?). Run ./installer.sh --update --spoolman on to retry."; return 0; }
+    SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y unzip curl python3-venv python3-pip $APT_WAIT || { warn_later "Spoolman's system packages could not be installed (network?). Run ./installer.sh --update --spoolman on to retry."; return 0; }
     if [ "$TESTING" = 1 ]; then mkdir -p "$dir/scripts" "$dir/.venv"; echo "[test] spoolman install.sh" >> "$HOME_DIR/.sudo.log"; tag=test
     else
         local rel; rel="$(curl -fsSL -m 30 https://api.github.com/repos/Donkie/Spoolman/releases/latest)" || { warn_later "Could not reach GitHub to find Spoolman's latest release (network?). Run ./installer.sh --update --spoolman on to retry."; return 0; }
@@ -4692,13 +4699,14 @@ start_logging() {
         clean_log; echo "Log of this run: $LOG_FILE"; exit $rc
     fi
     exec > >(tee -a "$LOG_FILE.raw") 2>&1
-    trap 'sleep 0.5; clean_log' EXIT
+    trap 'sleep 0.5; quiet_sweep; clean_log' EXIT
 }
 do_show_log() {
     local f; f="$(ls -1t "$LOG_DIR"/installer-*.log 2>/dev/null | head -n1)"
     [ -n "$f" ] || { print_info "No log yet. Runs that change something write one to $LOG_DIR."; return 0; }
     echo "  Newest log: $f"; echo "  All logs:   $LOG_DIR"; echo "  ---- last 40 lines ----"; tail -n 40 "$f"
 }
+trap 'quiet_sweep' EXIT   # B-105: every command (also --light, --extruder-setup, --nozzle ...) ends with its copies in printer_data/config/backup; start_logging sets a trap that does this too
 start_logging
 echo -e "${BLUE}WonderMaker Ultra Raspberry Pi, vanilla Klipper - installer $VERSION${NC}"
 [ "$DRY" = 1 ] && print_info "DRY RUN: nothing will be changed."

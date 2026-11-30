@@ -30,6 +30,7 @@
   screen_wmks  screen.py               (2.42.0, B-102: an action sent as action:wmks_... is read as the action after the prefix, so a window can be for KlipperScreen only; Fluidd ignores it)
   prompts3     ks_includes/widgets/prompts.py   (2.42.0, B-102: the Bed Screws result window gets the same colours as the Nozzle clean window)
   (2.42.0, F-321: key job_status also adds the Exclude button to the print status page)
+  splash      panels/splash_screen.py     (2.43.0, F-322: a System button on the screen shown while Klipper is off; it opens the ZR Tools System page)
   main_menu   panels/main_menu.py         no temperature graph on the main menu (2.11.0: the graph drew up to 1200 points per line
   temperature panels/temperature.py       and no graph on the Temperature page   in Python without a GPU and took a whole core of
                                           the screen board; the temperatures stay as numbers)

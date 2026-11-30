@@ -50,8 +50,10 @@ class ViewsMixin:
         grid.set_row_spacing(6)
         grid.set_column_spacing(6)
         grid.set_column_homogeneous(True)
+        self._tile_by_label = {}
         for n, (icon, label, cb) in enumerate(items):
             b = self._button(icon, label, "color%d" % (1 + n % 4), cb)
+            self._tile_by_label[label] = b
             b.set_size_request(-1, height or int(self.sz["tile_h"] * scale))
             grid.attach(b, n % cols, n // cols, 1, 1)
         return grid
@@ -1005,9 +1007,14 @@ class ViewsMixin:
             tiles = [("sd", "Backup settings", self._sys_backup),
                      ("refresh", "Reboot", self._sys_reboot),
                      ("shutdown", "Shut down", self._sys_shutdown)]
-        body.pack_start(self._tile_grid(tiles, height=78), False, False, 0)
+        body.pack_start(self._tile_grid(tiles, height=78, cols=2 if getattr(self, "_off_shown", False) else None), False, False, 0)
         self.root.pack_start(self._scrolled(body), True, True, 0)
         self.root.show_all()
+        if getattr(self, "_off_shown", False):      # Klipper off: Uninstall KlipperScreen, Rescue, Factory software and Reboot screen work, the two that go through Moonraker stay grey
+            self.root.set_sensitive(True)
+            for lab in ("Reboot the Pi", "Shut down the Pi"):
+                if lab in getattr(self, "_tile_by_label", {}):
+                    self._tile_by_label[lab].set_sensitive(False)
         self._refresh_system()
 
     def _read_flags(self):

@@ -231,5 +231,19 @@
    "old": "        self.process_update(\"notify_active_spool_set\", {\"spool_id\": spool_id})\n\n    def process_action(self, action):\n        if action.startswith(\"prompt\"):\n            if action.startswith(\"prompt_begin\"):\n                if self.prompt is not None:",
    "new": "        self.process_update(\"notify_active_spool_set\", {\"spool_id\": spool_id})\n\n    def process_action(self, action):\n        # WonderMaker: windows meant for KlipperScreen only are sent as action:wmks_prompt_*; Fluidd ignores them\n        if action.startswith(\"wmks_\"):\n            action = action[5:]\n        if action.startswith(\"prompt\"):\n            if action.startswith(\"prompt_begin\"):\n                if self.prompt is not None:"
   }
+ ],
+ "splash": [
+  {
+   "new": "        self.labels[\"shutdown\"].connect(\"clicked\", self.reboot_poweroff, \"shutdown\")\n        self.labels[\"retry\"] = self._gtk.Button(\"load\", _(\"Retry\"), \"color3\")\n        self.labels[\"retry\"].connect(\"clicked\", self.retry)\n        # WonderMaker: the System page of ZR Tools (Factory software, Uninstall KlipperScreen, Rescue, Reboot) also with Klipper off\n        self.labels[\"wm_system\"] = self._gtk.Button(\"settings\", _(\"System\"), \"color3\")\n        self.labels[\"wm_system\"].connect(\"clicked\", self.wm_system)\n\n        self.labels[\"actions\"] = Gtk.Box(hexpand=True, vexpand=False, homogeneous=True)\n",
+   "old": "        self.labels[\"shutdown\"].connect(\"clicked\", self.reboot_poweroff, \"shutdown\")\n        self.labels[\"retry\"] = self._gtk.Button(\"load\", _(\"Retry\"), \"color3\")\n        self.labels[\"retry\"].connect(\"clicked\", self.retry)\n\n        self.labels[\"actions\"] = Gtk.Box(hexpand=True, vexpand=False, homogeneous=True)\n"
+  },
+  {
+   "new": "        else:\n            self.labels[\"actions\"].add(self.labels[\"restart_system\"])\n            self.labels[\"actions\"].add(self.labels[\"shutdown\"])\n        self.labels[\"actions\"].add(self.labels[\"wm_system\"])\n        self.labels[\"actions\"].add(self.labels[\"menu\"])\n        if (\n            self._screen.state.reinit_count > self._screen.MAX_RETRIES",
+   "old": "        else:\n            self.labels[\"actions\"].add(self.labels[\"restart_system\"])\n            self.labels[\"actions\"].add(self.labels[\"shutdown\"])\n        self.labels[\"actions\"].add(self.labels[\"menu\"])\n        if (\n            self._screen.state.reinit_count > self._screen.MAX_RETRIES"
+  },
+  {
+   "new": "        devices = self._printer.get_power_devices()\n        any_off = any(self._printer.get_power_device_status(device) == \"off\" for device in devices)\n        self.labels[\"power\"].set_sensitive(any_off)\n\n    def wm_system(self, widget):\n        try:\n            self._screen.show_panel(\"zr_tools\", \"ZR Tools\")\n            self._screen.panels[\"zr_tools\"].show_system()\n        except Exception as e:\n            logging.error(f\"WonderMaker System page could not be opened: {e}\")\n            self._screen.show_popup_message(_(\"The System page could not be opened.\"))\n\n    def firmware_restart(self, widget):\n        self._screen._ws.api.restart_firmware()",
+   "old": "        devices = self._printer.get_power_devices()\n        any_off = any(self._printer.get_power_device_status(device) == \"off\" for device in devices)\n        self.labels[\"power\"].set_sensitive(any_off)\n\n    def firmware_restart(self, widget):\n        self._screen._ws.api.restart_firmware()"
+  }
  ]
 }
