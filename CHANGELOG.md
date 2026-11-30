@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.26.0
+
+Release number 2.40.0 (follows WM_Ultra_Vanilla_Klipper 2.40.0). Built on the pi400, tried there first, then put on the main printer .35 by hand and tried in a real print (tangle pause, Pause and Resume): passed on the user's word.
+
+- **ACE Pro switch off = no ACE error on Pause and Resume (F-308), `config/rpi_ace.cfg`.** Macros `_WM_ACE_ASSIST_SYNC` and `_ACE_WM_ASSIST` (RESUME calls it) read the Fluidd output switch `ACE_Pro`. With the switch off they send nothing to the ACE, so the "feed assist was not started" error window no longer appears (a bench printer without an ACE, or an ACE that is switched off). With the switch on, or on a printer without that switch, nothing changes.
+- The rest of 2.40.0 is in the installer: the ZR Tools Print view on the touchscreen, the Z tune page, press feedback on every button (F-311), and the ABS unload tip soak (F-291).
+
 ## 1.25.8
 
 Release number 2.39.8 (follows WM_Ultra_Vanilla_Klipper 2.39.8). Built on the pi400, tried there first.
