@@ -505,14 +505,14 @@ for m in ultra ultra-s; do
   check "$m: z_rise is the fixed one (reads stepper_z, no last_query.z test) in rpi_base.cfg, and printer.cfg and the 4 variants no longer have it" "grep -q 'gcode_macro _z_rise_run' $ROOT/rpi-cfg/rpi_base.cfg && grep -q 'q.stepper_z' $ROOT/rpi-cfg/rpi_base.cfg && ! grep -q 'last_query.z==0' $ROOT/rpi-cfg/rpi_base.cfg && (for f in $ROOT/factory/$m/config/printer.cfg $ROOT/factory/$m/config-variants/printer?.cfg; do ! grep -qE '^\\[(gcode_macro _z_rise_run|gcode_macro z_rise|homing_override|gcode_macro _Z_HOMING|idle_timeout)\\]' \$f || exit 1; done)"
   check "$m: z_rise runs first in _UNLOCK_TOOL, _LOCK_TOOL, WIPE_NOZZLE, EXTRUDE_FILAMENT, RETRACT_FILAMENT, filament_insert_gcode" "[ \$(grep -c '^    z_rise\$' $ROOT/factory/$m/config/change_macros.cfg) = 2 ] && [ \$(grep -c '^    z_rise\$' $ROOT/factory/$m/config/fz-wipe-nozzle.cfg) = 1 ] && ! grep -q WIPE_NOZZLE_SIMPLE $ROOT/factory/$m/config/fz-wipe-nozzle.cfg && [ \$(grep -c '^    z_rise\$' $ROOT/factory/$m/config/macros.cfg) = 3 ]"
 done
-check "the 5 compiled modules are in the repo and match their factory checksums" "cd $ROOT/factory/ultra-s/klipper && sha256sum -c ../modules.sha256"
+check "the load cell driver is the plain-Python cs1237.py in both models, no compiled .so is shipped, and the old driver folder holds the factory files with matching checksums" "for m in ultra ultra-s; do [ -f $ROOT/factory/\$m/klipper/klippy/extras/cs1237.py ] || exit 1; ! ls $ROOT/factory/\$m/klipper/klippy/extras/*.so >/dev/null 2>&1 || exit 1; [ ! -e $ROOT/factory/\$m/modules.sha256 ] || exit 1; done; cmp -s $ROOT/factory/ultra/klipper/klippy/extras/cs1237.py $ROOT/factory/ultra-s/klipper/klippy/extras/cs1237.py && cd \"$ROOT/old driver\" && sha256sum -c SHA256SUMS >/dev/null && [ -f modules.sha256 ] && [ -f README.md ] && [ -f klippy/extras/cs1237.cpython-39-aarch64-linux-gnu.so ]"
 check "klipper archive has its license" "[ -f $ROOT/factory/ultra-s/klipper/COPYING ] && [ -f $ROOT/factory/ultra-s/moonraker/LICENSE ]"
 check "factory config has placeholder CAN ids (main board, hub, extruder board) and empty ones for T0-T3 and the load cell, which the installer fills" "grep -q 'canbus_uuid: 000000000000' $ROOT/factory/ultra-s/config/wm_zru_mcu.cfg && [ \$(cat $ROOT/factory/ultra-s/config/wm_zru_*.cfg | grep -ic \"canbus_uuid: [0-9a-f]\\{12\\}\") = 3 ]"
 HG="$T/hg"; mkdir -p "$HG"
 OUT="$(inst "$HG" --from-github --model ultra-s)"; echo "$OUT" > "$T/gh.out"
 check "install from repo works" "[ -f $HG/klipper/klippy/klippy.py ] && [ -f $HG/printer_data/config/printer.cfg ]"
-check "no missing-modules warning (they are bundled)" "! grep -q 'compiled modules were NOT installed' $T/gh.out && grep -q 'all 5 present' $T/gh.out"
-check "bundled modules end up in ~/klipper" "ls $HG/klipper/klippy/extras/hx711.cpython-39-aarch64-linux-gnu.so"
+check "no missing-modules warning (cs1237.py is part of the repository)" "! grep -q 'NOT installed' $T/gh.out"
+check "cs1237.py ends up in ~/klipper and no compiled module does" "cmp -s $ROOT/factory/ultra-s/klipper/klippy/extras/cs1237.py $HG/klipper/klippy/extras/cs1237.py && ! ls $HG/klipper/klippy/extras/*.so >/dev/null 2>&1"
 check "web interface installed (factory data has none)" "[ -f $HG/fluidd/index.html ]"
 check "env files in place" "grep -q KLIPPER_ARGS $HG/printer_data/systemd/klipper.env"
 check "unknown model refused" "! inst $T/hg2 --from-github --model nope"
@@ -541,12 +541,7 @@ check "rpi-cfg: the macros render and behave (jinja2)" "python3 $ROOT/tests/rpi_
 check "rpi-cfg: every WonderMaker macro it calls exists in both factory folders" "for m in G29 PROBE_CALIBRATE CALIBRATE_OFFSET_ALL_RAPID_MODE NOZZLE_PREPARE NOZZLE_CALIBRATE_TOOL_OFFSET RAPID_MODE PARK_CURRENT_TOOL; do for d in ultra ultra-s; do grep -q \"^\\[gcode_macro \$m\\]\" $ROOT/factory/\$d/config/*.cfg || exit 1; done; done"
 check "MCU firmware and flasher match their checksums" "cd $ROOT/factory/ultra-s/mcu && sha256sum -c binaries.sha256"
 check "model variants of printer.cfg present" "[ -f $ROOT/factory/ultra-s/config-variants/printer4.cfg ]"
-# modules: wrong files refused, right files accepted (use a copy of the repo with matching fake checksums)
-mkdir -p "$T/mods"; for n in cs1237 heater_air_core heater_feng hx711 xy_offset_calibrator_core; do echo "fake $n" > "$T/mods/$n.cpython-39-aarch64-linux-gnu.so"; done
-check "modules with wrong checksum refused" "! bash $ROOT/scripts/stage_from_repo.sh ultra-s $T/st_bad $T/mods"
-RC2="$T/repocopy"; mkdir -p "$RC2"; cp -a "$ROOT/scripts" "$ROOT/config" "$ROOT/factory" "$RC2/"
-( cd "$T/mods" && sha256sum *.so | sed 's#  #  klippy/extras/#' ) > "$RC2/factory/ultra-s/modules.sha256"
-check "modules with matching checksum accepted" "bash $RC2/scripts/stage_from_repo.sh ultra-s $T/st_ok $T/mods && [ \"\$(cat $T/st_ok/modules_ok)\" = 1 ] && tar xzOf $T/st_ok/klipper.tgz klipper/klippy/extras/hx711.cpython-39-aarch64-linux-gnu.so | grep -q 'fake hx711'"
+rm -rf "$T/st_ok"; check "stage script takes no modules folder, ships cs1237.py and no .so" "bash $ROOT/scripts/stage_from_repo.sh ultra-s $T/st_ok >/dev/null && tar tzf $T/st_ok/klipper.tgz | grep -q 'extras/cs1237.py\$' && ! tar tzf $T/st_ok/klipper.tgz | grep -q '\.so\$' && [ ! -e $T/st_ok/modules_ok ]"
 check "damaged repo files refused" "cp -a $ROOT/factory $T/damaged_f && echo x >> $T/damaged_f/ultra-s/moonraker/README.md && mkdir -p $T/dm && cp -a $ROOT/scripts $ROOT/config $T/dm/ && rm -rf $T/dm/factory && cp -a $T/damaged_f $T/dm/factory && ! bash $T/dm/scripts/stage_from_repo.sh ultra-s $T/st_dm"
 
 sec "== crowsnest, timelapse, pinned environments"
@@ -1145,8 +1140,8 @@ check "windows: the cycle test really catches a loop" "printf '[gcode_macro A]\n
 check "windows: Extruder Setup matching goes from tool to tool through a delayed gcode" "grep -q '^\\[delayed_gcode _WM_MATCH_NEXT\\]' $ROOT/rpi-cfg/rpi_nozzle.cfg && grep -q 'UPDATE_DELAYED_GCODE ID=_WM_MATCH_NEXT' $ROOT/rpi-cfg/rpi_nozzle.cfg && grep -q '^variable_next: 0' $ROOT/rpi-cfg/rpi_nozzle.cfg"
 check "windows: both start checks show a Fluidd window before they stop" "python3 -I $ROOT/tests/check_windows.py checks"
 check "windows: Restart Klipper now closes the window first" "grep -q 'Restart Klipper now|_WM_RESTART_KLIPPER|primary' $ROOT/rpi-cfg/rpi_nozzle.cfg && python3 -I $ROOT/tests/check_windows.py restart"
-rm -f "$G2"/klipper/klippy/extras/cs1237.*.so
-check "doctor finds a missing module and restores it from the repo" "WM_HOME=$G2 WM_INSTALLER_TEST=1 WM_ASSUME_YES=1 bash $ROOT/installer.sh --doctor; ls $G2/klipper/klippy/extras/cs1237.*.so"
+rm -f "$G2"/klipper/klippy/extras/cs1237.py
+check "doctor finds a missing module and restores it from the repo" "WM_HOME=$G2 WM_INSTALLER_TEST=1 WM_ASSUME_YES=1 bash $ROOT/installer.sh --doctor; cmp -s $ROOT/factory/ultra-s/klipper/klippy/extras/cs1237.py $G2/klipper/klippy/extras/cs1237.py"
 check "doctor reports bad network clock/power as problems" "! WM_TEST_THROTTLED=0x50005 WM_HOME=$G2 WM_INSTALLER_TEST=1 WM_ASSUME_YES=1 bash $ROOT/installer.sh --doctor"
 printf '[update_manager]\npassword: hunter2\nhost: 192.168.7.44\n' >> "$G2/printer_data/config/moonraker.conf"
 WM_HOME="$G2" WM_INSTALLER_TEST=1 bash "$ROOT/installer.sh" --support-bundle >/dev/null 2>&1
@@ -2012,20 +2007,20 @@ check "dev box: --pid-cfg and --cfg-merge say it too" "WM_HOME=$DBH WM_INSTALLER
 sec "== vanilla Klipper and Moonraker (wm_ultra_vanilla_klipper)"
 if [ -d "$ROOT/.git" ]; then
 for m in ultra ultra-s; do
-check "$m: every file in SHA256SUMS and modules.sha256 is tracked by git (the bundled Klipper's .gitignore hides *.so)" "cd $ROOT && ! (awk '{print \"factory/$m/\" \$2}' factory/$m/SHA256SUMS; awk '{print \"factory/$m/klipper/\" \$2}' factory/$m/modules.sha256) | sort -u | comm -23 - <(git ls-files | sort) | grep -q ."
+check "$m: every file in SHA256SUMS is tracked by git" "cd $ROOT && ! (awk '{print \"factory/$m/\" \$2}' factory/$m/SHA256SUMS) | sort -u | comm -23 - <(git ls-files | sort) | grep -q ."
 done
 fi
 for m in ultra ultra-s; do
 check "$m: Klipper is the pinned upstream tree (COPYING, klippy.py, lib/) with the Pi-side modules" "[ -f $ROOT/factory/$m/klipper/COPYING ] && [ -f $ROOT/factory/$m/klipper/klippy/klippy.py ] && [ -d $ROOT/factory/$m/klipper/lib ] && for f in wm_adaptive_mesh wm_mcu_tweaks wm_pin_pulse wm_stepper_diag wm_gcode_compat wm_ready_compat; do [ -f $ROOT/factory/$m/klipper/klippy/extras/\$f.py ] || exit 1; done"
-check "$m: WonderMaker's 5 compiled modules are the factory files (modules.sha256)" "(cd $ROOT/factory/$m/klipper && sha256sum -c ../modules.sha256)"
+check "$m: no compiled module is shipped (cs1237.py is plain Python)" "! ls $ROOT/factory/$m/klipper/klippy/extras/*.so >/dev/null 2>&1 && [ ! -e $ROOT/factory/$m/modules.sha256 ] && grep -q 'CS1237' $ROOT/factory/$m/klipper/klippy/extras/cs1237.py"
 check "$m: no ACE Pro files and no shell-command module in the bundled Klipper (installed on request / by their steps)" "[ ! -e $ROOT/factory/$m/klipper/klippy/extras/ace ] && [ ! -e $ROOT/factory/$m/klipper/klippy/extras/temperature_ace.py ] && [ ! -e $ROOT/factory/$m/klipper/klippy/extras/virtual_pins.py ] && [ ! -e $ROOT/factory/$m/klipper/klippy/extras/gcode_shell_command.py ]"
 check "$m: Moonraker is the upstream tree" "[ -f $ROOT/factory/$m/moonraker/moonraker/moonraker.py ] && [ -f $ROOT/factory/$m/moonraker/LICENSE ]"
 check "$m: clean start: z_offset 0 in printer.cfg, an empty SAVE_CONFIG block, tool offsets 0" "grep -q '^z_offset:0' $ROOT/factory/$m/config/printer.cfg && [ \$(sed -n '/SAVE_CONFIG ---/,\$p' $ROOT/factory/$m/config/printer.cfg | grep -c '^#\*# [a-z]') = 0 ] && ! grep -v '(0.0, 0.0, 0.0)' $ROOT/factory/$m/config/saved_variables.cfg | grep -q '^t[0-3]_offset'"
 check "$m: the Pi's own include lines are left to the installer" "! grep -qE '^\[include (rpi_pi|zr_tools|rpi_nozzle|rpi_calibration|rpi_ace|rpi_ace_driver|rpi_endless|rpi_stats|test_macro)\.cfg\]' $ROOT/factory/$m/config/printer.cfg"
 check "$m: no private address and no real CAN id of one printer in the config" "! grep -rIE '10\.11\.88\.|ac8b57e80210|aa157497ce9c' $ROOT/factory/$m/config"
 done
-check "requirements are the exact lists of the tested Pi (Klipper 3.9 list, Moonraker list)" "grep -q '^msgspec==0.19.0' $ROOT/config/klippy-requirements.txt && grep -q '^dbus-fast==' $ROOT/config/moonraker-requirements.txt && ! grep -qi 'wonderMaker' $ROOT/config/klippy-requirements.txt"
-check "Moonraker's environment is built with the system Python, Klipper's with Python 3.9" "grep -q 'python3 -m venv \"\$HOME_DIR/moonraker-env\"' $ROOT/installer.sh && grep -q '\"\$PY39\" -m venv \"\$HOME_DIR/klippy-env\"' $ROOT/installer.sh"
+check "requirements are the exact lists of the tested Pi (Klipper list for Python 3.11, Moonraker list)" "grep -q '^msgspec==0.19.0' $ROOT/config/klippy-requirements.txt && grep -q '^dbus-fast==' $ROOT/config/moonraker-requirements.txt && ! grep -qi 'wonderMaker' $ROOT/config/klippy-requirements.txt"
+check "Both environments are built with the system Python 3.11 (nothing else is downloaded)" "grep -q 'python3 -m venv \"\$HOME_DIR/moonraker-env\"' $ROOT/installer.sh && grep -q '\"\$PYK\" -m venv \"\$HOME_DIR/klippy-env\"' $ROOT/installer.sh && ! grep -q 'PY39\|uvtool\|\.pythons' $ROOT/installer.sh"
 check "--version names this project, VERSION is 2.x" "bash $ROOT/installer.sh --version | grep -q 'wm_ultra_vanilla_klipper installer 2\\.' && grep -q '^2\\.' $ROOT/VERSION"
 check "the install starts the services last: board sensors come before do_first_start auto; the Fluidd categories follow it (Klipper must run for them) and come before Done" "l(){ grep -n \"\$1\" $ROOT/installer.sh | tail -1 | cut -d: -f1; }; a=\$(l '^step_fluidd_categories   # again'); b=\$(l '^pi_sensors_in_flow\$'); c=\$(l 'do_first_start auto || true'); d=\$(l '^print_header \"Done\"'); [ -n \"\$a\" ] && [ \"\$b\" -lt \"\$c\" ] && [ \"\$c\" -lt \"\$a\" ] && [ \"\$a\" -lt \"\$d\" ]"
 check "the install flow adds the board sensors and host MCU without a Klipper restart when Klipper is not running yet (--pi-sensors alone still needs Klipper)" "grep -q 'Klipper loads it when it starts' $ROOT/installer.sh && grep -q 'PISENS_INSTALL=1 step_pi_sensors' $ROOT/installer.sh && grep -q 'PISENS_INSTALL:-0}\" != 1' $ROOT/installer.sh"

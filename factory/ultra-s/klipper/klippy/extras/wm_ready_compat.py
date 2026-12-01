@@ -1,14 +1,13 @@
-# WonderMaker add-on: lets the closed-source factory modules (cs1237 load-cell driver and friends)
-# run their "klippy:ready" handler the way the factory Klipper did.
+# WonderMaker add-on: lets the cs1237 load cell driver run its "klippy:ready" handler.
 #
-# Current Klipper calls all "klippy:ready" handlers with pausing forbidden. The factory cs1237
-# module talks to its MCU (a blocking command) in that handler, which now stops Klipper with
-# "reactor pause disabled". This module moves those handlers out of the ready loop and starts
-# each one a moment later in its own callback, where blocking is allowed. No upstream file
-# is edited and the factory module is not changed.
+# Current Klipper calls all "klippy:ready" handlers with pausing forbidden. The cs1237
+# module talks to its MCU (a blocking command) in that handler, which would stop Klipper with
+# "reactor pause disabled". This module moves that handler out of the ready loop and starts
+# it a moment later in its own callback, where blocking is allowed. No upstream file
+# is edited.
 #
 # [wm_ready_compat]
-# modules: cs1237, hx711, heater_feng, heater_air_core, xy_offset_calibrator_core   (default)
+# modules: cs1237   (default)
 #
 # This file may be distributed under the terms of the GNU GPLv3 license.
 import logging
@@ -18,8 +17,7 @@ class WMReadyCompat:
     def __init__(self, config):
         self.printer = config.get_printer()
         self.reactor = self.printer.get_reactor()
-        names = config.get('modules', 'cs1237, hx711, heater_feng, '
-                           'heater_air_core, xy_offset_calibrator_core')
+        names = config.get('modules', 'cs1237')
         self.modules = set('extras.' + n.strip() for n in names.split(',')
                            if n.strip())
         self.printer.register_event_handler("klippy:connect",

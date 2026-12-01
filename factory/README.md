@@ -22,7 +22,7 @@ Both use the same Klipper, Moonraker and MCU files. The settings in `config/` co
 | WonderMaker's helper scripts | `scripts/` (CAN id tools, restore factory settings, `set_zru_include.sh`, ...) |
 | MCU update scripts and firmware | `mcu/*.sh`, `mcu/mcu_info.ini`, the `klipper*.bin` files (never run by the installer) |
 | Python environments | not stored (machine-built folders): rebuilt from `config/klippy-requirements.txt` and `config/moonraker-requirements.txt` |
-| Checksums | `SHA256SUMS` (klipper and moonraker folders), `modules.sha256` (compiled modules), `mcu/binaries.sha256` (MCU firmware and flasher) |
+| Checksums | `SHA256SUMS` (klipper and moonraker folders), `mcu/binaries.sha256` (MCU firmware and flasher); the old compiled modules are listed in `old driver/modules.sha256` |
 
 The Klipper and Moonraker folders are source copies without git history. They are not git clones on the Pi, so Fluidd's update button does not update them: a new version arrives with a new version of this repository (`./installer.sh --get-latest && ./installer.sh --update`).
 
@@ -34,12 +34,12 @@ No bed mesh, PID results, input shaper, probe offset or tool offsets: a new inst
 
 | Item | Where | Note |
 |---|---|---|
-| The 5 compiled Python modules: `cs1237`, `hx711`, `heater_air_core`, `heater_feng`, `xy_offset_calibrator_core` | `<model>/klipper/klippy/extras/` | WonderMaker's binaries, copied unchanged from a ZR Ultra-S. **No source and no license to redistribute are published by WonderMaker.** They stay WonderMaker's property |
+| The load cell driver `cs1237.py` | `<model>/klipper/klippy/extras/` | plain Python, written for this repository (replaces WonderMaker's compiled driver; same commands to the CELL board). The old factory driver files are in the folder `old driver` at the top of the repository |
 | MCU firmware `klipper*.bin` and the `hid-flash` tool | `<model>/mcu/` | Never used or run by the installer. (The installer does offer one flash, the load cell board's firmware V2 from its own project, after you answer yes; these files are not used for it.) Upstream Klipper prints "deprecated code" warnings for this firmware; they are harmless |
 
 Not included: WonderMaker's touchscreen app and its encrypted update package, and your own calibration, saved variables and logs.
 
-**Takedown:** if WonderMaker or any rights holder asks, these binaries will be removed. Their checksums stay in `modules.sha256` and `mcu/binaries.sha256`, so you can still verify files taken from your own printer.
+**Takedown:** if WonderMaker or any rights holder asks, the MCU binaries (and the files in `old driver`) will be removed. Their checksums stay in `mcu/binaries.sha256` and `old driver/modules.sha256`, so you can still verify files taken from your own printer.
 
 WonderMaker's official firmware download: https://wondermaker3d.gitbook.io/wondermaker3d/printer-series/zr-ultra/documentation-package/firmware-file-download
 
@@ -47,5 +47,5 @@ WonderMaker's official firmware download: https://wondermaker3d.gitbook.io/wonde
 
 ```
 cd factory/<model> && sha256sum -c SHA256SUMS
-cd factory/<model>/klipper && sha256sum -c ../modules.sha256
+cd "old driver" && sha256sum -c SHA256SUMS
 ```

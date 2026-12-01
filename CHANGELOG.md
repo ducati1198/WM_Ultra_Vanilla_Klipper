@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.44.0
+
+Klipper runs in the system Python 3.11 and the load cell driver is readable Python. Tested on the main printer (RPi4 .35): a full offset calibration on Python 3.11 with the new driver, 271 XY touches and 15 retries (5.5%), no errors, offsets within 0.014 mm of the saved ones, hot Z saved. The factory driver measured 3.8% to 7.8% in earlier runs.
+
+- **The load cell driver is plain Python (F-323), `factory/<model>/klipper/klippy/extras/cs1237.py`.** It sends the same commands to the CELL board as the factory compiled driver, reads the chip settings twice (and a third time if they differ) so the sometimes-wrong settings read (B-108) no longer shows, and its console texts are English. The false early touch of the load cell (about 1 in 15 to 20 arm cycles with nothing moving, B-049) is the same with the factory driver, so it is the board or card, not the driver; the existing retry rule still catches it.
+- **Klipper and Moonraker both run in Bookworm's own Python 3.11 (F-326), `installer.sh`, `config/klippy-requirements.txt`.** Step 3 only checks that Python 3.11 is there; nothing extra is downloaded. `klippy-env` is built with the system Python from the pinned package list (all 16 packages install on 3.11). The Step 6 module check and the Doctor check look at WonderMaker's Python modules (`cs1237`, `tools_calibrate`, `echelon_stepper`, `custom_hall`); the Doctor can restore a missing one from the repository, checked against `SHA256SUMS`. The `--modules` option and `modules.sha256` are removed, and `scripts/stage_from_repo.sh` no longer takes a modules folder.
+- **New folder `old driver/`.** The five factory compiled files (`cs1237`, `hx711`, `heater_air_core`, `heater_feng`, `xy_offset_calibrator_core`), the old open-source `cs1237.py` and two unused wrappers (`heater_air.py`, `xy_offset_calibrator.py`; no config section loads them) moved there from `factory/`, with `modules.sha256`, `SHA256SUMS` and a README. They are not installed.
+- **Full offset calibration and First Run Calibration ask before skipping the nozzle growth step (F-325), `rpi-cfg/rpi_calibration.cfg` (new hidden macro `_WM_GROWTH_ASK`).** When a growth value is already saved, a window offers "Keep saved value", "Measure again" (for example after a nozzle change) and "Cancel". Tested by the user on the main printer.
+- **Bed screw thread is M4 (F-324), `printer.cfg` and `printer1-4.cfg` of both models.** `screw_thread: CW-M3` is now `CW-M4` in the `[screws_tilt_adjust]` section.
+- **Test suite:** the module checks follow the new layout (cs1237.py in both models, no `.so`, `old driver/` checksums, both environments built with the system Python).
+
 ## 2.43.0
 
 Release number follows the panel 1.27.0. Screen S1.5.3. The System page (F-322) was built on the screen boards .37 and .36 and tried on the .36 with Moonraker off; the extended uninstall was tried in the installer test harness.
@@ -744,7 +755,7 @@ First release of **wm_ultra_vanilla_klipper**. It starts from the wm-ultra-rpi i
 - **Printer settings from a running vanilla Pi.** The macros, `printer.cfg`, `moonraker.conf`, `tmt1.ini`, `wm_chamber_light.json` and `wm_fan_guard.cfg` come from the Pi that runs this setup. `wm_fan_guard.cfg` (pauses the print when a fan that is on reports 0 RPM for 30 seconds) only watches the part fan on an Ultra, so an Ultra (with `[include zru-s.cfg]` commented out) is not affected by the Ultra-S fans.
 - **Clean start.** No bed mesh, PID results, input shaper, probe offset or tool offsets are shipped. `printer.cfg` has `z_offset:0` and the hotend and bed PID values in its body, and an empty `SAVE_CONFIG` block. `saved_variables.cfg` has tool offsets 0.
 - **CAN ids:** main board, hub and extruder board have placeholders (`000000000000`, `000000000001`, `000000000002`); T0 to T3 and the load cell are empty and filled by the installer, as before. Set the real ones with `./installer.sh --first-start` or `./installer.sh --can-ids`.
-- **Python:** Klipper runs in Python 3.9 (installed with `uv`, for the compiled modules). Moonraker runs in the system Python 3.11. `config/*-requirements.txt` are the exact package lists of the tested Pi.
+- **Python:** Klipper and Moonraker run in the system Python 3.11. `config/*-requirements.txt` are the exact package lists of the tested Pi.
 - **Existing WonderMaker installs are refused with a clear message** (a Pi installed with wm-ultra-rpi, or one with WonderMaker's own Klipper). Use a fresh SD card.
 - **Fluidd** still comes from the `wm-ultra-fluidd-acepro-panel` repository. **ACE Pro** is not installed automatically (asked, default no, add it later with `--update --acepro on`).
 - **Left out of the installer for now:** the Moonraker `metadata.py` and Klipper `configfile.py` patches for WonderMaker's forks, and the `System_x.y.z` file (`~/iso_version.txt`). `tools/wm-release`, `--modules` and `--from-stage` stay in the repository but the installer does not advertise them.

@@ -49,7 +49,7 @@ If a test passes here it means "the macros and settings run"; it does not mean "
    ./installer.sh --install --from-github --model ultra-s --no-start
    ```
 
-   Use `--model ultra` for a ZR Ultra. It builds software (Python 3.9, Klipper, Moonraker, Fluidd), so let it finish; it takes a while. Answer the questions it asks.
+   Use `--model ultra` for a ZR Ultra. It builds software (Klipper, Moonraker, Fluidd; both Python environments use Bookworm's Python 3.11), so let it finish; it takes a while. Answer the questions it asks.
 4. **Do not run `./installer.sh --first-start`.** That step checks for a real main board and would stop. The dev box replaces it:
 
    ```bash

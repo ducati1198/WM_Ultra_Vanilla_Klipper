@@ -111,7 +111,7 @@ The full command list is in [3.4](#34-command-table). The installer flashes a bo
 - **A clean start.** The files in this repository carry no bed mesh, PID results, input shaper, probe offset or tool offsets: a new install calibrates itself (`WM_BED_LEVELING`, `WM_FIRST_RUN_CAL`, the Z offset of each tool with `WM_FULL_OFFSET_CAL`; see the macros in `rpi-cfg/rpi_calibration.cfg`). The probe `z_offset` in `printer.cfg` starts at `0`.
 - **MCU firmware is WonderMaker's.** The boards keep their firmware. The only flash the installer offers is the load cell board's firmware V2, and only after you answer yes ([4.1b](#41b-load-cell-board-firmware-v2)). Upstream Klipper would print "deprecated code" warnings for it (Fluidd would show them); `wm_mcu_tweaks` hides those two (set `hide_mcu_deprecated: False` under `[wm_mcu_tweaks]` to show them). They are harmless: the printer works.
 - **Fan guard:** `rpi_fan_guard.cfg` replaces WonderMaker's patched fan check with plain Klipper macros: if the part cooling fan (and, on the Ultra-S, the auxiliary fan) is on but reports 0 RPM for 30 seconds, it shows an error and pauses the print. On an Ultra, `[include zru-s.cfg]` is commented out and the guard only watches the part fan. It never checks the fans in `zru-s.cfg` (chamber fans, air filter). Set `variable_enabled: 0` to switch it off.
-- **Python:** Klipper runs in Python 3.9 (`uv` installs it next to Bookworm's 3.11); Moonraker runs in Bookworm's 3.11.
+- **Python:** Klipper and Moonraker both run in Bookworm's own Python 3.11. The load cell driver (`cs1237.py`) is readable plain Python, so no separate Python is installed.
 - **A Pi that already runs WonderMaker's Klipper (or an install made with wm-ultra-rpi) is not converted.** The installer stops with a message before changing anything. Use a fresh SD card.
 - **ACE Pro is not installed automatically.** The installer asks (default no); add it later with `./installer.sh --update --acepro on`.
 
@@ -168,7 +168,7 @@ The installer flashes only the load cell board's firmware V2, and only after you
 |---|---|
 | A Pi that takes over from the screen/host board | Raspberry Pi 4 or 5 (64-bit) with Raspberry Pi OS Bookworm |
 | Upstream Klipper and Moonraker, pinned and bundled | Klipper v0.13.0-827-g29d4ec2d6 and Moonraker v0.11.0-4-gb559b9a, plus WonderMaker's modules and the printer settings (`printer.cfg`, macros) |
-| Python 3.9 next to Bookworm's 3.11 | Klipper runs in 3.9 (WonderMaker's compiled modules need it); Moonraker uses Bookworm's 3.11 |
+| Python 3.11 (Bookworm's own) | Klipper and Moonraker both run in it; nothing extra is downloaded |
 | Exact package versions of the tested Pi's `klippy-env` and `moonraker-env` | pinned lists in `config/` |
 | Webcams and timelapse | crowsnest and Moonraker timelapse, the versions WonderMaker ships. The factory camera works from the screen board too (shown in Fluidd as **Camera**, 720p at 30 fps) |
 | Fluidd with a **Toolheads** panel | four toolheads, chamber, air filter, doors, print with colours, filament mapping |
@@ -291,7 +291,7 @@ The installer first asks **which printer you have** (ZR Ultra or ZR Ultra-S; or 
 
 **The software comes from the files inside this repository** (`--from-github`, the default; the old board is not needed). The repo carries upstream Klipper (Klipper3d, v0.13.0-827-g29d4ec2d6, with `lib/`) and upstream Moonraker (Arksine, v0.11.0-4-gb559b9a), both GPL v3, license included, and the printer settings, with SHA256 checksums that are verified first. Klipper and Moonraker are source copies without git history: updates to them come from this repository (`./installer.sh --get-latest && ./installer.sh --update`), not from Fluidd's update button. There is a folder for each model: [`factory/ultra/`](factory/ultra) and [`factory/ultra-s/`](factory/ultra-s). See [factory/README.md](factory/README.md).
 
-   WonderMaker's **5 compiled modules** (`cs1237`, `hx711`, `heater_air_core`, `heater_feng`, `xy_offset_calibrator_core`: heaters, load cells, calibration) are bundled in the repo too, copied unchanged from an Ultra-S (the ones on the tested Pi) and checked against their factory checksums. They are WonderMaker's binaries (no published license): see the takedown note in [factory/README.md](factory/README.md).
+   The load cell driver **`cs1237.py`** is plain, readable Python (it replaces the factory compiled driver and sends the same commands to the CELL board; it reads the chip settings twice so a wrong read is caught). The factory compiled files (`cs1237`, `hx711`, `heater_air_core`, `heater_feng`, `xy_offset_calibrator_core`) and two unused wrappers are kept in the folder [old driver](old%20driver/README.md) and are not installed.
 
 ### 3.2 What it does
 
@@ -304,10 +304,10 @@ The installer first asks **which printer you have** (ZR Ultra or ZR Ultra-S; or 
 | PID settings | moves the chamber heater's `control` and `pid_*` lines from `zru-s.cfg` into `printer.cfg` and gives every hotend `control: pid`, so a PID tuning can be saved with SAVE_CONFIG (your values are kept; copies of the changed files are made) |
 | Packages | nginx, can-utils, build tools, libraries (apt) |
 | Groups | `moonraker-admin`, plus `dialout` and `plugdev` |
-| Python 3.9 | installed with `uv` into `~/.pythons` (for Klipper) |
+| Python 3.11 | checked (Bookworm brings it); the installer stops with a clear message if it is missing |
 | Unpack | `klipper`, `moonraker`, `printer_data`, `fluidd`, printer settings into `~`. Anything already there is moved to `~/wm-rpi-backup/old-<time>/`. A Pi that already runs WonderMaker's own Klipper (or a wm-ultra-rpi install) is refused before anything changes: use a fresh SD card |
-| Environments | `klippy-env` and `moonraker-env` built from `config/klippy-requirements.txt` and `config/moonraker-requirements.txt` (exact versions of the tested Pi; Klipper's in Python 3.9, Moonraker's in the system Python). The environments themselves are not stored in git: they are machine-built folders, so they are rebuilt on the Pi |
-| Module check | tries to import the 10 compiled WonderMaker modules and tells you if one fails |
+| Environments | `klippy-env` and `moonraker-env` built from `config/klippy-requirements.txt` and `config/moonraker-requirements.txt` (exact versions of the tested Pi; both in the system Python 3.11). The environments themselves are not stored in git: they are machine-built folders, so they are rebuilt on the Pi |
+| Module check | tries to import WonderMaker's Python modules (`cs1237`, `tools_calibrate`, `echelon_stepper`, `custom_hall`) and tells you if one fails |
 | Services | `moonraker.service` enabled; `klipper.service` installed but **disabled and stopped** while the install runs (the last step enables and starts it, see 3.3) |
 | PolicyKit | installs PackageKit and Moonraker's PolicyKit rule (its own script), so Fluidd can start, stop and restart Klipper, crowsnest and KlipperScreen. Without it Fluidd shows "PolKit warnings detected" |
 | nginx | Fluidd on port 80 with the websocket, API and webcam routes. Also lets nginx pass through your home folder (`chmod o+x ~`, Debian 12 makes it private, which gives a 403) |
@@ -1084,7 +1084,7 @@ On the Pi, KlipperScreen is removed by itself at the next `./installer.sh --upda
 |---|---|
 | "you are user ..., expected t13dp" | Create the card again with username `t13dp`. WonderMaker's paths are fixed to `/home/t13dp`. |
 | Can't read the original screen board | Check IP, power and the password. Or skip it: the files in this repository need no old board. |
-| A compiled module "does not import" | Python must be 3.9 and the CPU 64-bit ARM. Check: `cd ~/klipper/klippy && ~/klippy-env/bin/python -c "import sys; sys.path.insert(0, '.'); import extras.cs1237"` (no output means it works; importing from inside the `extras` folder gives a false error) |
+| A WonderMaker module "does not import" | Klipper's environment must be Python 3.11 (`~/klippy-env/bin/python --version`). Check: `cd ~/klipper/klippy && ~/klippy-env/bin/python -c "import sys; sys.path.insert(0, '.'); import extras.cs1237"` (no output means it works; importing from inside the `extras` folder gives a false error) |
 | Fluidd blank / old page | Hard-refresh (Ctrl/Cmd+Shift+R). Check `sudo nginx -t` and `systemctl status nginx`. |
 | No picture from the camera | `ls /dev/v4l/by-id/`, put that path on the `device:` line of `~/printer_data/config/crowsnest.conf`, `sudo systemctl restart crowsnest` |
 | Moonraker does not answer | `journalctl -u moonraker -n 50` |
@@ -1155,7 +1155,7 @@ tools/test_fast.sh      fast test, about 9 minutes: quick check, the python test
 tools/split_suite.py    cuts run_tests.sh into its parts and finds which part needs which (used by test_fast.sh)
 ```
 
-`factory/` holds upstream Klipper and Moonraker (GPL), the printer settings, helper scripts, and WonderMaker's compiled modules and MCU firmware (WonderMaker's binaries, see [factory/README.md](factory/README.md)). Your own calibration is not in the repository.
+`factory/` holds upstream Klipper and Moonraker (GPL), the printer settings, helper scripts, WonderMaker's load cell driver `cs1237.py` and the MCU firmware (WonderMaker's binaries, see [factory/README.md](factory/README.md)). The old factory driver files are in [old driver](old%20driver/README.md). Your own calibration is not in the repository.
 
 ## 11. Credits and license
 
@@ -1268,7 +1268,7 @@ With timelapse and the shell command extension installed, the Fluidd macro **WM_
 
 ## Remote access add-ons: Obico, OctoApp, OctoEverywhere (optional)
 
-Three optional services that let you watch and control the printer from outside the house, from a phone app, and get notifications. Each is made by someone else, needs an account of yours, and sends data to its own service: install only what you want. They are not part of the install questions: add them from the menu (Add-ons) or use `--obico on`, `--octoapp on`, `--octoeverywhere on` (`off` to skip). All three are installed **next to** WonderMaker's Klipper and Moonraker: each gets its own Python environment, so the Python 3.9 environments used by Klipper and Moonraker are not touched.
+Three optional services that let you watch and control the printer from outside the house, from a phone app, and get notifications. Each is made by someone else, needs an account of yours, and sends data to its own service: install only what you want. They are not part of the install questions: add them from the menu (Add-ons) or use `--obico on`, `--octoapp on`, `--octoeverywhere on` (`off` to skip). All three are installed **next to** WonderMaker's Klipper and Moonraker: each gets its own Python environment, so the Python environments used by Klipper and Moonraker are not touched.
 
 | Add-on | Installed with | Link it to your account |
 |---|---|---|

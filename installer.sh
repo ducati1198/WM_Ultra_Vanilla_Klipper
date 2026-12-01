@@ -82,7 +82,7 @@
 #     (--first-start does it later, and then stops if a check fails).
 #   - It never writes to the old board.
 #
-# Needs bash, sudo and internet access (apt, and the Python 3.9 download from astral.sh/GitHub).
+# Needs bash, sudo and internet access (apt and the Python packages).
 # =============================================================================
 
 set -u
@@ -98,7 +98,7 @@ HOME_DIR="${WM_HOME:-$HOME}"
 TESTING="${WM_INSTALLER_TEST:-0}"        # 1 = no sudo, no apt, no systemctl, no network, no Python download
 MODE="install"
 DRY=0
-MOONRAKER_CHANGED=0; IMPORT_HOST=""; SRC_KIND=""; SRC_ARG=""; MODEL="ultra-s"; MODULES_DIR=""; FROM_FACTORY=0
+MOONRAKER_CHANGED=0; IMPORT_HOST=""; SRC_KIND=""; SRC_ARG=""; MODEL="ultra-s"; FROM_FACTORY=0
 APT_WAIT="-o DPkg::Lock::Timeout=300"   # B-107: wait up to 5 minutes for another apt (crowsnest, PackageKit, an update) instead of failing at once
 WANT_PANEL=1; WANT_SCREEN=ask; WANT_TIMELAPSE=1; WANT_CROWSNEST=1; CAM_COUNT=""; CAM_RES=""; CAM_FPS=""; CAM_MODE=""; SCREEN_CAM=""; CLI_SCREEN_CAM=""; CLI_CAM_COUNT=""; CLI_CAM_RES=""; CLI_CAM_FPS=""; CLI_CAM_MODE=""; CLI_REMOTE=""; ONLY_ADDON=""; WANT_SHELLCMD=1; OBICO_SERVER=""; WANT_OBICO=ask; WANT_OCTOAPP=ask; WANT_OCTOEVERYWHERE=ask; WANT_NETMGR=ask; WANT_SHAKETUNE=1; WANT_SPOOLMAN=0; WANT_ACEPRO=ask; NO_BACKUP=0; FIXALL=0
 SCREEN_LAYOUT=""; SCREEN_BACKEND="x11"; REPO_DIR="$SCRIPT_DIR"
@@ -114,11 +114,11 @@ STAGE=""
 declare -a WARNINGS=()
 
 APT_PACKAGES=(nginx can-utils build-essential libffi-dev libssl-dev libjpeg-dev zlib1g-dev libsodium23 liblmdb0 curl git python3-venv python3-pip iproute2 dbus usbutils)
-COMPILED_MODULES=(cs1237 hx711 heater_air_core heater_feng xy_offset_calibrator_core heater_air xy_offset_calibrator tools_calibrate echelon_stepper custom_hall)
+WM_PY_MODULES=(cs1237 tools_calibrate echelon_stepper custom_hall)   # WonderMaker's own Python modules in ~/klipper/klippy/extras (all plain Python since the load cell driver cs1237.py replaced the factory binary)
 
 pi_weight() {   # how long each install step takes, roughly (a step that is switched off counts for nothing)
     case "$1" in
-        1) echo 14 ;; 2) echo 1 ;; 3) echo 8 ;; 4) echo 5 ;; 4b) echo 1 ;; 4c) echo 1 ;; 4d) echo 1 ;; 4e) echo 2 ;; 4f) echo 1 ;; 5) echo 30 ;; 6) echo 2 ;; 7) echo 2 ;; 7b) echo 3 ;; 8|9) echo 2 ;; 10) echo 4 ;;
+        1) echo 14 ;; 2) echo 1 ;; 3) echo 1 ;; 4) echo 5 ;; 4b) echo 1 ;; 4c) echo 1 ;; 4d) echo 1 ;; 4e) echo 2 ;; 4f) echo 1 ;; 5) echo 30 ;; 6) echo 2 ;; 7) echo 2 ;; 7b) echo 3 ;; 8|9) echo 2 ;; 10) echo 4 ;;
         11) [ "${WANT_SCREEN:-0}" = 1 ] && echo 12 || echo 1 ;;
         12) [ "${WANT_TIMELAPSE:-0}" = 1 ] && echo 2 || echo 0 ;;
         12b) [ "${WANT_SHELLCMD:-0}" = 1 ] && echo 1 || echo 0 ;;
@@ -218,7 +218,6 @@ while [ $# -gt 0 ]; do
         --from-stage)   SRC_KIND=stage; SRC_ARG="${2:-}"; shift ;;
         --from-github|--from-repo) SRC_KIND=repo; SRC_ARG="repo" ;;
         --model)        MODEL="${2:-}"; MODEL_SET=1; shift ;;
-        --modules)      MODULES_DIR="${2:-}"; shift ;;
         --check)        MODE=check ;;
         --menu)         MODE=menu ;;
         --install)      MODE=install; EXPLICIT_INSTALL=1 ;;
@@ -381,16 +380,13 @@ choose_source() {
             FROM_FACTORY=1
             case "$MODEL" in ultra|ultra-s) ;; *) die_with_fix "unknown model '$MODEL'." "use --model ultra or --model ultra-s." ;; esac
             print_info "Using the files of the $MODEL in this repository (Klipper and Moonraker are GPL; see factory/README.md)."
-            echo "  The repository includes WonderMaker's 5 compiled modules (heaters, load cells, calibration), checked against factory checksums."
+            echo "  The repository includes WonderMaker's load cell driver (cs1237.py, plain Python) and the factory settings."
             repair_factory_files
-            run bash "$SCRIPT_DIR/scripts/stage_from_repo.sh" "$MODEL" "$STAGE" $MODULES_DIR || die_with_fix "could not build the factory stage." "see the message above. If files are missing: cd $SCRIPT_DIR && git checkout -- factory   (or download the installer again). A modules folder must hold the unmodified factory *.so files." ;;
+            run bash "$SCRIPT_DIR/scripts/stage_from_repo.sh" "$MODEL" "$STAGE" || die_with_fix "could not build the factory stage." "see the message above. If files are missing: cd $SCRIPT_DIR && git checkout -- factory   (or download the installer again)." ;;
         stage)   # not documented: used by the tests
             [ -d "$SRC_ARG" ] || die_with_fix "stage folder not found: $SRC_ARG" "give the full path."
             STAGE="$SRC_ARG" ;;
     esac
-    if [ "$FROM_FACTORY" = 1 ] && [ "$DRY" != 1 ] && [ "$(cat "$STAGE/modules_ok" 2>/dev/null)" != 1 ]; then
-        warn_later "WonderMaker's 5 compiled modules were NOT installed. Without them Klipper cannot start the heaters, load cells or calibration. Copy them (from your printer) into ~/klipper/klippy/extras/ before ./installer.sh --enable-klipper."
-    fi
     if [ "$DRY" != 1 ]; then
         for f in klipper moonraker data; do
             [ -s "$STAGE/$f.tgz" ] || die_with_fix "$STAGE/$f.tgz is missing or empty." "pull again."
@@ -422,17 +418,13 @@ step_groups() {
 }
 
 step_python() {
-    print_header "Step 3: Python 3.9"
-    why "WonderMaker's compiled modules (cs1237, hx711, heater_air_core, ...) only load in Python 3.9, so Klipper runs in it. Bookworm has 3.11, so 3.9 is installed next to it (Moonraker uses the system Python)."
-    PY39="$(ls "$HOME_DIR"/.pythons/cpython-3.9*/bin/python3.9 2>/dev/null | head -1)"
-    if [ -n "$PY39" ]; then print_success "Python 3.9 already there: $PY39"; return; fi
-    if [ "$TESTING" = 1 ]; then PY39="$(command -v python3)"; return; fi
-    [ "$DRY" = 1 ] && { echo -e "  ${DIM}would install uv and Python 3.9 into ~/.pythons${NC}"; PY39="~/.pythons/.../python3.9"; return; }
-    python3 -m venv "$HOME_DIR/uvtool" && "$HOME_DIR/uvtool/bin/pip" install -q uv || die_with_fix "could not install uv." "check the internet connection."
-    UV_PYTHON_INSTALL_DIR="$HOME_DIR/.pythons" "$HOME_DIR/uvtool/bin/uv" python install 3.9 || die_with_fix "could not download Python 3.9." "check the internet connection (github.com must be reachable)."
-    PY39="$(ls "$HOME_DIR"/.pythons/cpython-3.9*/bin/python3.9 | head -1)"
-    record "DIR $HOME_DIR/uvtool"; record "DIR $HOME_DIR/.pythons"
-    print_success "Python 3.9 installed"
+    print_header "Step 3: Python 3.11"
+    why "Klipper runs in the system Python 3.11 that Bookworm brings (the load cell driver is plain Python now, so no separate Python is needed). The package list of config/klippy-requirements.txt was tested on 3.11."
+    PYK="$(command -v python3.11 || command -v python3)"
+    if [ "$TESTING" = 1 ] || [ "$DRY" = 1 ]; then PYK="${PYK:-python3}"; print_success "Python for Klipper: $PYK"; return; fi
+    [ -n "$PYK" ] && "$PYK" -c 'import sys; sys.exit(0 if sys.version_info[:2] == (3, 11) else 1)' 2>/dev/null \
+        || die_with_fix "Python 3.11 was not found (this installer is made for Raspberry Pi OS Bookworm, which has it)." "install it: sudo apt install python3.11 python3.11-venv   (or use Raspberry Pi OS Bookworm)."
+    print_success "Python 3.11 found: $PYK"
 }
 
 step_unpack() {
@@ -885,11 +877,11 @@ step_model() {
 
 step_venvs() {
     print_header "Step 5: Python environments"
-    why "Klipper and Moonraker each get their own environment with the exact package versions of the tested Pi (config/*-requirements.txt). Klipper runs in Python 3.9 (WonderMaker's modules need it), Moonraker in the system Python."
+    why "Klipper and Moonraker each get their own environment with the exact package versions of the tested Pi (config/*-requirements.txt). Both run in the system Python 3.11."
     [ "$TESTING" = 1 ] && { echo "[test] venvs skipped"; return; }
-    [ "$DRY" = 1 ] && { echo -e "  ${DIM}would create ~/klippy-env (Python 3.9) and ~/moonraker-env (system Python)${NC}"; return; }
-    "$PY39" -m venv "$HOME_DIR/klippy-env" || die_with_fix "could not create klippy-env." "run again."
-    "$HOME_DIR/klippy-env/bin/pip" install -q -U pip wheel "setuptools<66" || die_with_fix "pip failed." "check the internet connection."
+    [ "$DRY" = 1 ] && { echo -e "  ${DIM}would create ~/klippy-env and ~/moonraker-env (system Python 3.11)${NC}"; return; }
+    "$PYK" -m venv "$HOME_DIR/klippy-env" || die_with_fix "could not create klippy-env." "run again."
+    "$HOME_DIR/klippy-env/bin/pip" install -q -U pip wheel "setuptools<70" || die_with_fix "pip failed." "check the internet connection."
     heartbeat_start "installing Klipper's Python packages (several minutes on a Pi)"
     "$HOME_DIR/klippy-env/bin/pip" install -q -r "$SCRIPT_DIR/config/klippy-requirements.txt" || { heartbeat_stop; die_with_fix "Klipper's packages did not install." "see the message above."; }
     heartbeat_stop
@@ -907,11 +899,11 @@ step_venvs() {
 module_imports() { (cd "$HOME_DIR/klipper/klippy" && "$HOME_DIR/klippy-env/bin/python" -c "import sys; sys.path.insert(0, '.'); import extras.$1" 2>/dev/null); }
 
 step_modules() {
-    print_header "Step 6: WonderMaker's compiled modules"
-    why "These binary modules decide whether the heaters, load cells and tool calibration work. They must import on this Pi."
+    print_header "Step 6: WonderMaker's Python modules"
+    why "The load cell driver (cs1237.py) and the tool calibration modules must load in Klipper's Python on this Pi. They are plain Python files, so this only checks that they import."
     [ "$TESTING" = 1 ] || [ "$DRY" = 1 ] && { echo "[skipped in test/dry-run]"; return; }
     local m bad=0
-    for m in "${COMPILED_MODULES[@]}"; do
+    for m in "${WM_PY_MODULES[@]}"; do
         if module_imports "$m"; then print_success "$m"; else print_warning "$m does not import"; bad=1; fi
     done
     [ "$bad" = 0 ] || warn_later "Some WonderMaker modules did not import. Klipper may stop with an error about them. Check: cd ~/klipper/klippy && ~/klippy-env/bin/python -c 'import sys; sys.path.insert(0, \".\"); import extras.<module>'"
@@ -1670,12 +1662,6 @@ rm_path() {   # delete files or folders; when the Pi user may not (an uninstalle
         if [ -e "$p" ] || [ -L "$p" ]; then case "$p" in /etc/*|/usr/*|/var/*) ;; *) print_info "Needs administrator rights: $p" ;; esac; SUDO rm -rf "$p"; fi
         if [ "$TESTING" != 1 ] && { [ -e "$p" ] || [ -L "$p" ]; }; then print_warning "Could not delete $p. Try: sudo rm -rf '$p'"; fi
     done
-}
-python39_added() { [ -f "$STATE" ] && grep -q "^DIR $HOME_DIR/.pythons\$" "$STATE" && { [ -d "$HOME_DIR/.pythons" ] || [ -d "$HOME_DIR/uvtool" ]; }; }
-remove_python39() {   # only the Python 3.9 this installer added (~/.pythons, ~/uvtool); a Python you had before is never touched
-    python39_added || return 0
-    ask_yn "Also remove the Python 3.9 this installer added (~/.pythons and ~/uvtool)? Nothing else uses it once Klipper is gone." y || return 0
-    rm_path "$HOME_DIR/.pythons" "$HOME_DIR/uvtool"; print_success "Python 3.9 removed"
 }
 leftover_report() {   # what of this installer is still on the Pi, and how to remove it
     local f n=0 list=()
@@ -2495,22 +2481,19 @@ model_now() { cat "$HOME_DIR/printer_data/wm-model" 2>/dev/null || echo "$MODEL"
 
 modules_present() {  # prints missing module names
     local m d="$HOME_DIR/klipper/klippy/extras"
-    for m in "${COMPILED_MODULES[@]}"; do
-        case " cs1237 hx711 heater_air_core heater_feng xy_offset_calibrator_core " in
-            *" $m "*) ls "$d/$m".*.so >/dev/null 2>&1 || echo "$m" ;;   # upstream Klipper has its own cs1237.py: only WonderMaker's compiled file counts
-            *) ls "$d/$m".*.so >/dev/null 2>&1 || [ -f "$d/$m.py" ] || echo "$m" ;;
-        esac
-    done
+    for m in "${WM_PY_MODULES[@]}"; do [ -f "$d/$m.py" ] || echo "$m"; done
 }
-restore_modules_from_repo() {  # copies the bundled factory modules, each checked against its checksum
-    local src="$SCRIPT_DIR/factory/$(model_now)" sum path f n=0
-    [ -f "$src/modules.sha256" ] || { print_error "no factory modules for $(model_now) in the repository"; return 1; }
-    while read -r sum path; do
-        f="$src/klipper/$path"
-        [ -f "$f" ] && [ "$(sha256sum "$f" | cut -d' ' -f1)" = "$sum" ] || { print_error "$(basename "$path"): repository copy missing or damaged"; return 1; }
-        run cp "$f" "$HOME_DIR/klipper/$path"; n=$((n+1))
-    done < "$src/modules.sha256"
-    print_success "$n compiled modules restored from the repository (checksums match)"
+restore_modules_from_repo() {  # copies WonderMaker's Python modules from the repository, each checked against its checksum
+    local src="$SCRIPT_DIR/factory/$(model_now)" sum path f n=0 m
+    [ -f "$src/SHA256SUMS" ] || { print_error "no factory files for $(model_now) in the repository"; return 1; }
+    for m in "${WM_PY_MODULES[@]}"; do
+        path="klipper/klippy/extras/$m.py"; f="$src/$path"
+        sum="$(grep -F "  $path" "$src/SHA256SUMS" | head -1 | cut -d' ' -f1)"
+        [ -f "$f" ] && [ -n "$sum" ] && [ "$(sha256sum "$f" | cut -d' ' -f1)" = "$sum" ] || { print_error "$m.py: repository copy missing or damaged"; return 1; }
+        [ -f "$HOME_DIR/$path" ] && [ "$(sha256sum "$HOME_DIR/$path" | cut -d' ' -f1)" = "$sum" ] && continue
+        run cp "$f" "$HOME_DIR/$path"; n=$((n+1))
+    done
+    print_success "$n module(s) restored from the repository (checksums match)"
 }
 
 step_wm_modules() {   # --update: the Pi-side WonderMaker modules (wm_*.py) of this repository replace changed copies in ~/klipper
@@ -2633,7 +2616,7 @@ show_plan() {
     echo "  Software from:   $SRC_KIND ${SRC_ARG:+($SRC_ARG)}"
     local d moved=""; for d in klipper moonraker printer_data fluidd TM_T1; do [ -e "$HOME_DIR/$d" ] && moved="$moved ~/$d"; done
     [ -n "$moved" ] && echo "  Moved to backup (~/wm-rpi-backup/old-*):$moved"
-    echo "  Installs:        system packages, Python 3.9, Klipper/Moonraker environments, Moonraker + nginx services, can0 rule"
+    echo "  Installs:        system packages, Klipper/Moonraker environments (Python 3.11), Moonraker + nginx services, can0 rule"
     echo "  Optional programs (yes = installed in this run, no = skipped):"
     local o name var val
     for o in "${PLAN_OPTIONS[@]}"; do
@@ -2880,10 +2863,10 @@ hw_checks() {  # $1 = quiet header flag
     CHK_FAIL=0; CHK_WARN=0
     print_header "Checks before starting Klipper"
     local miss; miss="$(modules_present | tr '\n' ' ')"
-    [ -z "$miss" ] && chk_ok "WonderMaker's compiled modules are present" || chk_fail "missing WonderMaker modules: $miss" "Run ./installer.sh --doctor to restore them from the repository."
+    [ -z "$miss" ] && chk_ok "WonderMaker's Python modules are present" || chk_fail "missing WonderMaker modules: $miss" "Run ./installer.sh --doctor to restore them from the repository."
     if [ "$TESTING" != 1 ] && [ -x "$HOME_DIR/klippy-env/bin/python" ]; then
-        local m bad=""; for m in "${COMPILED_MODULES[@]}"; do module_imports "$m" || bad="$bad $m"; done
-        [ -z "$bad" ] && chk_ok "the modules import with Python 3.9" || chk_fail "modules that do not import:$bad" "They must be the factory files for aarch64 and Python 3.9."
+        local m bad=""; for m in "${WM_PY_MODULES[@]}"; do module_imports "$m" || bad="$bad $m"; done
+        [ -z "$bad" ] && chk_ok "the modules import with Python 3.11" || chk_fail "modules that do not import:$bad" "They must be the files of this repository (plain Python) and Klipper's environment must be Python 3.11."
     fi
     local nerr; validate_config >/tmp/.wm_val.$$ 2>&1; nerr=$?; cat /tmp/.wm_val.$$ | sed 's/^/  /'; rm -f /tmp/.wm_val.$$
     [ "$nerr" = 0 ] && chk_ok "printer.cfg and its includes are consistent" || chk_fail "printer.cfg has $nerr problem(s) (listed above)"
@@ -3720,8 +3703,8 @@ do_doctor() {
     fi
     progress_bar 2 5 "Doctor 3 of 5: modules and printer config"
     local miss; miss="$(modules_present | tr '\n' ' ')"
-    if [ -z "$miss" ]; then doc_ok "WonderMaker's compiled modules are present"
-    else doc_bad "missing modules: $miss" "Klipper cannot run the heaters, load cells or calibration without them."; offer_fix "copy the factory modules from this repository (checksums are verified)" restore_modules_from_repo; fi
+    if [ -z "$miss" ]; then doc_ok "WonderMaker's Python modules are present"
+    else doc_bad "missing modules: $miss" "Klipper cannot run the load cells or calibration without them."; offer_fix "copy the factory modules from this repository (checksums are verified)" restore_modules_from_repo; fi
     local nerr=0; validate_config > /tmp/.wm_d.$$ 2>&1 || nerr=$?; sed 's/^/        /' /tmp/.wm_d.$$; rm -f /tmp/.wm_d.$$
     if [ "$nerr" = 0 ]; then doc_ok "printer.cfg and includes"; else
         doc_bad "printer.cfg has $nerr problem(s) (listed above)" "A missing include stops Klipper at start. A wrong zru-s.cfg line means the chamber/air-filter settings do not match your model."
@@ -4294,7 +4277,6 @@ PY
                 [ "$(addon_status "$c")" = "not installed" ] && continue
                 echo "    - $c  [$(addon_status "$c")]"; any=1
             done
-            python39_added && echo "    - the Python 3.9 the installer added (~/.pythons, ~/uvtool)"
             [ -f "$STATE" ] && { echo "    - the system files the installer added (services, nginx files, can0 rule)"; any=1; }
             [ "$any" = 0 ] && { echo "    (nothing is installed)"; return 0; }
             echo "  Each add-on's own uninstaller runs first and may ask its own questions."
@@ -4309,7 +4291,6 @@ PY
                 ( ARG1="$c"; REMOVE_CONFIRMED=1; FORCE=1; PROG_QUIET=1; do_remove_addon )
             done
             progress_bar "$ti" "$tn" "Removing the system files and leftovers (step $tn of $tn)"
-            remove_python39
             [ -f "$STATE" ] && uninstall_system_files
             progress_bar "$tn" "$tn" "Done"
             print_success "The programs were removed."
@@ -4321,7 +4302,6 @@ PY
                 [ "$(addon_status "$c")" = "not installed" ] && continue
                 echo "    - $c  [$(addon_status "$c")]"
             done
-            python39_added && echo "    - the Python 3.9 the installer added (~/.pythons, ~/uvtool)"
             [ -f "$STATE" ] && echo "    - the system files the installer added (services, nginx files, can0 rule)"
             [ -f "$NETMGR_STATE" ] && echo "    - NetworkManager is switched back to dhcpcd (at the next reboot)"
             { [ -d "$HOME_DIR/printer_data" ] || [ -d "$HOME_DIR/TM_T1" ]; } && echo "    - MY PRINTER DATA: ~/printer_data and ~/TM_T1 (config, calibration, database, gcode files). NO backup is made."
@@ -4341,7 +4321,6 @@ PY
                 ( ARG1="$c"; REMOVE_CONFIRMED=1; REMOVE_DATA=1; FORCE=1; PROG_QUIET=1; do_remove_addon )
             done
             progress_bar "$ti" "$tn" "Removing the system files and leftovers (step $tn of $tn)"
-            remove_python39
             [ -f "$STATE" ] && uninstall_system_files
             [ -f "$NETMGR_STATE" ] && ( ARG1=network-manager; REMOVE_CONFIRMED=1; FORCE=1; PROG_QUIET=1; do_remove_addon )
             SUDO systemctl stop klipper 2>/dev/null; SUDO systemctl stop moonraker 2>/dev/null

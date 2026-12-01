@@ -17,12 +17,12 @@ The "What" column is written from file names, file headers and the config that u
 | `klippy/.version` | 1 | version string `v0.13.0-827-g29d4ec2d6` (the Pi has no `.git` folder) | installer |
 | `klippy/chelper/c_helper.so` | binary | compiled C helper (Klipper builds it itself) | built on the Pi |
 | `extras/air.py` | 475 | air filter / chamber air handling | WonderMaker factory |
-| `extras/heater_air.py`, `extras/probe_air.py` | 5 / 4 | thin wrappers that load the compiled cores | factory |
-| `extras/heater_air_core.cpython-39-aarch64-linux-gnu.so` | binary | compiled heater/air controller | factory (binary only) |
-| `extras/cs1237.cpython-39-aarch64-linux-gnu.so` | binary | compiled CS1237 ADC (load cell) | factory (binary only) |
-| `extras/hx711.cpython-39-aarch64-linux-gnu.so` | binary | compiled HX711 ADC | factory (binary only) |
-| `extras/heater_feng.cpython-39-aarch64-linux-gnu.so` | binary | compiled heater | factory (binary only) |
-| `extras/xy_offset_calibrator.py` (3) + `xy_offset_calibrator_core...so` | 3 / binary | XY tool offset calibrator (the c_sensor load cell touch) | factory |
+| `extras/probe_air.py` | 4 | thin wrapper (the air probe) | factory |
+| (removed 2026-12-01) `heater_air.py`, `heater_air_core`, `heater_feng`, `hx711`, `xy_offset_calibrator` (+ `_core`) | binary | compiled modules that no configuration uses | moved to the folder `old driver` |
+| `extras/cs1237.py` | plain Python | CS1237 ADC (load cell) driver, replaces the factory compiled one | this repository (readable) |
+| (see above) | | | |
+| (see above) | | | |
+| (see above) | | | |
 | `extras/tools_calibrate.py` (3), `tools_calibrate_core.py` | 3 / 517 | tool offset calibration helper | factory |
 | `extras/custom_hall.py` | 104 | Hall sensors that detect which tool head is on the carriage; `last_toolhead_position` | factory |
 | `extras/echelon_stepper.py` | 209 | the gear-shift ("echelon") motor that locks/unlocks tool heads (`ECHELON_STEPPER*`) | factory |
@@ -46,7 +46,7 @@ Symlinks created by the panel installer: `extras/ace` -> `~/wm-ultra-fluidd-acep
 Totals: 36 files listed as new + 3 symlinks = every difference found. Line counts from `wc -l` on the Pi.
 
 ## 3. Python and binaries
-- Klipper runs in `~/klippy-env`, **Python 3.9.25**; the system Python is 3.11.2. The five compiled factory modules are `cpython-39` and only load in the 3.9 venv. Rebuilding the venv with another Python would break the load cell, the heater module and the offset calibration.
+- Klipper runs in `~/klippy-env`, **Python 3.11** (the system Python); the load cell driver is plain Python.
 
 ## 4. Boards (firmware is not from this tree)
 | Board | Firmware version string | Note |

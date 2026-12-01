@@ -14,7 +14,7 @@ Klipper talks to the main board over USB; the main board bridges to the CAN bus.
 ## Software expectations
 
 - User **`t13dp`**, home `/home/t13dp`: WonderMaker's service files, nginx root and config paths are fixed to it.
-- **Python 3.9** for Klipper: WonderMaker's compiled modules (`cs1237`, `hx711`, `heater_air_core`, `heater_feng`, `xy_offset_calibrator_core`, `heater_air`, `xy_offset_calibrator`, `tools_calibrate`, `echelon_stepper`, `custom_hall`) are built for it only. Moonraker uses the same version for simplicity.
+- **Python 3.11** (Bookworm's own) for Klipper and Moonraker.
 - 64-bit ARM (the factory board is aarch64).
 - Moonraker group `moonraker-admin`; user in `dialout` and `plugdev`.
 
@@ -39,7 +39,7 @@ Touchscreen replacement, webcams (the nginx routes for four mjpg-streamer camera
 
 | Item | Finding |
 |---|---|
-| OS | Debian 11 (bullseye) aarch64, Python 3.9.2, image `KLP_IMG_WM_ZRU_V1.0.26` |
+| OS | Debian 11 (bullseye) aarch64, image `KLP_IMG_WM_ZRU_V1.0.26` |
 | Screen app | `makerbase-client` (service) runs `~/TM_T1/bin/client`, an LVGL program that draws straight to `/dev/fb0` and reads the touch from `/dev/input/event0`. It links no GTK/Qt, and no X server or display manager is enabled |
 | Kernel | Rockchip RK3308B kernel in the `boot` partition (Android boot image). Device tree: Goodix GT911 at I2C 0x5d, touch area 800x480; simple RGB panel, native 800x480 (also 1024x600 and 480x272 timings), PWM backlight |
 | X11 | `xserver-xorg-core`, `-input-libinput`, `-input-evdev`, `-video-fbdev` installed; `/etc/X11/xorg.conf.d/20-modesetting.conf` (Rockchip modesetting, glamor) exists. No GTK, PyGObject or libmpv; `gcc` and `make` are present |

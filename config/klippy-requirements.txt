@@ -1,4 +1,4 @@
-# Exact packages of the klippy-env on the tested Pi (upstream Klipper v0.13.0-827, Python 3.9)
+# Exact packages of the klippy-env on the tested Pi (upstream Klipper v0.13.0-827, Python 3.11)
 aenum==3.1.17
 cffi==1.14.6
 greenlet==2.0.2
