@@ -245,5 +245,15 @@
    "new": "        devices = self._printer.get_power_devices()\n        any_off = any(self._printer.get_power_device_status(device) == \"off\" for device in devices)\n        self.labels[\"power\"].set_sensitive(any_off)\n\n    def wm_system(self, widget):\n        try:\n            self._screen.show_panel(\"zr_tools\", \"ZR Tools\")\n            self._screen.panels[\"zr_tools\"].show_system()\n        except Exception as e:\n            logging.error(f\"WonderMaker System page could not be opened: {e}\")\n            self._screen.show_popup_message(_(\"The System page could not be opened.\"))\n\n    def firmware_restart(self, widget):\n        self._screen._ws.api.restart_firmware()",
    "old": "        devices = self._printer.get_power_devices()\n        any_off = any(self._printer.get_power_device_status(device) == \"off\" for device in devices)\n        self.labels[\"power\"].set_sensitive(any_off)\n\n    def firmware_restart(self, widget):\n        self._screen._ws.api.restart_firmware()"
   }
+ ],
+ "prompts4": [
+  {
+   "old": "_col = \" foreground=\\\"#ffd54a\\\"\" if (line.startswith(\"WARNING\") or \"nozzle is HOT\" in line) else \"\"",
+   "new": "_col = \" foreground=\\\"#ff4d4d\\\"\" if line.startswith(\"DANGER\") else \" foreground=\\\"#4cd964\\\"\" if line.startswith(\"DONE:\") else \" foreground=\\\"#ffd54a\\\"\" if (line.startswith(\"WARNING\") or \"nozzle is HOT\" in line) else \"\""
+  },
+  {
+   "old": "if self.header.strip() in (\"Nozzle clean\", \"Bed Screws result\"):",
+   "new": "if self.header.strip() in (\"Nozzle clean\", \"Bed Screws result\", \"WARNING: Extruder Setup\"):"
+  }
  ]
 }

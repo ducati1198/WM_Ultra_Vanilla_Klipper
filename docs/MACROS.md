@@ -2862,6 +2862,10 @@ Installer part: calibration (first run, Z trim, setter, offsets, PID, shaper, me
 - **Commands**: all exist (built-in/module commands used: RESPOND, SAVE_VARIABLE, SET_GCODE_VARIABLE) - checked 2026-11-18
 - **Risk**: LOAD CELL / SETTER  |  **Tags**: calibration  |  **Fluidd**: —
 - **Tested**: no per-macro record in FIX-LOG.md
+### _WM_FRC_WARN
+- **What it does**: First window of WM_FIRST_RUN_CAL (F-331): title "WARNING: Extruder Setup", red lines (DANGER ...: make sure Extruder Setup was done, it can damage the printer). Reads save variable wm_extruder_setup: 1 = green "DONE" line and a Continue button; otherwise a red "NOT recorded as done" line, a red Extruder Setup button (WM_EXTRUDER_SETUP) and Continue anyway. Continue opens _WM_FRC_OPEN. Added 2026-12-02 (F-331), checked against rpi_calibration.cfg 2.46.0.
+### _WM_FRC_OPEN
+- **What it does**: The old First Run Calibration window (what it does, Start, Start no shift check, Cancel), moved out of WM_FIRST_RUN_CAL so the warning comes first. Added 2026-12-02 (F-331).
 ### _WM_FRC_SETTER_ASK
 - **What it does**: First Run Calibration after the nozzle clean: window "Tool setter position" with Automatic, Manual, Cancel (no motion). Called by _WM_FIRST_RUN_CAL. Added 2026-11-28 (F-295).
 ### _WM_FRC_SETTER_CONT

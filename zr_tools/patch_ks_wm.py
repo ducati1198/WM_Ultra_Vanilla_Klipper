@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """WonderMaker changes to KlipperScreen's own files (2.9.0). The changes are listed in ks_wm_patches.json next to this script.
 
-  patch_ks_wm.py KEY FILE        KEY = extrude | job_status | gcodes | fine_tune | prompts | prompts2 | prompts3 | screen | screen_print | screen_wmks | main_menu | temperature
+  patch_ks_wm.py KEY FILE        KEY = extrude | job_status | gcodes | fine_tune | prompts | prompts2 | prompts3 | prompts4 | screen | screen_print | screen_wmks | main_menu | temperature
 
   extrude     panels/extrude.py           the sensor strip shows T<n> head, T<n> hub and Tool lock of the tool on the carriage,
                                           and a button "All sensors" opens the Sensors page (panels/wm_sensors.py)
@@ -21,6 +21,7 @@
                                           open as their own page (2.15.0, panels/wm_setter.py and panels/wm_ztrim.py)
   prompts2    ks_includes/widgets/prompts.py   (2.23.2, F-220 and F-212: every popup window has ONE writing, Large and bold; the Nozzle clean window has its own
                                           colours and bigger buttons. Applied after "prompts".)
+  prompts4     ks_includes/widgets/prompts.py   (2.46.0, F-331: a line that starts with DANGER is red, one that starts with DONE: is green; the window WARNING: Extruder Setup has the Nozzle clean colours)
   screen      screen.py                   (2.19.0: the ZR Tools page opens on top of the main menu at every start and after every Klipper
                                           restart, and the message banner sits at the very top of the screen)
                                           the filament sensors are read again 8 s after the start (they showed off after a

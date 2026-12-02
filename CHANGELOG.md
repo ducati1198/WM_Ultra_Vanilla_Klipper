@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.46.0
+
+First Run Calibration asks first whether Extruder Setup was done. Asked for while the first calibration ran on the main printer (RPi4 .35). Built on the pi400.
+
+- **A red warning window opens first when you press First Run Calibration (F-331), `rpi-cfg/rpi_calibration.cfg` (`_WM_FRC_WARN`, `_WM_FRC_OPEN`).** "WARNING: Extruder Setup": make sure Extruder Setup was done, wrong tool head ids can put any of T0 to T3 in the wrong dock and this can damage the printer. If the printer has not recorded Extruder Setup as done, the window says so in red and shows a red **Extruder Setup** button (and **Continue anyway**); if it is recorded, the window says so in green and **Continue** opens the old First Run Calibration window (what it does, Start), now the macro `_WM_FRC_OPEN`. First Run Calibration itself does not do Extruder Setup (a wrong comment in the file said it did; corrected).
+- **Extruder Setup records that it finished (F-331), `rpi-cfg/rpi_nozzle.cfg`.** When all ids were already right, or Apply wrote them, it saves `wm_extruder_setup = 1`. A printer that never recorded it shows "NOT recorded as done" until Extruder Setup is run once.
+- **Red and green lines in macro windows, KlipperScreen: new patch key `prompts4` (`zr_tools/ks_wm_patches.json`, `scripts/screen_board.sh`).** A line that starts with `DANGER` is red and a line that starts with `DONE:` is green, in the same writing as the other windows; the window "WARNING: Extruder Setup" has the Nozzle clean window colours (red, green and dark buttons). Fluidd does the same with the panel 1.28.0 (`wm-ultra-fluidd-acepro-panel`); an older Fluidd shows these lines as plain text.
+- **Test fixes of 2.45.1.** The Shake&Tune repair test also looks in the `backup/` folder where the installer moves its copies.
+
 ## 2.45.1
 
 Two things the fresh install of 2.45.0 on the main printer (RPi4 .35, new SD card) showed. Built on the pi400.
