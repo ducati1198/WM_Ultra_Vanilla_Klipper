@@ -22,7 +22,7 @@ def state_defaults(name):
 HEAT = ['heater_bed', 'extruder', 'extruder1', 'extruder2', 'extruder3', 'heater_generic chamber']
 class Raise(Exception): pass
 env = jinja2.Environment(variable_start_string='{', variable_end_string='}')
-def run(name, params=None, target=None, control='pid', printing='standby', chamber=True, sv=None, temps=None, docks=None, shell=True, ids=None, actual=None, canids=True, fil=None, ace=False, full=0, screws=True, homed='xyz', pend=None, done_t=-100.0):
+def run(name, params=None, target=None, control='pid', printing='standby', chamber=True, sv=None, temps=None, docks=None, shell=True, ids=None, actual=None, canids=True, fil=None, ace=False, full=0, screws=True, homed='xyz', pend=None, done_t=-100.0, mphase='', mpend=0):
     svars = {'thr_number': 4, 'current_extruder': 0, 'fail_flag': 0, 'fail_tool': 99, 'is_nozzle_setting': 0, 't0_offset': [0.0, 0.0, 0.0], 't1_offset': [0.28, 0.34, -0.026], 't2_offset': [0.27, 0.35, 0.059], 't3_offset': [0.30, 0.09, 0.136]}; svars.update(sv or {})
     printer = {'save_variables': {'variables': svars},
                'print_stats': {'state': printing}, 'heaters': {'available_heaters': HEAT}, 'toolhead': {'homed_axes': homed, 'estimated_print_time': 1000.0},
@@ -45,7 +45,7 @@ def run(name, params=None, target=None, control='pid', printing='standby', chamb
             try: vs[vl.group(1)] = eval(vl.group(2), {}, {})
             except Exception: vs[vl.group(1)] = vl.group(2)
         printer.setdefault('gcode_macro ' + mm.group(1), {}).update(vs)
-    printer['gcode_macro _WM_MATCH_STATE'] = {'actual': [0, 1, 2, 3] if actual is None else actual, 'full': full}
+    printer['gcode_macro _WM_MATCH_STATE'] = {'actual': [0, 1, 2, 3] if actual is None else actual, 'full': full, 'phase': mphase, 'pending': mpend}
     for i in range(4):
         cs['filament_switch_sensor docked%d' % i] = {}
         printer['filament_switch_sensor docked%d' % i] = {'filament_detected': (docks or {}).get(i, True)}
@@ -295,6 +295,14 @@ want("match: after records a different dock", run("_WM_MATCH_AFTER", {"N": "1"},
 want("match: after the last tool finishes", run("_WM_MATCH_AFTER", {"N": "3"}, docks={3: False}, actual=[0, 1, 2]), 'VALUE="[0, 1, 2, 3]"', "_WM_MATCH_FINISH", none=("_WM_MATCH_STEP",))
 want("match: after stops when no dock is empty", run("_WM_MATCH_AFTER", {"N": "1"}, actual=[0]), "_WM_MATCH_STOP", "no dock sensor shows an empty dock", none=("_WM_MATCH_STEP",))
 want("match: after stops when the pick failed", run("_WM_MATCH_AFTER", {"N": "1"}, docks={1: False}, actual=[0], sv={"fail_flag": -1, "fail_tool": 1}), "_WM_MATCH_STOP", "T1 could not be picked up", none=("_WM_MATCH_STEP",))
+want("B-104 match: run marks the chain as running and arms the watcher", run("_WM_MATCH_RUN", sv={"current_extruder": 99}), "VARIABLE=phase VALUE=\"'run'\"", "VARIABLE=pending VALUE=0", "UPDATE_DELAYED_GCODE ID=_WM_MATCH_WATCH DURATION=3")
+want("B-104 match: a pick clears pending, the end of a pick sets it before the timer", run("_WM_MATCH_STEP", {"N": "1"}), "VARIABLE=pending VALUE=0")
+want("B-104 match: after sets pending before it arms the next pick", run("_WM_MATCH_AFTER", {"N": "0"}, docks={0: False}, actual=[]), "VARIABLE=pending VALUE=1\nUPDATE_DELAYED_GCODE ID=_WM_MATCH_NEXT")
+want("B-104 match: finish and stop end the watch", run("_WM_MATCH_FINISH"), "VARIABLE=phase VALUE=\"''\"", "UPDATE_DELAYED_GCODE ID=_WM_MATCH_WATCH DURATION=0")
+want("B-104 match: stop switches the check on and ends the watch", run("_WM_MATCH_STOP", {"REASON": "x"}), "is_nozzle_setting VALUE=0", "VARIABLE=phase VALUE=\"''\"", "UPDATE_DELAYED_GCODE ID=_WM_MATCH_WATCH DURATION=0")
+want("B-104 match watcher: chain died (running, no pick waiting) stops it and switches the check on", run("_WM_MATCH_WATCH_RUN", mphase="run", mpend=0), "_WM_MATCH_STOP REASON=\"Extruder Setup stopped with an error", none=("UPDATE_DELAYED_GCODE",))
+want("B-104 match watcher: a pick waits for its timer, look again later", run("_WM_MATCH_WATCH_RUN", mphase="run", mpend=1), "UPDATE_DELAYED_GCODE ID=_WM_MATCH_WATCH DURATION=3", none=("_WM_MATCH_STOP",))
+want("B-104 match watcher: not running does nothing", run("_WM_MATCH_WATCH_RUN", mphase="", mpend=0), none=("_WM_MATCH_STOP", "UPDATE_DELAYED_GCODE", "SAVE_VARIABLE"))
 want("match: finish with identity changes nothing", run("_WM_MATCH_FINISH"), "PARK_CURRENT_TOOL", "is_nozzle_setting VALUE=0", "nothing was changed", none=("_WM_MATCH_APPLY", "RUN_SHELL_COMMAND", "FIRMWARE_RESTART"))
 want("match: finish with a swap offers the new ids, writes nothing", run("_WM_MATCH_FINISH", actual=[0, 2, 1, 3]), "T1: ac80ddd6ebe5 -> ac4068351d2c (from dock 3)", "T2: ac4068351d2c -> ac80ddd6ebe5 (from dock 2)", "_WM_MATCH_APPLY ID0=ac8b57e80210 ID1=ac4068351d2c ID2=ac80ddd6ebe5 ID3=ac6290884b96", none=("RUN_SHELL_COMMAND", "FIRMWARE_RESTART", "T0: ", "T3: "))
 want("match: finish with a duplicate writes nothing", run("_WM_MATCH_FINISH", actual=[0, 2, 2, 3]), "T1 and T2 would get the same CAN id", "nothing was written", "T1: dock 3", none=("_WM_MATCH_APPLY", "RUN_SHELL_COMMAND"))

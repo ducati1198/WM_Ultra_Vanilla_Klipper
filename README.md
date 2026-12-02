@@ -12,7 +12,7 @@
 
 > **The ACE Pro is not an MMU.** The WonderMaker has four toolheads that do the switching, so the ACE Pro here is used **only to load and unload the filament and to dry it**.
 
-> **Status:** the settings and modules in this repository come from a WonderMaker ZR Ultra-S that runs this setup. **The installer has been run on a fresh Debian 12 (Bookworm) SD card on a ZR Ultra-S**: the install finishes, Klipper reaches *ready* with all boards connected and no warnings, and the ACE Pro driver connects. Printing, the calibration macros, KlipperScreen on the WonderMaker screen board and the OrcaSlicer plugin were tested on the setup this repository is built from (the wm-ultra-rpi project); they have not yet been repeated on a fresh install of this one. The **ZR Ultra (not S)** is untested. It still needs a little tweaking, and other setups may differ. Use at your own risk, see the [full disclaimer](#disclaimer-use-at-your-own-risk).
+> **Status:** the settings and modules in this repository come from a WonderMaker ZR Ultra-S that runs this setup. **The installer has been run on a fresh Debian 12 (Bookworm) SD card on a ZR Ultra-S**: the install finishes, Klipper reaches *ready* with all boards connected and no warnings, and the ACE Pro driver connects. Use at your own risk, see the [full disclaimer](#disclaimer-use-at-your-own-risk).
 
 ## Contents
 
@@ -43,8 +43,9 @@ More, in groups (these sections come after section 11 in the file):
 
 The idea: a Raspberry Pi takes over the job of the WonderMaker screen/host board (it runs Klipper, Moonraker and the web page). Unlike the wm-ultra-rpi project, which runs WonderMaker's modified Klipper and Moonraker, this one runs the **upstream Klipper and Moonraker**, pinned to the tested versions and kept in this repository, with WonderMaker's modules added. Everything is in this repository; after the install the Pi does not need anything else.
 
-1. **Write the SD card** with Raspberry Pi Imager: *Raspberry Pi OS (Legacy, 64-bit) Lite* (Debian 12 Bookworm), username **`t13dp`**, SSH on, your Wi-Fi or a cable. Details in [2.1](#21-what-you-need).
-2. **Log in as `t13dp` and run the installer.** It opens a menu: choose **1) Install or reinstall** (or run `./installer.sh --install` to skip the menu). It asks which printer you have and a few plain questions (add-ons, screen, webcam):
+1. **Hardware first, printer off.** Connect the USB cable from the Pi's USB-A port to the red 4-pin connector of the main board. Only DM, DP and G are connected, never the red 24 V wire ([wiring](docs/WIRING.md), [2.1](#21-what-you-need)). If you use the touchscreen, the screen board needs its own 24 V ([section 7](#7-set-up-the-wondermaker-screen-board-the-touchscreen)). *You should see:* the cable plugged in at both ends and nothing else changed.
+2. **Write the SD card** with Raspberry Pi Imager: *Raspberry Pi OS (Legacy, 64-bit) Lite* (Debian 12 Bookworm), username **`t13dp`**, SSH on, your Wi-Fi or a cable. Put it in the Pi, then power the printer and the Pi. Details in [2.1](#21-what-you-need).
+3. **Log in as `t13dp` and run the installer.** The main board is already connected, so the installer can check it and start Klipper at the end. It opens a menu: choose **1) Install or reinstall** (or run `./installer.sh --install` to skip the menu). It asks which printer you have and a few plain questions (add-ons, screen, webcam):
 
    ```bash
    sudo apt-get update && sudo apt-get install -y git
@@ -57,12 +58,10 @@ The idea: a Raspberry Pi takes over the job of the WonderMaker screen/host board
    ![Installer menu](docs/img/menu-pi-main.png)
    ![Update page](docs/img/menu-pi-update.png)
 
-   *You should see:* a list of steps with a green tick each, then a self-test, then "next steps". It builds software, so let it finish.
-3. **Open `http://<pi address>/` in a browser.** *You should see Fluidd with the Toolheads card.* If the printer's main board is not connected or powered yet, Fluidd shows `ZRU-B001: Screen–Mainboard communication error`. That is expected.
+   *You should see:* a list of steps with a green tick each, then a self-test, then "next steps". It builds software, so let it finish. If the main board was not connected during the install, the install still finishes; connect it later and run `./installer.sh --first-start`, which checks the connection first and only then starts Klipper.
+4. **Open `http://<pi address>/` in a browser.** *You should see Fluidd with the Toolheads card.* If Fluidd shows `ZRU-B001: Screen–Mainboard communication error`, the main board is not connected or powered yet (step 1).
 
    ![Fluidd Toolheads card](docs/img/fluidd-toolheads-card.png)
-4. **Connect the printer:** connect the USB cable between the Pi and the main board ([wiring](docs/WIRING.md)), power the printer and run `./installer.sh --first-start`. It checks the connection first and only then starts Klipper.
-
 5. **Set up the slicer:** use **OrcaSlicer** and write the Machine G-code lines of your printer profile **without a `;` in front** (`START_PRINT ...`, `PRINT_END`, `TIMELAPSE_TAKE_FRAME`, `PAUSE`). A line that starts with `;` is a comment, so Klipper would skip it and the print would start without heating, homing and the bed mesh. The exact lines, with pictures, are in [4.2](#42-slicer-use-orcaslicer-and-set-the-machine-g-code).
 
 The touchscreen is part of the install (the install asks for the screen board, [section 7](#7-set-up-the-wondermaker-screen-board-the-touchscreen)). Optional later: [add the ACE Pro panel and the OrcaSlicer plugin](#5-fluidd-web-panel-and-zr-tools).
@@ -576,7 +575,7 @@ Tested on a ZR Ultra-S: quick search, wide search at 10 mm, block middles, both 
 - Nothing is saved, and the console says why, when the two T0 touches of step 2 (or the two hot touches of step 3) are more than 0.02 mm apart, a touch is missing, or a result is outside its limits. Clean the nozzles and run it again.
 - While a nozzle or the bed heats or cools, the console writes a line every 30 s, for example `T0 at 201 C, waiting for 140 C`.
 - The switch **Nozzle Heat Growth** (Fluidd, Outputs) turns the correction on and off; the measured value is kept. `WM_NOZZLE_GROWTH` shows the value.
-- `WM_FIRST_RUN_CAL` (the one click calibration after an install) first opens a red warning window, F-331: make sure Extruder Setup (`WM_EXTRUDER_SETUP`) was done, because wrong tool head ids can damage the printer. While the printer has not recorded Extruder Setup as done, the window has a red Extruder Setup button (and Continue anyway); when it is recorded, the window says so in green and Continue opens the next window. That window is in the same style as the Bed PID and E-step windows: a start window (two short lines, **What it does**, Start, Cancel), a **please wait** window that shows the step ("Step 5 of 8") while it runs, and the result window. The order is: nozzle clean by hand, tool setter position, tool offsets (rapid), hot Z offsets, input shaper, bed PID, bed leveling, nozzle PID (`WM_NOZZLE_FULL_PID`), nozzle heat growth (`WM_NOZZLE_GROWTH_CAL`). It homes between the steps, and at the end the heaters are off, the tool is parked and the motors are off. The shaper, the PIDs and the mesh are saved by the one Save and Restart window at the end, which lists the value of each test (the bed mesh without values).
+- `WM_FIRST_RUN_CAL` (the one click calibration after an install) first opens a red warning window, F-331: make sure Extruder Setup (`WM_EXTRUDER_SETUP`) was done, because wrong tool head ids can damage the printer. While the printer has not recorded Extruder Setup as done, the window has a red Extruder Setup button (and Continue anyway); when it is recorded, the window says so in green and Continue opens the next window. That window is in the same style as the Bed PID and E-step windows: a start window (two short lines, **What it does**, Start, Cancel), a **please wait** window that shows the step ("Step 5 of 8") while it runs, and the result window. The order is: nozzle clean by hand, tool setter position, tool offsets (rapid), hot Z offsets, input shaper, bed PID, bed leveling, nozzle heat growth (`WM_NOZZLE_GROWTH_CAL`), nozzle PID (`WM_NOZZLE_FULL_PID`). It homes between the steps, and at the end the heaters are off, the tool is parked and the motors are off. The shaper, the PIDs and the mesh are saved by the one Save and Restart window at the end, which lists the value of each test (the bed mesh without values).
 - The nozzle heats at the wipe position (where it can drip, not on the bed) in `RESUME` (and so endless spool), `G29`, `NOZZLE_PREPARE`, `POP`, `LOAD_FILAMENT`, `UNLOAD_FILAMENT` and the ACE grab. The helper macro `_WM_GO_WIPE` moves the head there and does nothing when it is already there. `LOAD_FILAMENT` and `UNLOAD_FILAMENT` also wipe after the move and park the head.
 
 **The trim window (`WM_Z_TRIM_MENU`)**
