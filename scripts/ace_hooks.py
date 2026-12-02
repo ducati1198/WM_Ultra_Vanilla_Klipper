@@ -11,6 +11,7 @@ For tool n, inside [filament_switch_sensor filament<n>] -> insert_gcode:
   just after PARK_CURRENT_TOOL _WM_ACE_HEAD_DONE T=n
 Also guards runout_gcode so it only pauses while printing (an unload while idle must not pause).
 A file whose anchors are not found is left alone.
+A file whose insert_gcode only calls _WM_INSERT (the Pi's vanilla extruder files) needs no lines: _WM_INSERT has the three hooks inside (status OK).
 """
 import os, re, sys
 
@@ -62,9 +63,24 @@ def guard(text, n):
     return "\n".join(lines[:ro + 1] + new + lines[b:]), True
 
 
+def builtin(text, n):
+    """True when insert_gcode of filament<n> just calls the shared _WM_INSERT macro (the Pi's own extruder files, installer 2.41.0 and newer).
+    _WM_INSERT already calls _WM_ACE_HEAD, _WM_ACE_GRAB and _WM_ACE_HEAD_DONE itself, only when the ACE macros exist, so no lines are added here."""
+    lines = text.split("\n")
+    sec = next((i for i, l in enumerate(lines) if re.match(r"^\[filament_switch_sensor\s+filament%d\]\s*$" % n, l)), None)
+    if sec is None: return False
+    end = next((i for i in range(sec + 1, len(lines)) if lines[i].startswith("[")), len(lines))
+    ins = next((i for i in range(sec, end) if re.match(r"^insert_gcode\s*:", lines[i])), None)
+    if ins is None: return False
+    b = ins + 1
+    while b < end and (lines[b].startswith((" ", "\t")) or not lines[b].strip()): b += 1
+    return any(re.match(r"^\s+_WM_INSERT(\s|$)", lines[i]) for i in range(ins + 1, b))
+
+
 def process(text, n):
     """returns (new_text, status) status: OK (nothing to do) | ADDED | NOANCHOR"""
     g, changed = guard(text, n)
+    if builtin(g, n): return g, ("ADDED" if changed else "OK")
     new, st = _hooks(g, n)
     if st == "NOANCHOR": return text, st
     return new, ("ADDED" if changed else st)

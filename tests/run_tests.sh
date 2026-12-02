@@ -337,6 +337,11 @@ echo "# a file that does not look like WonderMaker's is left alone" >> /dev/null
 HK2="$(new_home hooks2)"; CHK2="$(cfg "$HK2")"; printf '[filament_switch_sensor filament0]\ninsert_gcode:\n    M117 hi\n' > "$CHK2/extruder0.cfg"; cp "$CHK2/extruder0.cfg" "$ROOT/hooks2.before"
 inst "$HK2" "$A_ALL"
 check "a file without the expected anchors is not touched and a warning is shown" bash -c 'cmp -s "$0/hooks2.before" "$1/extruder0.cfg" && echo "$2" | grep -q "NOANCHOR"' "$ROOT" "$CHK2" "$OUT"
+HK3="$(new_home hooks3)"; CHK3="$(cfg "$HK3")"
+for n in 0 1 2 3; do printf '[filament_switch_sensor filament%s]\npause_on_runout: False\nrunout_gcode:\n    {%% if printer.print_stats.state == "printing" %%}\n        PAUSE\n    {%% endif %%}\n\ninsert_gcode:\n    _WM_INSERT T=%s\n\n' "$n" "$n" > "$CHK3/extruder$n.cfg"; done
+cp -a "$CHK3" "$ROOT/hooks3.before"
+inst "$HK3" "$A_ALL"
+check "the Pi's extruder files that only call _WM_INSERT (it has the hooks inside) are not touched and give no NOANCHOR warning" bash -c 'for n in 0 1 2 3; do cmp -s "$0/hooks3.before/extruder$n.cfg" "$1/extruder$n.cfg" || exit 1; done; ! echo "$2" | grep -q NOANCHOR' "$ROOT" "$CHK3" "$OUT"
 inst "$HK" 'y\n' --uninstall
 check "uninstall: the hook lines are gone and the cfgs are as before" bash -c 'for n in 0 1 2 3; do cmp -s "$0/hooks-orig/extruder$n.cfg" "$1/extruder$n.cfg" || exit 1; done' "$ROOT" "$CHK"
 

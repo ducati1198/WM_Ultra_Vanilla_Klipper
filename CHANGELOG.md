@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.27.1
+
+Release number 2.45.1 (follows WM_Ultra_Vanilla_Klipper 2.45.1). Found on the fresh install of the main printer .35.
+
+- **No false "NOANCHOR" warning for the Pi's extruder files (F-330, bug B-110), `scripts/ace_hooks.py`.** The Pi's `extruder0..3.cfg` have `insert_gcode: _WM_INSERT T=n`, and `_WM_INSERT` (installer `rpi-cfg/rpi_base.cfg`) already calls `_WM_ACE_HEAD`, `_WM_ACE_GRAB` and `_WM_ACE_HEAD_DONE` itself when the ACE macros exist. The installer only knew WonderMaker's factory files and warned that the hooks were not added. `check` and `apply` now report OK for such a file and do not change it; a file that matches neither layout is still reported NOANCHOR and left alone. New test in `tests/run_tests.sh`.
+- **Test fixture (macro tests): `tests/test_macros.py` knows the variable `empty_told` of `_WM_ACE` (F-315 added it in 1.27.0, the test data did not have it, so the macro render test had failed since then).**
+
 ## 1.27.0
 
 Release number 2.41.0 (follows WM_Ultra_Vanilla_Klipper 2.41.0). Built on the main printer .35 and the pi400. F-313 and F-314 were tried by the user on the .35 with real tools; F-315 and F-316 were seen working in a runout test; F-317 has not been tried on a printer yet.

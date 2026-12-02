@@ -109,7 +109,7 @@ check("paused: print_duration stands still, nothing added", "SET_GCODE_VARIABLE 
 
 print("Feed assist (B-040)")
 ace = load("rpi_ace.cfg")
-A0 = {"mode": "idle", "manual": -2, "pstate": "printing", "assist": -1, "ace_instance": 0, "resync": 0, "zero": 0}
+A0 = {"mode": "idle", "manual": -2, "pstate": "printing", "assist": -1, "ace_instance": 0, "resync": 0, "zero": 0, "empty_told": -1}
 o = run(ace, "_WM_ACE_ASSIST_SYNC", variables={"current_extruder": 0}, state="printing", gvars={"_WM_ACE": dict(A0)})
 check("printing with T0 on the carriage: assist on for T0", "ACE_ENABLE_FEED_ASSIST T=0" in o)
 o = run(ace, "_WM_ACE_ASSIST_SYNC", variables={"current_extruder": 99}, state="printing", gvars={"_WM_ACE": dict(A0, assist=0)})
