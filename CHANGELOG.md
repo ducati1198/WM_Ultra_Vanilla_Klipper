@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.28.0
+
+Release number 2.46.0 (follows WM_Ultra_Vanilla_Klipper 2.46.0). Includes 1.27.1 (false NOANCHOR) which was built the same day.
+
+- **Red and green lines in a macro window (F-331), Fluidd patch 37 and the new Fluidd zip.** A `prompt_text` line that starts with `DANGER` is red and bold, one that starts with `DONE:` is green and bold (`ActionCommandPromptDialog.vue`). The installer's First Run Calibration uses it for the Extruder Setup warning. An older Fluidd shows the lines as plain text. The patch series is now 37 commits.
+
 ## 1.27.1
 
 Release number 2.45.1 (follows WM_Ultra_Vanilla_Klipper 2.45.1). Found on the fresh install of the main printer .35.
