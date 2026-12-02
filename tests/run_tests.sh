@@ -1445,11 +1445,15 @@ printf "[server]\n" > "$HK/printer_data/config/moonraker.conf"; : > "$HK/.sudo.l
 printf '\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW.\n' >> "$HK/printer_data/config/printer.cfg"
 OUT="$(inst "$HK" --update --shaketune on)"
 check "--shaketune on installs the extension link and config" "[ -L $HK/klipper/klippy/extras/shaketune ] && [ -f $HK/printer_data/config/shaketune.cfg ]"
+check "--shaketune on: the import fix (B-109, Shake&Tune needs importlib.util loaded first) is a module and [wm_importlib_fix] is the first section of shaketune.cfg" "[ -f $HK/klipper/klippy/extras/wm_importlib_fix.py ] && grep -q '^import importlib.util' $HK/klipper/klippy/extras/wm_importlib_fix.py && [ \"\$(grep -m1 '^\\[' $HK/printer_data/config/shaketune.cfg)\" = '[wm_importlib_fix]' ]"
 check "--shaketune on adds include and update manager, with a printer.cfg copy" "grep -q 'include shaketune.cfg' $HK/printer_data/config/printer.cfg && grep -q 'Klippain-ShakeTune' $HK/printer_data/config/moonraker.conf && ls $HK/printer_data/config/printer.cfg.wm-before-shaketune-* $HK/printer_data/config/backup/printer.cfg.wm-before-shaketune-* 2>/dev/null | grep -q ."
 check "--shaketune on puts the include above the SAVE_CONFIG block, not under it" "grep -q SAVE_CONFIG $HK/printer_data/config/printer.cfg && ! sed -n '/SAVE_CONFIG/,\$p' $HK/printer_data/config/printer.cfg | grep -q '^\\[include'"
 check "--shaketune on restarts klipper (once) at the end, because it was running" "[ \$(grep -c 'restart klipper' $HK/.sudo.log) -eq 1 ]"
+printf '[shaketune]\n# mine\n' > $HK/printer_data/config/shaketune.cfg; rm -f $HK/klipper/klippy/extras/wm_importlib_fix.py
+inst "$HK" --update --shaketune on >/dev/null
+check "--update repairs an older shaketune.cfg: the fix section goes on top once, with a copy, and the user's lines stay" "[ \"\$(grep -c '^\\[wm_importlib_fix\\]' $HK/printer_data/config/shaketune.cfg)\" = 1 ] && [ \"\$(grep -m1 '^\\[' $HK/printer_data/config/shaketune.cfg)\" = '[wm_importlib_fix]' ] && grep -q '# mine' $HK/printer_data/config/shaketune.cfg && ls $HK/printer_data/config/shaketune.cfg.wm-before-importfix-* >/dev/null && [ -f $HK/klipper/klippy/extras/wm_importlib_fix.py ]"
 check "--shaketune is remembered" "grep -rq 'WANT_SHAKETUNE=1' $HK/wm-rpi-backup"
-check "--remove shaketune removes it" "M 'y\\n' $HK --remove shaketune | grep -q 'removed' && [ ! -e $HK/klipper/klippy/extras/shaketune ] && ! grep -q 'shaketune.cfg' $HK/printer_data/config/printer.cfg"
+check "--remove shaketune removes it" "M 'y\\n' $HK --remove shaketune | grep -q 'removed' && [ ! -e $HK/klipper/klippy/extras/shaketune ] && [ ! -e $HK/klipper/klippy/extras/wm_importlib_fix.py ] && ! grep -q 'shaketune.cfg' $HK/printer_data/config/printer.cfg"
 # an include that an older installer appended under the SAVE_CONFIG block is moved back above it (and the doctor reports it)
 printf '[include old_addon.cfg]\n[include shaketune.cfg]\n' >> "$HK/printer_data/config/printer.cfg"
 check "the doctor reports an include under the SAVE_CONFIG block" "M 'n\\n' $HK --doctor | grep -qi 'include.*under the SAVE_CONFIG'"

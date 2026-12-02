@@ -1837,6 +1837,18 @@ step_shellcmd() {   # Arksine's gcode_shell_command module (GPLv3), copied from 
 # Klippain Shake&Tune (Frix-x): input shaper and vibration graphs. The maker's install.sh restarts Klipper and Moonraker by itself (it would
 # start Klipper before the main board is connected, or interrupt a print), so the same steps are done here, without the restarts.
 # ---------------------------------------------------------------------------
+shaketune_importlib_fix() {   # B-109 (2.45.1): Shake&Tune uses importlib.util without importing it. It only worked when another module had loaded it first; on the real printer config Klipper stopped at start with "module 'importlib' has no attribute 'util'". A 4-line Klipper module loads it first, and the line [wm_importlib_fix] goes at the top of shaketune.cfg (the maker's own files stay untouched, so Moonraker's update manager does not see changes).
+    local ext="$HOME_DIR/klipper/klippy/extras" f="$HOME_DIR/printer_data/config/shaketune.cfg"
+    [ "$DRY" = 1 ] && return 0
+    [ -d "$ext" ] || return 0
+    [ -f "$ext/wm_importlib_fix.py" ] || printf '%s\n' "# WonderMaker (B-109): Shake&Tune needs importlib.util to be loaded before it. This module only loads it; it is listed above [shaketune] in shaketune.cfg." "import importlib.util" "" "def load_config(config):" "    return object()" > "$ext/wm_importlib_fix.py"
+    if [ -f "$f" ] && ! grep -q '^\[wm_importlib_fix\]' "$f"; then
+        cp "$f" "$f.wm-before-importfix-$STAMP"
+        { printf '[wm_importlib_fix]\n\n'; cat "$f"; } > "$f.new" && mv "$f.new" "$f"
+        print_info "Shake&Tune: added the import fix (B-109) at the top of shaketune.cfg (copy: shaketune.cfg.wm-before-importfix-$STAMP)"
+    fi
+}
+
 step_shaketune() {
     [ "$WANT_SHAKETUNE" = 1 ] || return 0
     print_header "Step 12f: Klippain Shake&Tune"
@@ -1846,6 +1858,7 @@ step_shaketune() {
     [ "$DRY" = 1 ] || [ "$TESTING" = 1 ] || [ -x "$HOME_DIR/klippy-env/bin/pip" ] || { warn_later "Shake&Tune needs ~/klippy-env. Run ./installer.sh --repair."; return 0; }
     if [ -L "$ext" ] && [ -d "$dir/.git" ] && [ "$DRY" != 1 ] && [ "$TESTING" != 1 ]; then
         shaketune_on_branch "$dir"   # an install from before 2.29.1 is detached: Moonraker showed it as INVALID
+        shaketune_importlib_fix
         print_success "Shake&Tune is already installed (update it from Fluidd's update manager)"; return 0
     fi
     pin="$(addon_pin shaketune)"; url="${pin%|*}"; sha="${pin#*|}"
@@ -1858,13 +1871,14 @@ step_shaketune() {
         "$HOME_DIR/klippy-env/bin/pip" install -q -r "$dir/requirements.txt" || { warn_later "Shake&Tune's Python packages did not install (numpy, matplotlib; this can need a few minutes and a network). Run ./installer.sh --update --shaketune on to retry."; return 0; }
     fi
     ln -frsn "$dir/shaketune" "$ext"
+    shaketune_importlib_fix
     if [ "$TESTING" != 1 ] && ! module_imports shaketune; then
         rm -f "$ext"
         warn_later "Shake&Tune does not load in this Klipper (import failed), so it was NOT linked and Klipper is unchanged. Details: cd ~/klipper/klippy && ~/klippy-env/bin/python -c 'import sys; sys.path.insert(0, \".\"); import extras.shaketune'"
         return 0
     fi
     record "HOMEDIR klippain_shaketune"
-    [ -f "$cfgd/shaketune.cfg" ] || printf '[shaketune]\n# result_folder: ~/printer_data/config/ShakeTune_results\n# number_of_results_to_keep: 10\n# keep_raw_data: False\n' > "$cfgd/shaketune.cfg"
+    [ -f "$cfgd/shaketune.cfg" ] || printf '[wm_importlib_fix]\n\n[shaketune]\n# result_folder: ~/printer_data/config/ShakeTune_results\n# number_of_results_to_keep: 10\n# keep_raw_data: False\n' > "$cfgd/shaketune.cfg"
     if [ -f "$cfgd/printer.cfg" ] && ! grep -rqs '^\[shaketune\]\|include shaketune.cfg' "$cfgd/printer.cfg"; then
         cp "$cfgd/printer.cfg" "$cfgd/printer.cfg.wm-before-shaketune-$STAMP"; cfg_include_last shaketune.cfg   # above the SAVE_CONFIG block, never under it
         print_info "Added [include shaketune.cfg] to printer.cfg (copy: printer.cfg.wm-before-shaketune-$STAMP)"
@@ -4196,7 +4210,7 @@ do_remove_addon_core() {
             # Shake&Tune has no uninstaller; these are the steps its README implies (remove [shaketune], the extras link, the folder, the update section)
             if grep -q 'include shaketune.cfg' "$cfgd/printer.cfg" 2>/dev/null; then cp "$cfgd/printer.cfg" "$cfgd/printer.cfg.wm-before-shaketune-removal-$STAMP"; sed -i '/include shaketune.cfg/d' "$cfgd/printer.cfg"; print_info "Removed the Shake&Tune include from printer.cfg (copy: printer.cfg.wm-before-shaketune-removal-$STAMP)"; fi
             if grep -rqs --exclude-dir=backup '^\[shaketune\]' "$cfgd/printer.cfg" 2>/dev/null; then print_warning "printer.cfg still has its own [shaketune] section. Klipper will not start without the extension: delete that section too."; fi
-            rm_path "$cfgd/shaketune.cfg" "$HOME_DIR/klipper/klippy/extras/shaketune" "$HOME_DIR/klippain_shaketune"
+            rm_path "$cfgd/shaketune.cfg" "$HOME_DIR/klipper/klippy/extras/shaketune" "$HOME_DIR/klipper/klippy/extras/wm_importlib_fix.py" "$HOME_DIR/klippain_shaketune"
             moonraker_drop_update_section Klippain-ShakeTune
             WANT_SHAKETUNE=0; save_answers
             print_success "Shake&Tune removed. Restart Klipper from Fluidd when you are ready." ;;

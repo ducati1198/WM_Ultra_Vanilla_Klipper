@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.45.1
+
+Two things the fresh install of 2.45.0 on the main printer (RPi4 .35, new SD card) showed. Built on the pi400.
+
+- **Shake&Tune no longer stops Klipper at the start (F-329, bug B-109), `installer.sh` (`shaketune_importlib_fix`).** Shake&Tune's code uses `importlib.util` but only imports `importlib`. It worked on the pi400 because another module had loaded `importlib.util` first, but on the real printer config Klipper stopped with `module 'importlib' has no attribute 'util'` and stayed in the error state. The installer now writes a 4-line Klipper module `~/klipper/klippy/extras/wm_importlib_fix.py` and puts `[wm_importlib_fix]` at the top of `shaketune.cfg`, so `importlib.util` is loaded before Shake&Tune. Shake&Tune's own files are not changed (Moonraker's update manager sees no changes). An older `shaketune.cfg` gets the section on `--update` (a copy `shaketune.cfg.wm-before-importfix-...` is kept); `--remove shaketune` deletes the module too.
+- **ACE Pro: no false "NOANCHOR" warning on the Pi (F-330, bug B-110), `wm-ultra-fluidd-acepro-panel` 1.27.1 (`scripts/ace_hooks.py`).** The Pi's extruder0..3.cfg call `_WM_INSERT`, which already has the three ACE hooks inside (`_WM_ACE_HEAD`, `_WM_ACE_GRAB`, `_WM_ACE_HEAD_DONE`, only when the ACE macros exist). The check looked for the factory lines instead and said "the ACE load hooks were not added" on all four files. It now sees that the hooks are built in and reports OK; the files are not touched. The ACE feed assist was working all along.
+
 ## 2.45.0
 
 The installer knows the new load cell board firmware V3 (project wm-load-cell-mcu 1.0.16). Tested on the main printer (RPi4 .35): V3 is on its CELL board; 6 bench runs of 300 touches with nothing moving gave 8 false touches in 1800 (the factory firmware's V2: 28 in 300); a full offset calibration had 0 retries in 240 touches (before: 15 in 271).
