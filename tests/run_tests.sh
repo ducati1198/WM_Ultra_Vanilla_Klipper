@@ -2036,17 +2036,19 @@ check "a Pi with WonderMaker's own Klipper is refused, nothing is moved" "! inst
 RW3="$T/rw3"; rm -rf "$RW3"; mkdir -p "$RW3/klipper/klippy/extras"; echo x > "$RW3/klipper/klippy/klippy.py"; echo x > "$RW3/klipper/klippy/extras/wm_mcu_tweaks.py"
 check "a Pi that already has this installer's Klipper is not refused (a reinstall moves the old folders aside)" "inst $RW3 --from-github --model ultra-s --dry-run >$T/rw3.out 2>&1; ! grep -q 'already runs WonderMaker' $T/rw3.out"
 for m in ultra ultra-s; do check "$m: RESUME prints \"Print resumed\" and hands feed assist back to the watcher (ACE only)" "grep -q 'RESPOND MSG=\"Print resumed\"' $ROOT/factory/$m/config/macros.cfg && grep -q 'VARIABLE=manual VALUE=-2' $ROOT/factory/$m/config/macros.cfg"; done
-sec "== load cell board (CELL): firmware V2 from wm-load-cell-mcu"
-CS="$T/cellstub"; rm -rf "$CS"; mkdir -p "$CS/zr-ultra/firmware"; echo 'echo menu' > "$CS/install.sh"; echo 'echo flash' > "$CS/zr-ultra/2_flash_app_can.sh"; echo KLP_CELL_WM_ZRU_RPI_V2_20261117 > "$CS/zr-ultra/firmware/LATEST"
+sec "== load cell board (CELL): newest firmware (V3) from wm-load-cell-mcu"
+CS="$T/cellstub"; rm -rf "$CS"; mkdir -p "$CS/zr-ultra/firmware"; echo 'echo menu' > "$CS/install.sh"; echo 'echo flash' > "$CS/zr-ultra/2_flash_app_can.sh"; echo KLP_CELL_WM_ZRU_RPI_V3_20261201 > "$CS/zr-ultra/firmware/LATEST"
 cellinst() { local h="$1" v="$2"; shift 2; WM_TEST_CELL_DIR="$CS" WM_TEST_CELL_VERSION="$v" WM_TEST_PANEL_DIR="$T/stubpanel" WM_HOME="$h" WM_INSTALLER_TEST=1 WM_ASSUME_YES=1 bash "$ROOT/installer.sh" "$@" </dev/null 2>&1; }
 CH="$T/cellh"; rm -rf "$CH"; mkdir -p "$CH"
 check "load cell: --load-cell downloads the project and opens its menu" "cellinst $CH '' --load-cell > $CH.out; grep -q 'Load cell board' $CH.out && [ -f $CH/wm-load-cell-mcu/install.sh ] && grep -q 'load cell menu' $CH/.cell.log"
 check "load cell: --load-cell says so when the project cannot be downloaded" "WM_HOME=$CH WM_INSTALLER_TEST=1 bash $ROOT/installer.sh --load-cell </dev/null 2>&1 | grep -q 'Could not download'"
 CI="$T/celli"; rm -rf "$CI"; mkdir -p "$CI"; mkstage "$T/stage"
 OUTC="$(cellinst $CI KLP_CELL_WM_ZRU_20251223_162212 --from-stage $T/stage)"
-check "load cell: an install on the factory firmware offers V2 but a run without questions does not flash and says how" "echo \"\$OUTC\" | grep -q 'Load cell board (CELL): firmware V2' && echo \"\$OUTC\" | grep -q 'NOT flashed' && echo \"\$OUTC\" | grep -q './installer.sh --load-cell' && [ ! -f $CI/.cell.log ]"
+check "load cell: an install on the factory firmware offers the newest firmware but a run without questions does not flash and says how" "echo \"\$OUTC\" | grep -q 'Load cell board (CELL): newest firmware' && echo \"\$OUTC\" | grep -q 'NOT flashed' && echo \"\$OUTC\" | grep -q './installer.sh --load-cell' && [ ! -f $CI/.cell.log ]"
 CJ="$T/cellj"; rm -rf "$CJ"; mkdir -p "$CJ"
-check "load cell: a board already on V2 is left alone" "cellinst $CJ KLP_CELL_WM_ZRU_RPI_V2_20261117 --from-stage $T/stage | grep -q 'already runs KLP_CELL_WM_ZRU_RPI_V2_20261117'"
+check "load cell: a board already on V3 is left alone" "cellinst $CJ KLP_CELL_WM_ZRU_RPI_V3_20261201 --from-stage $T/stage | grep -q 'already runs KLP_CELL_WM_ZRU_RPI_V3_20261201'"
+CV="$T/cellv"; rm -rf "$CV"; mkdir -p "$CV"
+check "load cell: a board on V2 is offered V3 (a run without questions does not flash)" "cellinst $CV KLP_CELL_WM_ZRU_RPI_V2_20261117 --from-stage $T/stage | grep -q 'Newest from the project: KLP_CELL_WM_ZRU_RPI_V3_20261201' && [ ! -f $CV/.cell.log ]"
 CK="$T/cellk"; rm -rf "$CK"; mkdir -p "$CK"
 check "load cell: when Klipper does not answer for [mcu CELL] the install warns and goes on" "cellinst $CK '' --from-stage $T/stage | grep -q 'load cell board was not checked'"
 CL="$T/cellL"; rm -rf "$CL"; mkdir -p "$CL"
@@ -2066,7 +2068,7 @@ check "Fluidd categories: run after the first start and the load cell step, not 
 check "backups: swept again at the very end of an install" "grep -q '^step_ultrabackup   # again' $ROOT/installer.sh"
 OUT="$(inst "$HR" --doctor)"
 check "doctor: has the saved_variables safeguard, ModemManager and board matching checks" "echo \"$OUT\" | grep -q 'saved_variables safeguard' && echo \"$OUT\" | grep -q 'ModemManager is told' && echo \"$OUT\" | grep -q 'wm_canmatch.py'"
-check "doctor: checks the Fluidd categories, Klipper state, ACE Pro on USB and the load cell firmware" "grep -q 'Fluidd macro categories are not set up' $ROOT/installer.sh && grep -q 'ACE Pro found on USB' $ROOT/installer.sh && grep -q 'load cell board: firmware V2' $ROOT/installer.sh && grep -q 'Klipper is ready\"' $ROOT/installer.sh"
+check "doctor: checks the Fluidd categories, Klipper state, ACE Pro on USB and the load cell firmware" "grep -q 'Fluidd macro categories are not set up' $ROOT/installer.sh && grep -q 'ACE Pro found on USB' $ROOT/installer.sh && grep -q 'load cell board: firmware V2' $ROOT/installer.sh && grep -q 'load cell board: firmware V3' $ROOT/installer.sh && grep -q 'Klipper is ready\"' $ROOT/installer.sh"
 PANEL_INST="${WM_PANEL_REPO:-/home/claude/wm-ultra-fluidd-acepro-panel}/installer.sh"
 if [ -f "$PANEL_INST" ]; then check "panel: --fluidd-categories waits for Klipper" "grep -q 'fluiddcat) step_fluidd_categories 60' $PANEL_INST"; else echo "  skip panel: --fluidd-categories waits for Klipper (panel repository not on this machine, set WM_PANEL_REPO)"; fi
 

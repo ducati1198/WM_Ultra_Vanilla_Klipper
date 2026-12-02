@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.45.0
+
+The installer knows the new load cell board firmware V3 (project wm-load-cell-mcu 1.0.16). Tested on the main printer (RPi4 .35): V3 is on its CELL board; 6 bench runs of 300 touches with nothing moving gave 8 false touches in 1800 (the factory firmware's V2: 28 in 300); a full offset calibration had 0 retries in 240 touches (before: 15 in 271).
+
+- **The doctor accepts firmware V2 and V3 (F-327), `installer.sh`.** Before, a board on V3 would have shown "not firmware V2" and offered a flash. Now V3 is "ok", V2 is "ok" with a note that V3 is newer (`./installer.sh --load-cell`, option 1), and anything else is a problem.
+- **Texts say "newest firmware", `installer.sh`, `README.md` (4.1b, the anchor is now `#41b-load-cell-board-firmware`), `factory/README.md`, `docs/DIFFERENCES.md`, `docs/MACROS.md`.** The install step still flashes whatever `firmware/LATEST` of wm-load-cell-mcu names (now V3); a board on V2 is offered V3, always with a question.
+- **Test suite:** the load cell section uses a project stub with V3 as newest; new check: a board on V2 is offered V3 and a run without questions does not flash; a board on V3 is left alone; the doctor check looks for both firmware lines.
+
 ## 2.44.0
 
 Klipper runs in the system Python 3.11 and the load cell driver is readable Python. Tested on the main printer (RPi4 .35): a full offset calibration on Python 3.11 with the new driver, 271 XY touches and 15 retries (5.5%), no errors, offsets within 0.014 mm of the saved ones, hot Z saved. The factory driver measured 3.8% to 7.8% in earlier runs.

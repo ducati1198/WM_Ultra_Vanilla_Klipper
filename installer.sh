@@ -48,7 +48,7 @@
 # ./installer.sh --disable-klipper     stop Klipper and stop it from starting at boot
 # ./installer.sh --uninstall           remove what the installer added to the system (your files in ~ stay)
 # ./installer.sh --shell-command on|off   the Klipper "gcode shell command" extension (RUN_SHELL_COMMAND CMD=name runs a Linux command from G-code). Installed automatically; off skips it
-# ./installer.sh --load-cell           the load cell board (CELL): downloads or updates the project wm-load-cell-mcu and opens its menu (flash firmware V2, factory firmware, restore, check the bootloader). A full install does the check by itself at the end and flashes V2 when the board is not on it yet (it asks first); --no-load-cell skips that
+# ./installer.sh --load-cell           the load cell board (CELL): downloads or updates the project wm-load-cell-mcu and opens its menu (flash the newest firmware, factory firmware, restore, check the bootloader). A full install does the check by itself at the end and flashes V2 when the board is not on it yet (it asks first); --no-load-cell skips that
 # ./installer.sh --menu                numbered menu (install, update, add-ons, check and fix, backup, screen, advanced). Opens by itself when you run ./installer.sh with no options on a Pi that is already installed
 # ./installer.sh --install             the normal install (skips the menu)
 # ./installer.sh --remove NAME         remove something after asking: webcam, timelapse, shell-command, shaketune, spoolman, acepro, obico, octoapp, octoeverywhere, fluidd, moonraker, klipper, data, system, cleanup (installer files: old backups, support bundles, saved copies, the installer folder), all (every program; keeps your printer data, backups and installer files) or erase (everything, including your printer data and backups; keeps only the installer folder)
@@ -108,7 +108,7 @@ ULTRA="$HOME_DIR/ultra-backup"; WMB="$ULTRA/settings"   # item 36: every backup 
 STATE="$BACKUP_ROOT/installed.manifest"
 CONF="$BACKUP_ROOT/install.conf"
 PANEL_REPO="ducati1198/wm-ultra-fluidd-acepro-panel"; PANEL_ZIP=""; PANEL_FROM=""; PANEL_FAILED=0
-CELL_REPO="ducati1198/wm-load-cell-mcu"; CELL_DIR="$HOME_DIR/wm-load-cell-mcu"; WANT_CELL=1   # the load cell board (CELL) firmware V2 and its flash menu live in their own repository
+CELL_REPO="ducati1198/wm-load-cell-mcu"; CELL_DIR="$HOME_DIR/wm-load-cell-mcu"; WANT_CELL=1   # the load cell board (CELL) firmware (V2, now V3) and its flash menu live in their own repository
 FORCE=0; AUTOSTART=1; ARG1=""; OLD_VERSION=""
 STAGE=""
 declare -a WARNINGS=()
@@ -1241,7 +1241,7 @@ step_can() {
 }
 
 
-# ---- the load cell board (CELL) firmware V2, from the project wm-load-cell-mcu ----------------------------
+# ---- the load cell board (CELL) newest firmware (V3), from the project wm-load-cell-mcu ----------------------------
 cell_get() {   # downloads (git clone) or updates the project in ~/wm-load-cell-mcu; 0 = the folder is usable
     if [ "$TESTING" = 1 ]; then
         [ -n "${WM_TEST_CELL_DIR:-}" ] && [ -f "$WM_TEST_CELL_DIR/install.sh" ] || return 1
@@ -1255,7 +1255,7 @@ cell_get() {   # downloads (git clone) or updates the project in ~/wm-load-cell-
     fi
     [ -f "$CELL_DIR/install.sh" ] && [ -f "$CELL_DIR/zr-ultra/2_flash_app_can.sh" ]
 }
-cell_latest() { tr -d ' \r\n' < "$CELL_DIR/zr-ultra/firmware/LATEST" 2>/dev/null; }   # name of the newest patched firmware, for example KLP_CELL_WM_ZRU_RPI_V2_20261117
+cell_latest() { tr -d ' \r\n' < "$CELL_DIR/zr-ultra/firmware/LATEST" 2>/dev/null; }   # name of the newest patched firmware, for example KLP_CELL_WM_ZRU_RPI_V3_20261201
 cell_version() {   # the firmware name the board reports to Klipper (empty when Klipper does not answer or has no [mcu CELL])
     if [ "$TESTING" = 1 ]; then echo "${WM_TEST_CELL_VERSION:-}"; return 0; fi
     api_get '/printer/objects/query?mcu%20CELL' | python3 -c 'import sys,json;print(json.load(sys.stdin)["result"]["status"]["mcu CELL"]["mcu_version"])' 2>/dev/null
@@ -1264,20 +1264,20 @@ cell_uuid() {   # the CAN id in [mcu CELL] (empty when none or only the installe
     local u; u="$(grep -rhA8 --include='*.cfg' '^\[mcu CELL\]' "$(cfg_dir)" 2>/dev/null | awk -F': *' '/canbus_uuid/{print $2; exit}' | tr -d ' \r')"
     case "$u" in ""|??0000000000) return 0 ;; esac; echo "$u"
 }
-step_load_cell() {   # end of a full install: is the load cell board on firmware V2? if not, offer the flash (wm-load-cell-mcu asks once itself)
+step_load_cell() {   # end of a full install: is the load cell board on the newest firmware? if not, offer the flash (wm-load-cell-mcu asks once itself)
     [ "$WANT_CELL" = 1 ] || return 0
-    print_header "Load cell board (CELL): firmware V2"
-    why "The factory firmware of the load cell board sometimes gives a broken reading, which shows up as false touches and retries when the tool offsets are calibrated. Firmware V2 (project wm-load-cell-mcu) fixes it."
+    print_header "Load cell board (CELL): newest firmware"
+    why "The factory firmware of the load cell board sometimes gives a broken reading, which shows up as false touches and retries when the tool offsets are calibrated. The newest firmware (V3, project wm-load-cell-mcu) makes a touch need a second fresh reading, which removes almost all of them."
     if [ -z "$(cell_uuid)" ] && [ "$TESTING" != 1 ]; then
         print_info "The load cell board has no CAN id in the config yet (or only the placeholder), so it is not checked now. After the main board is connected and the id is set: ./installer.sh --load-cell"
         return 0
     fi
     local cur latest; cur="$(cell_version)"
     if [ -z "$cur" ]; then
-        warn_later "The load cell board was not checked: Klipper does not answer for [mcu CELL]. When Klipper is ready: ./installer.sh --load-cell (menu option 1 flashes firmware V2)."
+        warn_later "The load cell board was not checked: Klipper does not answer for [mcu CELL]. When Klipper is ready: ./installer.sh --load-cell (menu option 1 flashes the newest firmware)."
         return 0
     fi
-    if [ "$DRY" = 1 ]; then echo -e "  ${DIM}the board runs $cur; a real install downloads the project and offers firmware V2 only when the board is not on the newest one${NC}"; return 0; fi
+    if [ "$DRY" = 1 ]; then echo -e "  ${DIM}the board runs $cur; a real install downloads the project and offers the newest firmware only when the board is not on it${NC}"; return 0; fi
     cell_get || { warn_later "The load cell board firmware could not be downloaded from github.com/$CELL_REPO (no internet?). Later: ./installer.sh --load-cell"; return 0; }
     latest="$(cell_latest)"
     case "$cur" in
@@ -3820,8 +3820,9 @@ do_doctor() {
             local cv; cv="$(cell_version)"
             case "$cv" in
                 "") doc_ok "load cell board: firmware not readable now" ;;
-                *RPI_V2*) doc_ok "load cell board: firmware V2 ($cv)" ;;
-                *) doc_bad "load cell board runs $cv, not firmware V2" "The factory firmware can give a broken reading (false touches while calibrating tool offsets)."; offer_fix "flash firmware V2 (the load cell menu)" do_load_cell ;;
+                *RPI_V3*) doc_ok "load cell board: firmware V3 ($cv)" ;;
+                *RPI_V2*) doc_ok "load cell board: firmware V2 ($cv). V3 is newer and removes most of the remaining false touches: ./installer.sh --load-cell, option 1" ;;
+                *) doc_bad "load cell board runs $cv, not the patched firmware (V2 or V3)" "The factory firmware can give a broken reading (false touches while calibrating tool offsets)."; offer_fix "flash the newest firmware (the load cell menu)" do_load_cell ;;
             esac
         fi
     fi
@@ -4522,7 +4523,7 @@ menu_advanced() {
         menu_item 4 "Support bundle" "A scrubbed .tgz of logs and config to share when asking for help"
         menu_item 5 "Show the last log" "Where the log of the last run is, and its last lines"
         menu_item 6 "Network and system" "Host name, time zone, clock, addresses"
-        menu_item 7 "Load cell board" "Firmware V2 for the load cell board (CELL): flash, factory firmware, restore, check the bootloader"
+        menu_item 7 "Load cell board" "Newest firmware (V3) for the load cell board (CELL): flash, factory firmware, restore, check the bootloader"
         menu_item 0 "Back" ""
         menu_read "Choose:" || return 0
         case "$REPLY_MENU" in
@@ -4765,7 +4766,7 @@ self_test
 publish_versions
 pi_sensors_in_flow
 if [ "$AUTOSTART" = 1 ] && [ "$DRY" != 1 ]; then do_first_start auto || true; fi   # last: enabling and starting the services
-step_load_cell   # after Klipper runs: the load cell board on firmware V2? (a full install only, never an update)
+step_load_cell   # after Klipper runs: the load cell board on the newest firmware? (a full install only, never an update)
 step_fluidd_categories   # again, now that Klipper runs: the macro names are only known once Klipper has loaded them (the first try above runs before Klipper starts)
 step_ultrabackup   # again: the board matching, the load cell flash and the Wi-Fi step wrote backups after the first sweep
 [ -f "$(canmatch_pending)" ] && warn_later "Extruder Setup has NOT been done yet, so the tool head ids may be in the wrong order: hang all four tool heads in their docks, then ./installer.sh --extruder-setup (or WM_EXTRUDER_SETUP in Fluidd)"

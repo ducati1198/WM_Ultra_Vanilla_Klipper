@@ -55,7 +55,7 @@ Totals: 36 files listed as new + 3 symlinks = every difference found. Line count
 | `T0..T3` (tool heads) | `KLP_THR_WM_ZRU_20251114_151129` | factory build, lacks `get_canbus_status` and `STEPPER_STEP_BOTH_EDGE` |
 | `HUB` | `KLP_HUB_WM_ZRU_20251114_151549` | factory build |
 | `EX_T` | `KLP_EXT_WM_ZRU_20251114_151429` | factory build |
-| `CELL` (load cell) | `KLP_CELL_WM_ZRU_RPI_V2_20261117` | **our own patched firmware V2** (F-113), repo ducati1198/wm-load-cell-mcu |
+| `CELL` (load cell) | `KLP_CELL_WM_ZRU_RPI_V3_20261201` (V2 `..._V2_20261117` before) | **our own patched firmware V3** (V2: F-113; V3: F-327), repo ducati1198/wm-load-cell-mcu |
 | `rpi` (host MCU) | `v0.13.0-827-g29d4ec2d6-20261118_161451-wmultra` | built on the Pi from this tree (service `klipper-mcu`) |
 The host speaks Klipper 0.13.0-827 to firmware built from older Klipper sources; this works (the Pi starts and prints) because the protocol is backward compatible, but a new upstream change in the MCU protocol can break it. After a Klipper update test one start and one tool change.
 

@@ -35,7 +35,7 @@ No bed mesh, PID results, input shaper, probe offset or tool offsets: a new inst
 | Item | Where | Note |
 |---|---|---|
 | The load cell driver `cs1237.py` | `<model>/klipper/klippy/extras/` | plain Python, written for this repository (replaces WonderMaker's compiled driver; same commands to the CELL board). The old factory driver files are in the folder `old driver` at the top of the repository |
-| MCU firmware `klipper*.bin` and the `hid-flash` tool | `<model>/mcu/` | Never used or run by the installer. (The installer does offer one flash, the load cell board's firmware V2 from its own project, after you answer yes; these files are not used for it.) Upstream Klipper prints "deprecated code" warnings for this firmware; they are harmless |
+| MCU firmware `klipper*.bin` and the `hid-flash` tool | `<model>/mcu/` | Never used or run by the installer. (The installer does offer one flash, the load cell board's firmware (V3) from its own project, after you answer yes; these files are not used for it.) Upstream Klipper prints "deprecated code" warnings for this firmware; they are harmless |
 
 Not included: WonderMaker's touchscreen app and its encrypted update package, and your own calibration, saved variables and logs.
 
