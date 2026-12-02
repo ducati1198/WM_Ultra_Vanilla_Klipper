@@ -146,7 +146,7 @@ want("F-331 Apply saves the flag", run("_WM_MATCH_APPLY", {"ID0": "a", "ID1": "b
 want("full calibration (F-143, F-228): setter position first with the wait window, no extruder setup", run("_WM_FIRST_RUN_CAL", {"CLEANED": "1", "SETTER": "AUTO"}), "_WM_CAL_PRECHECK", "G28\n_WM_WIN_WAIT TITLE=\"First Run Calibration\" MSG=\"Step 1 of 8: tool setter position.\"\n_WM_SETTER_AUTO", none=("_WM_MATCH", "VARIABLE=full", "extruder setup", "FIRMWARE_RESTART", "SAVE_CONFIG\n"))
 want("full calibration (F-294, F-295): after the nozzle clean without a choice it asks Automatic or Manual and does not home", run("_WM_FIRST_RUN_CAL", {"CLEANED": "1"}), "_WM_FRC_SETTER_ASK", none=("G28", "_WM_SETTER_AUTO", "WM_OFFSETS_RAPID"))
 want("full calibration: the precheck comes first", run("_WM_FIRST_RUN_CAL")[:2], "_WM_CAL_PRECHECK")
-want("full calibration stages in the F-227 order with a wait window each (F-228): setter, offsets, home, shaper (SAVE=0), bed PID (SAVE=0), home, bed leveling, nozzle PID, heaters off, motors off, one window at the end", run("_WM_FIRST_RUN_CAL", {"CLEANED": "1", "SETTER": "AUTO"}), "_WM_SETTER_AUTO\nG28\n_WM_WIN_WAIT TITLE=\"First Run Calibration\" MSG=\"Step 2 of 8: tool offsets (rapid).\"\nWM_OFFSETS_RAPID CONFIRM=1 CLEANED=1 XYLIMIT=3\nG28", "WM_VIBRATION_COMP CONFIRM=1 SAVE=0\n_WM_WIN_WAIT TITLE=\"First Run Calibration\" MSG=\"Step 5 of 8: bed PID. This takes several minutes.\"\nWM_BED_PID CONFIRM=1 SAVE=0\nG28\n_WM_WIN_WAIT TITLE=\"First Run Calibration\" MSG=\"Step 6 of 8: bed leveling.\"\nWM_BED_LEVELING CONFIRM=1 SAVE=0\n_WM_WIN_WAIT TITLE=\"First Run Calibration\" MSG=\"Step 7 of 8: nozzle PID. This takes a long time.\"\nWM_NOZZLE_FULL_PID TARGET=220 T=all CONFIRM=1 SAVE=0", "TURN_OFF_HEATERS\nM106 S0\nPARK_CURRENT_TOOL\nM400\nM84", "_WM_WIN_DONE\n_WM_FIRST_RUN_CAL_DONE", "3 of 8: hot Z offsets skipped", none=("SAVE_CONFIG\n", "_WM_MATCH_RUN"))
+want("full calibration stages in the F-227 order with a wait window each (F-228): setter, offsets, home, shaper (SAVE=0), bed PID (SAVE=0), home, bed leveling, then step 7 nozzle heat growth (F-332)", run("_WM_FIRST_RUN_CAL", {"CLEANED": "1", "SETTER": "AUTO"}), "_WM_SETTER_AUTO\nG28\n_WM_WIN_WAIT TITLE=\"First Run Calibration\" MSG=\"Step 2 of 8: tool offsets (rapid).\"\nWM_OFFSETS_RAPID CONFIRM=1 CLEANED=1 XYLIMIT=3\nG28", "WM_VIBRATION_COMP CONFIRM=1 SAVE=0\n_WM_WIN_WAIT TITLE=\"First Run Calibration\" MSG=\"Step 5 of 8: bed PID. This takes several minutes.\"\nWM_BED_PID CONFIRM=1 SAVE=0\nG28\n_WM_WIN_WAIT TITLE=\"First Run Calibration\" MSG=\"Step 6 of 8: bed leveling.\"\nWM_BED_LEVELING CONFIRM=1 SAVE=0\n_WM_FRC_GROWTH", "3 of 8: hot Z offsets skipped", none=("SAVE_CONFIG\n", "_WM_MATCH_RUN", "WM_NOZZLE_FULL_PID"))
 want("full calibration skips PID on watermark", run("_WM_FIRST_RUN_CAL", {"CLEANED": "1", "SETTER": "DONE"}, control="watermark"), "skipped")
 want("full calibration (F-228): the wait window and the busy state are in the shared macros", [l for l in run("_WM_WIN_WAIT", {"TITLE": "T", "MSG": "M"})], "prompt_begin", "prompt_show", none=("prompt_button", "prompt_footer_button"))
 want("matching: no first-run mode any more (no flag, no jump into the calibration)", run("_WM_MATCH_FINISH"), "nothing was changed", "prompt_show", none=("_WM_FIRST_RUN_CAL", "VARIABLE=full"))
@@ -195,6 +195,50 @@ want("hot Z run when already homed: no second homing", zrun("WM_OFFSETS_Z_HOT", 
 want("growth run when not homed: G28", zrun("WM_NOZZLE_GROWTH_CAL", {"CONFIRM": "1", "T": "0"}, homed=""), "G28")
 want("growth run when already homed: no second homing", zrun("WM_NOZZLE_GROWTH_CAL", {"CONFIRM": "1", "T": "0"}, homed="xyz"), "Nozzle heat growth", none=("G28",))
 want("hot Z run: bed wait with console lines, T0 first and last", zrun("WM_OFFSETS_Z_HOT", {"CONFIRM": "1"}), "M140 S60\n_WM_WAIT_TEMP SENSOR=heater_bed MINIMUM=59 MAXIMUM=61 NAME=Bed TARGET=60\nM190 S60", "_WM_Z_TOUCH T=0 TEMP=140 SLOT=0 LIST=z", "_WM_Z_TOUCH T=0 TEMP=140 SLOT=4 LIST=z")
+
+# ---- F-332: heat growth is step 7, nozzle PID step 8, failure window, resume window, cool wipe, Z 50, touch places
+FX = {"gcode_macro _WM_FIRST_RUN_CAL": {"growth": "", "step": ""}, "gcode_macro WM_NOZZLE_GROWTH_CAL": {}, "toolhead": {"homed_axes": "xyz", "position": {"z": 3.0}, "axis_maximum": {"z": 300.0}, "extruder": "extruder"}, "extruder": {"temperature": 25.0, "target": 0.0}}
+def fx(**kw):
+    d = {k: (dict(v) if isinstance(v, dict) else v) for k, v in FX.items()}
+    for k, v in kw.items():
+        if isinstance(v, dict) and k in d: d[k].update(v)
+        else: d[k] = v
+    return d
+want("F-332 step 7: heat growth with its wait window, then the check", zrun("_WM_FRC_GROWTH", extra=fx()), 'SET_GCODE_VARIABLE MACRO=_WM_FIRST_RUN_CAL VARIABLE=step VALUE=\'"growth"\'', "VARIABLE=growth_ok VALUE=-1", 'MSG="Step 7 of 8: nozzle heat growth. About 12 minutes."\nWM_NOZZLE_GROWTH_CAL CONFIRM=1\n_WM_FRC_AFTER_GROWTH', none=("_WM_FRC_PID_FINISH",))
+want("F-332 step 7: a kept value skips it and goes on to the nozzle PID", zrun("_WM_FRC_GROWTH", extra=fx(**{"gcode_macro _WM_FIRST_RUN_CAL": {"growth": "KEEP"}})), "7 of 8: nozzle heat growth skipped", "_WM_FRC_PID_FINISH", none=("WM_NOZZLE_GROWTH_CAL CONFIRM",))
+ex2 = fx(); del ex2["gcode_macro WM_NOZZLE_GROWTH_CAL"]
+want("F-332 step 7: not installed goes on to the nozzle PID", zrun("_WM_FRC_GROWTH", extra=ex2), "not installed", "_WM_FRC_PID_FINISH", none=("WM_NOZZLE_GROWTH_CAL CONFIRM",))
+want("F-332 after growth: a good value goes on to step 8", zrun("_WM_FRC_AFTER_GROWTH", extra=fx(**{"gcode_macro _WM_ZHOT": {"growth_ok": 1, "fail_reason": ""}})), "_WM_FRC_PID_FINISH", none=("_WM_FRC_GROWTH_FAILED",))
+want("F-332 after growth: a rejected value opens the failure window with the reason", zrun("_WM_FRC_AFTER_GROWTH", extra=fx(**{"gcode_macro _WM_ZHOT": {"growth_ok": 0, "fail_reason": "The two hot touches are apart."}})), '_WM_FRC_GROWTH_FAILED REASON="The two hot touches are apart."', none=("_WM_FRC_PID_FINISH",))
+want("F-332 step 8: nozzle PID, then heaters off, park, motors off, one window at the end", zrun("_WM_FRC_PID_FINISH", extra=fx()), 'MSG="Step 8 of 8: nozzle PID. This takes a long time."\nWM_NOZZLE_FULL_PID TARGET=220 T=all CONFIRM=1 SAVE=0', "TURN_OFF_HEATERS\nM106 S0\nPARK_CURRENT_TOOL\nM400\nM84", "_WM_WIN_DONE\n_WM_FIRST_RUN_CAL_DONE")
+want("F-332 failure window: steps 1 to 6 passed, Save and Restart, heaters off, Z 50", zrun("_WM_FRC_GROWTH_FAILED", {"REASON": "Spread too big."}, extra=fx()), "prompt_begin Heat growth failed", "DONE: Steps 1 to 6 passed", "DANGER: Nozzle heat growth failed. Spread too big.", "Save and Restart|_WM_FRC_GROWTH_SAVE|success", "TURN_OFF_HEATERS\nM106 S0\n_WM_Z_SAFE", "_WM_WIN_DONE")
+want("F-332 Save and Restart remembers that steps 7 and 8 are still to do", zrun("_WM_FRC_GROWTH_SAVE", extra=fx()), "SAVE_VARIABLE VARIABLE=wm_frc_resume VALUE=1\n_WM_SAVE")
+sv1 = {"save_variables": {"variables": {"wm_frc_resume": 1}}}
+want("F-332 resume window after the restart: Start and Not now", zrun("_WM_FRC_RESUME_ASK", extra=fx(**sv1)), "prompt_begin Continue First Run Calibration", "Start|_WM_FRC_RESUME|success", "Not now|_WM_FRC_RESUME_NO|secondary")
+want("F-332 resume window: nothing without the flag", zrun("_WM_FRC_RESUME_ASK", extra=fx()), none=("prompt_begin",))
+want("F-332 resume window: nothing during a print", zrun("_WM_FRC_RESUME_ASK", extra=fx(print_stats={"state": "printing"}, **sv1)), none=("prompt_begin",))
+want("F-332 resume Not now forgets it", zrun("_WM_FRC_RESUME_NO", extra=fx()), "SAVE_VARIABLE VARIABLE=wm_frc_resume VALUE=0")
+want("F-332 resume Start: precheck, tool gate, nozzle clean, then the redo", zrun("_WM_FRC_RESUME", extra=fx()), "VARIABLE=wm_frc_resume VALUE=0", "_WM_CAL_PRECHECK\n_WM_TOOL_GATE ALL=1\nWM_NOZZLE_CLEAN THEN=\"_WM_FRC_RESUME_GO\"")
+want("F-332 resume after the clean: home, redo the growth, then the nozzle PID", zrun("_WM_FRC_RESUME_GO", extra=fx()), 'VARIABLE=growth VALUE=\'"REDO"\'\nG28\n_WM_FRC_GROWTH')
+want("F-332 Z safe: homed and idle goes to Z 50", zrun("_WM_Z_SAFE", extra=fx()), "G1 Z50.0 F1200\nM400", "RESTORE_GCODE_STATE")
+want("F-332 Z safe: not homed does nothing", zrun("_WM_Z_SAFE", extra=fx(toolhead={"homed_axes": "xy"})), none=("G1 Z",))
+want("F-332 Z safe: a print running does nothing", zrun("_WM_Z_SAFE", extra=fx(print_stats={"state": "printing"})), none=("G1 Z",))
+want("F-332 Z safe: already higher does nothing", zrun("_WM_Z_SAFE", extra=fx(toolhead={"position": {"z": 120.0}})), none=("G1 Z",))
+want("F-332 unpull: hot nozzle, filament pulled: goes to the wipe spot and pushes it back", zrun("_WM_ZHOT_UNPULL", extra=fx(**{"gcode_macro _WM_ZHOT": {"pulled": 1, "retract_mm": 20}, "extruder": {"temperature": 220.0}})), "_WM_CAL_CLEARANCE", "G1 E18 F300", "VARIABLE=pulled VALUE=0")
+want("F-332 unpull: cold nozzle says the filament is still pulled", zrun("_WM_ZHOT_UNPULL", extra=fx(**{"gcode_macro _WM_ZHOT": {"pulled": 1, "retract_mm": 20}})), "still pulled back", none=("G1 E",))
+want("F-332 unpull: not pulled does nothing", zrun("_WM_ZHOT_UNPULL", extra=fx(**{"gcode_macro _WM_ZHOT": {"pulled": 0}})), none=("G1 E", "RESPOND"))
+gw = {"gcode_macro _WM_ZHOT": {"growth_ok": 1, "temp": 140, "fail_reason": ""}, "save_variables": {"variables": {"wm_nozzle_growth_meas": 0.000439}}}
+want("F-332 end window ok: value, Z at 220 and 260, Close", zrun("_WM_GROWTH_END_WIN", {"T": "0"}, extra=fx(**gw)), "prompt_begin Heat growth done", "DONE: Saved: 0.000439", "0.035 mm", "0.053 mm", "Close|_WM_PROMPT_CLOSE|success", "prompt_show")
+want("F-332 end window failed: reason and Run again", zrun("_WM_GROWTH_END_WIN", {"T": "0"}, extra=fx(**{"gcode_macro _WM_ZHOT": {"growth_ok": 0, "fail_reason": "Touch missing."}})), "prompt_begin Heat growth failed", "DANGER: Nothing was saved. Touch missing.", "Run again|WM_NOZZLE_GROWTH_CAL T=0|primary")
+wg = zrun("WM_NOZZLE_GROWTH_CAL", {"CONFIRM": "1", "T": "0"}, homed="xyz")
+want("F-332 growth run: hot touch in the centre, cold touch 2 mm left, hot touch 2 mm right", wg, "X=150", "X=148", "X=152", "_WM_WIPE_COOL EN=extruder TARGET=140", "_WM_GROWTH_END_WIN T=0")
+_s = "\n".join(wg)
+want("F-332 growth run: the last cool wipe comes before the tool is parked", [str(_s.rindex("_WM_WIPE_COOL EN=extruder TARGET=140") < _s.rindex("PARK_CURRENT_TOOL"))], "True")
+want("F-332 Z touch: X place and the cool wipe after the pull back", zrun("_WM_Z_TOUCH", {"T": "0", "TEMP": "140", "SLOT": "0", "X": "148"}, extra=fx()), "G1 X148.0 Y135")
+want("F-332 watcher: a died growth step opens the failure window, heaters off, Z 50", zrun("_WM_WIN_WATCH_RUN", extra=fx(**{"gcode_macro _WM_WIN": {"busy": "Heat growth"}, "gcode_macro _WM_FIRST_RUN_CAL": {"growth": "", "step": "growth"}})), "TURN_OFF_HEATERS\nM106 S0\n_WM_Z_SAFE", "_WM_FRC_GROWTH_FAILED REASON=", none=("prompt_begin Heat growth: stopped",))
+want("F-332 watcher: another step that died shows the stopped window, heaters off, Z 50", zrun("_WM_WIN_WATCH_RUN", extra=fx(**{"gcode_macro _WM_WIN": {"busy": "Bed PID"}})), "TURN_OFF_HEATERS\nM106 S0\n_WM_Z_SAFE", "Z is at 50", none=("_WM_FRC_GROWTH_FAILED",))
+want("F-332 watcher: nothing busy does nothing", zrun("_WM_WIN_WATCH_RUN", extra=fx()), none=("TURN_OFF_HEATERS",))
+
 for group, gname in ((ZO, "rpi_zoffset.cfg"), (UN, "rpi_unload.cfg"), (SA, "rpi_safety.cfg")):
     for n, body in group.items():
         for line in body.splitlines():

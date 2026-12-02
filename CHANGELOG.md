@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.47.0
+
+Nozzle heat growth in the First Run Calibration: a better order, wiping while the nozzle cools, a failure that keeps what passed. Asked for after the first calibration on the main printer (RPi4 .35) failed at the heat growth step. Built on the pi400.
+
+- **Heat growth is step 7, nozzle PID step 8 (F-332), `rpi-cfg/rpi_calibration.cfg` (`_WM_FIRST_RUN_CAL`, `_WM_FRC_GROWTH`, `_WM_FRC_AFTER_GROWTH`, `_WM_FRC_PID_FINISH`).** The nozzle PID leaves filament in the tip, which spoils the touches, so the heat growth now comes first.
+- **A failed heat growth keeps steps 1 to 6 (F-332) (`_WM_FRC_GROWTH_FAILED`, `_WM_FRC_GROWTH_SAVE`, `_WM_FRC_RESUME_CHECK`, `_WM_FRC_RESUME_ASK`, `_WM_FRC_RESUME`, `_WM_FRC_RESUME_GO`).** Window "Heat growth failed" (steps 1 to 6 passed, the reason, Save and Restart / Not now / Close). After the restart a window "Continue First Run Calibration" (Start / Not now) runs nozzle clean, heat growth, nozzle PID. The deviation from the plan: no new Klipper module, the existing wait window watcher (`_WM_WIN_WATCH_RUN`) opens the failure window when a step dies.
+- **The nozzle is wiped while it cools (F-332) (the existing `_WM_WIPE_COOL`, also used by Insert, Load and Unload).** The slow and fast wipe repeats without a stop every time the nozzle cools from 250 to 140 C in the heat growth calibration, and once more down to 140 C before the tool is parked.
+- **Touch places (F-332) (`_WM_Z_TOUCH` X=).** Hot touch 1 at X150, cold touch at X148, hot touch 2 at X152, so a touch never lands on the blob of the one before.
+- **The "Heat growth: please wait" window closes (F-332) (`_WM_GROWTH_END_WIN`).** A heat growth run on its own ends with a window "Heat growth done" (the value, Z moved at 220 and 260 C, Close), or "Heat growth failed" (the reason, Run again, Close).
+- **A stopped calibration lifts Z to 50 (F-332) (`_WM_Z_SAFE`, `_WM_ZHOT_UNPULL`, `_WM_WIN_WATCH_RUN`, `_WM_WIN_STOP`).** Heaters off, fan off, Z to 50 when Z is homed and nothing prints, no parking. Every calibration that uses the wait window is covered. A filament pulled back for the touches is pushed back first while the nozzle is hot. A failed nozzle PID (step 8) shows the generic "stopped" window.
+- **Test suite does not start on a full disk (`tests/run_tests.sh`).** A run needs about 12 GB in /tmp and leaves it behind when it stops early; it now stops at once with a message when less than 14 GB is free (`WM_TESTS_MIN_FREE_GB` changes the limit, 0 switches it off).
+- **Test suite:** render tests for all new macros (213 macros render and behave).
+
 ## 2.46.0
 
 First Run Calibration asks first whether Extruder Setup was done. Asked for while the first calibration ran on the main printer (RPi4 .35). Built on the pi400.

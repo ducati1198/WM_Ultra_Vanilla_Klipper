@@ -147,7 +147,7 @@ A new install carries no bed mesh, PID, input shaper or tool offsets, so every p
 | 5. Input shaper | Less ringing at speed. It is loud | in First Run Calibration | several min | [Klippain Shake&Tune](#klippain-shaketune-add-on-on-by-default) |
 | 6. Bed PID | Steady bed temperature | `WM_BED_PID` | several min | RPI Calibration |
 | 7. Bed leveling (mesh) | Maps the bed. Run it again when the bed is moved | `WM_BED_LEVELING` | few min | [4.8](#48-bed-warp-wait-before-the-bed-mesh-2110) |
-| 8. Nozzle PID and nozzle heat growth | Steady nozzle temperature, and how much each nozzle grows when hot | `WM_NOZZLE_FULL_PID`, `WM_NOZZLE_GROWTH_CAL` | long | [4.3](#43-z-offset-and-first-layer-calibration) |
+| 8. Nozzle heat growth, then nozzle PID | How much each nozzle grows when hot, then a steady nozzle temperature | `WM_NOZZLE_GROWTH_CAL`, `WM_NOZZLE_FULL_PID` | long | [4.3](#43-z-offset-and-first-layer-calibration) |
 | After: first layer by eye | Fine tune each tool while the first layer prints | `WM_Z_TRIM_MENU` and Live Z during a print | during a print | [4.3](#43-z-offset-and-first-layer-calibration) |
 | After: E-step (extrusion amount) | Checks one tool's `rotation_distance` with a 100 mm mark test | `WM_ESTEP_CAL` | about 10 min | [4.9](#49-e-step-calibration-wm_estep_cal-2240) |
 | Later: speed | Finds the fastest settings your printer takes | `WM_AUTO_SPEED` (Speed test) | long | [4.6](#46-speed-test-auto-speed-with-a-save-window) |
@@ -568,9 +568,11 @@ Tested on a ZR Ultra-S: quick search, wide search at 10 mm, block middles, both 
 |---|---|---|---|
 | 1. X and Y offsets, clean nozzles (Offsets Accurate) | `WM_OFFSETS_ACCURATE` | each nozzle is purged at 220 C and wiped, you remove the purged plastic, every tool is measured on the nozzle gauge | about 25 min |
 | 2. Z offset of every tool, hot (Z Offsets Hot) | `WM_OFFSETS_Z_HOT` | bed 60 C, each tool at 140 C, wiped, one touch that is not counted and then 5 counted touches at the bed centre, T0 first and again last as a check. Only the Z numbers are replaced | about 10 min |
-| 3. Nozzle heat growth, one time (Nozzle Growth Calibration) | `WM_NOZZLE_GROWTH_CAL` | T0 touches at 250 C, at 140 C and at 250 C again. The growth per degree is saved and the correction switches on | about 12 min |
+| 3. Nozzle heat growth, one time (Nozzle Growth Calibration) | `WM_NOZZLE_GROWTH_CAL` | T0 touches at 250 C (bed centre), at 140 C (2 mm to the left) and at 250 C again (2 mm to the right), so no touch lands on the small blob the first one leaves. The nozzle is wiped (slow and fast) again and again while it cools, and once more down to 140 C before it is parked. The growth per degree is saved and the correction switches on, and a last window shows the value | about 12 min |
 | After | first layer test print, then Z Trim Menu (`WM_Z_TRIM_MENU`) | print one square per tool head (ready-made OrcaSlicer project `Trim_Test_80x80.3mf` and STL files in [`first-layer-stl/`](first-layer-stl)), look at each square and correct with the trim window | |
 
+- When a calibration stops with an error, all heaters and the fan go off and Z moves to 50 (only when Z is homed and nothing prints; the tool is not parked). If the filament was pulled back for the touches, it is pushed back first (when the nozzle is still hot).
+- In `WM_FIRST_RUN_CAL` the heat growth is step 7 and the nozzle PID step 8 (F-332). When the heat growth fails, a window "Heat growth failed" says that steps 1 to 6 passed: **Save and Restart** keeps them, and after the restart a window "Continue First Run Calibration" offers to clean the nozzle, measure the heat growth again and run the nozzle PID.
 - Nothing is saved, and the console says why, when the two T0 touches of step 2 (or the two hot touches of step 3) are more than 0.02 mm apart, a touch is missing, or a result is outside its limits. Clean the nozzles and run it again.
 - While a nozzle or the bed heats or cools, the console writes a line every 30 s, for example `T0 at 201 C, waiting for 140 C`.
 - The switch **Nozzle Heat Growth** (Fluidd, Outputs) turns the correction on and off; the measured value is kept. `WM_NOZZLE_GROWTH` shows the value.

@@ -3,6 +3,13 @@
 #   bash tests/run_tests.sh
 set -u
 if [ -z "${WM_TESTS_IN_COPY:-}" ]; then   # always test a throwaway copy of the repository, never the real folder
+    # a run needs about 12 GB in the temp folder and leaves it behind when it stops early: refuse to start on a full disk (WM_TESTS_MIN_FREE_GB=0 switches this off)
+    FREE_GB=$(df -Pk "${TMPDIR:-/tmp}" | awk 'NR==2{print int($4/1048576)}'); NEED_GB="${WM_TESTS_MIN_FREE_GB:-14}"
+    if [ "${FREE_GB:-0}" -lt "$NEED_GB" ]; then
+        echo "Not enough free disk space for the tests: ${FREE_GB} GB free in ${TMPDIR:-/tmp}, ${NEED_GB} GB needed."
+        echo "Leftovers of earlier runs: $(ls -d ${TMPDIR:-/tmp}/tmp.* 2>/dev/null | wc -l) folders ${TMPDIR:-/tmp}/tmp.* - delete them when no test is running (rm -rf ${TMPDIR:-/tmp}/tmp.*) and start again."
+        exit 2
+    fi
     CP="$(mktemp -d)"; cp -a "$(cd "$(dirname "$0")/.." && pwd)/." "$CP/"
     WM_TESTS_IN_COPY=1 bash "$CP/tests/run_tests.sh" "$@"; rc=$?; rm -rf "$CP"; exit $rc
 fi
@@ -535,6 +542,8 @@ check "moonraker: the timelapse step also adds the [timelapse] section so the co
 check "rpi-cfg: rpi_base.cfg (homing, z_rise, idle timeout, bed warp wait) is installed and included, ultra-s and ultra, and no separate rpi_homing.cfg" "cmp $ROOT/rpi-cfg/rpi_base.cfg $HG/printer_data/config/rpi_base.cfg && grep -q '^\\[include rpi_base.cfg\\]' $HG/printer_data/config/printer.cfg && cmp $ROOT/rpi-cfg/rpi_base.cfg $HU/printer_data/config/rpi_base.cfg && grep -q '^\\[include rpi_base.cfg\\]' $HU/printer_data/config/printer.cfg && ! grep -q '^\\[homing_override\\]' $HG/printer_data/config/printer.cfg && [ ! -e $HG/printer_data/config/rpi_homing.cfg ]"
 check "rpi-cfg: calibration windows close on the screen too (prompt_end in the start, stop, save and cancel paths)" "W=$ROOT/rpi-cfg/rpi_calibration.cfg; sed -n '/^\\[gcode_macro _WM_CAL_PRECHECK\\]/,/^\\[gcode_macro _WM_CAL_ASK\\]/p' \$W | grep -q prompt_end && sed -n '/^\\[gcode_macro _WM_CAL_STOP\\]/,/^\\[gcode_macro _WM_PROMPT_CLOSE\\]/p' \$W | grep -q prompt_end && grep -q 'Save and Restart|_WM_SAVE|' \$W && grep -q 'Cancel|_WM_PROMPT_CLOSE' \$W && ! grep -q 'Cancel|M118' \$W"
 check "rpi-cfg: bed leveling, vibration compensation and bed PID say which step they are on" "W=$ROOT/rpi-cfg/rpi_calibration.cfg; for m in 'Bed leveling - step 2' 'Vibration compensation - step 2' 'Bed PID - heating'; do grep -q \"\$m\" \$W || exit 1; done"
+check "rpi-cfg: F-332 heat growth is step 7 and the nozzle PID step 8, a failed growth keeps steps 1 to 6 and a restart offers the rest" "W=$ROOT/rpi-cfg/rpi_calibration.cfg; grep -q 'Step 7 of 8: nozzle heat growth' \$W && grep -q 'Step 8 of 8: nozzle PID' \$W && grep -q 'prompt_begin Heat growth failed' \$W && grep -q 'prompt_begin Continue First Run Calibration' \$W && grep -q '^\\[delayed_gcode _WM_FRC_RESUME_CHECK\\]' \$W && grep -q 'wm_frc_resume' \$W && grep -q 'prompt_begin Heat growth done' \$W"
+check "rpi-cfg: F-332 the nozzle is wiped while it cools, the touches are at X150, X148 and X152, a stopped calibration lifts Z to 50" "W=$ROOT/rpi-cfg/rpi_calibration.cfg; grep -q '_WM_WIPE_COOL EN=' \$W && grep -q 'X=148' \$W && grep -q 'X=152' \$W && sed -n '/^\\[gcode_macro _WM_WIN_WATCH_RUN\\]/,/^\\[gcode_macro _WM_SAVE\\]/p' \$W | grep -q '_WM_Z_SAFE' && sed -n '/^\\[gcode_macro _WM_WIN_STOP\\]/,/^\\[gcode_macro/p' \$W | grep -q '_WM_Z_SAFE'"
 check "rpi-cfg: exactly one include line, and printer.cfg was saved first" "[ \$(grep -c 'include rpi_calibration.cfg' $HG/printer_data/config/printer.cfg) = 1 ] && [ -n \"\$(ls $HG/printer_data/config/printer.cfg.wm-before-rpicfg-* $HG/printer_data/config/backup/printer.cfg.wm-before-rpicfg-* $HG/ultra-backup/config/*/printer.cfg.wm-before-rpicfg-* 2>/dev/null)\" ]"
 check "rpi-cfg: the include sits before the SAVE_CONFIG block, not after it" "! sed -n '/SAVE_CONFIG/,\$p' $HG/printer_data/config/printer.cfg | grep -q 'include rpi_calibration'"
 check "rpi-cfg: the macros render and behave (jinja2)" "python3 $ROOT/tests/rpi_cfg_render.py; r=\$?; [ \$r = 0 ] || [ \$r = 77 ]"
