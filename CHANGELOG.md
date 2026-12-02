@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.28.1
+
+Release number 2.47.0 (follows WM_Ultra_Vanilla_Klipper 2.47.0). Text only, no code changes.
+
+- **README:** the Status paragraph no longer says "It still needs a little tweaking, and other setups may differ".
+
 ## 1.28.0
 
 Release number 2.46.0 (follows WM_Ultra_Vanilla_Klipper 2.46.0). Includes 1.27.1 (false NOANCHOR) which was built the same day.

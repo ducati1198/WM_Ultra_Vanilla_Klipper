@@ -19,7 +19,7 @@ With an ACE: one unit for T0–T3, slot N → hub inlet N → toolhead N.
 
 > **The ACE Pro is not an MMU here.** The WonderMaker ZR Ultra has four toolheads that do the switching. The ACE Pro in this project is used **only to load and unload the filament and to dry it**.
 
-> **Status:** tested on a WonderMaker ZR Ultra-S printer with an ACE Pro (Fluidd panel, ACE driver, loading and unloading, printing, calibration macros). It still needs a little tweaking, and other setups may differ. Use at your own risk, see the [disclaimer](#disclaimer-use-at-your-own-risk).
+> **Status:** tested on a WonderMaker ZR Ultra-S printer with an ACE Pro (Fluidd panel, ACE driver, loading and unloading, printing, calibration macros). Use at your own risk, see the [disclaimer](#disclaimer-use-at-your-own-risk).
 
 ## Contents
 
