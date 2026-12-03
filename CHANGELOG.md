@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.29.0
+
+Release number 2.47.3 (follows WM_Ultra_Vanilla_Klipper 2.47.3).
+
+- **Every PLA type is 220 C in the Fluidd panel (F-335), Fluidd patch 38 and the new Fluidd zip.** F-279 (all PLA 220) only changed the touchscreen and KlipperScreen table; the Fluidd Toolheads card has its own material list (`ZR_MATERIALS` in `zr.ts`) that still showed PLA 210, PLA Silk 215, PLA Matte 210, PLA Metal 215, PLA+ 215 and Marble 210. All six are 220 now. A toolhead with no saved temperature also starts at 220 (the toolhead window `ZrToolDialog.vue` and the purge window `ZrPurgeDialog.vue`; it was 210). A spool that already has 210 saved keeps it until its material is picked again. The patch series is now 38 commits.
+
 ## 1.28.3
 
 Release number 2.47.2 (follows WM_Ultra_Vanilla_Klipper 2.47.2: screen S1.5.5, a screen board patches KlipperScreen with the new list when an older script starts its update). No panel code changes.

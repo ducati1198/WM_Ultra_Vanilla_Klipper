@@ -1,7 +1,7 @@
-From 6cfb3abaef8c9a4584a5e8d8fe24a749776e04bd Mon Sep 17 00:00:00 2001
+From 3a439293c9d5d4cf095a209f36e078314c286af7 Mon Sep 17 00:00:00 2001
 From: zr <x@x>
 Date: Tue, 27 Oct 2026 16:19:08 -0400
-Subject: [PATCH 01/37] ZR Ultra-S Toolheads card
+Subject: [PATCH 01/38] ZR Ultra-S Toolheads card
 
 ---
  src/App.vue                                   |   5 +-
@@ -1852,10 +1852,10 @@ index a01c43f..2ede1df 100644
 2.43.0
 
 
-From a84e43bedabb6ec789e759ee25df7c27ce40cb47 Mon Sep 17 00:00:00 2001
+From 04519f82965ad48d6d76aa5f5ef608a21a5dff53 Mon Sep 17 00:00:00 2001
 From: ZR build <zr@local>
 Date: Wed, 28 Oct 2026 13:35:22 -0400
-Subject: [PATCH 02/37] ZR: compile/lint fixes; always write full tool mapping
+Subject: [PATCH 02/38] ZR: compile/lint fixes; always write full tool mapping
  before print
 
 ---
@@ -1927,10 +1927,10 @@ index cc15c3d..4693634 100644
 2.43.0
 
 
-From e0d0cdc4a8070699f6451dd33f31b963c169ad2c Mon Sep 17 00:00:00 2001
+From 0dffb8955cbdac7df5a6a55ab36f9404951687bb Mon Sep 17 00:00:00 2001
 From: ZR build <zr@local>
 Date: Wed, 28 Oct 2026 13:42:16 -0400
-Subject: [PATCH 03/37] fix(zr): drop httpClientActions removed in v1.37
+Subject: [PATCH 03/38] fix(zr): drop httpClientActions removed in v1.37
 
 Signed-off-by: ZR build <zr@local>
 ---
@@ -2054,10 +2054,10 @@ index 4693634..2b78324 100644
 2.43.0
 
 
-From 9c24895bb302315201b132159c5268db6563f14b Mon Sep 17 00:00:00 2001
+From e89bde828515043d0136054e1ae22d3dc887d2e8 Mon Sep 17 00:00:00 2001
 From: ZR build <zr@local>
 Date: Wed, 28 Oct 2026 13:53:48 -0400
-Subject: [PATCH 04/37] fix(zr): wait for tmt1.ini before colour suggest
+Subject: [PATCH 04/38] fix(zr): wait for tmt1.ini before colour suggest
 
 Opening the print dialog from the Jobs page on a fresh load suggested
 toolheads before tmt1.ini was read, falling back to the file's own tool
@@ -2126,10 +2126,10 @@ index 2b78324..e1f06c0 100644
 2.43.0
 
 
-From b3c14be73c2f38928f13672cb8ef641254835d7c Mon Sep 17 00:00:00 2001
+From 04994b84267439216783d824e630d9c20d75d64d Mon Sep 17 00:00:00 2001
 From: zr <zr@example.com>
 Date: Thu, 29 Oct 2026 22:30:50 +0000
-Subject: [PATCH 05/37] fix(zr): only mention the touchscreen when
+Subject: [PATCH 05/38] fix(zr): only mention the touchscreen when
  makerbase-client exists
 
 ---
@@ -2180,10 +2180,10 @@ index e1f06c0..99c90df 100644
 2.43.0
 
 
-From 28ee442d18eecb4f8317a0358219816f22c6d995 Mon Sep 17 00:00:00 2001
+From 23d23833c90d345231f5b8166320da25a2d19539 Mon Sep 17 00:00:00 2001
 From: t <t@e.x>
 Date: Tue, 3 Nov 2026 03:15:56 +0000
-Subject: [PATCH 06/37] feat(zr): ACE feeder and dryer inside the Toolheads
+Subject: [PATCH 06/38] feat(zr): ACE feeder and dryer inside the Toolheads
  card
 
 Signed-off-by: t <t@e.x>
@@ -3081,10 +3081,10 @@ index 99c90df..d18abc1 100644
 2.43.0
 
 
-From 65ae26d02110c060437cdb266fd36b51c2ddd2e0 Mon Sep 17 00:00:00 2001
+From a9f5c968ce6478b2b787917f8c9b042b657ff52e Mon Sep 17 00:00:00 2001
 From: t <t@e.x>
 Date: Tue, 3 Nov 2026 03:34:36 +0000
-Subject: [PATCH 07/37] feat(zr): dryer presets and endless-spool offer in the
+Subject: [PATCH 07/38] feat(zr): dryer presets and endless-spool offer in the
  Toolheads card
 
 Signed-off-by: t <t@e.x>
@@ -3339,10 +3339,10 @@ index d18abc1..43ff04b 100644
 2.43.0
 
 
-From 2837f864a77d8788c2d45f2c94bb249aca18bb2c Mon Sep 17 00:00:00 2001
+From 83cca22cd32b587ed52bfef5a11568634c75d329 Mon Sep 17 00:00:00 2001
 From: t <zr@local>
 Date: Tue, 3 Nov 2026 05:34:27 +0000
-Subject: [PATCH 08/37] feat(zr): Choose toolheads window, only opens when
+Subject: [PATCH 08/38] feat(zr): Choose toolheads window, only opens when
  colour or material do not match
 
 Replaces the Print with colours dialog. Looks at the file first and prints straight away when every filament matches a loaded toolhead (nearest palette colour and material). Otherwise shows one warning per filament, lets you pick another toolhead or print anyway, and swaps two filaments when you tap a toolhead that is already used.
@@ -3677,10 +3677,10 @@ index 7e3fcf6..fe9bf2d 100644
 2.43.0
 
 
-From b11ff2180a38c746fc8bdd239d5a4110c977931b Mon Sep 17 00:00:00 2001
+From ec995249675d2b6ddab23abfccba5276953a3770 Mon Sep 17 00:00:00 2001
 From: ducati1198 <transportcarmelo@gmail.com>
 Date: Tue, 3 Nov 2026 18:13:12 -0500
-Subject: [PATCH 09/37] feat(zr): endless-spool chain, tool-change progress bar
+Subject: [PATCH 09/38] feat(zr): endless-spool chain, tool-change progress bar
  and counters in the Toolheads card
 
 Signed-off-by: ducati1198 <transportcarmelo@gmail.com>
@@ -4051,10 +4051,10 @@ index 43ff04b..8692f6f 100644
 2.43.0
 
 
-From 7dfc151ecfdc6c2f841ccac5da2adbe4e300e8b3 Mon Sep 17 00:00:00 2001
+From a9ec0b8a6ae5b0834685f8132def876b73c20717 Mon Sep 17 00:00:00 2001
 From: t <t@t>
 Date: Tue, 10 Nov 2026 12:53:55 -0500
-Subject: [PATCH 10/37] feat(zr): Chamber light button beside AIR FILTER (light
+Subject: [PATCH 10/38] feat(zr): Chamber light button beside AIR FILTER (light
  on the screen board, found through config/rpi_chamber_light.json)
 
 ---
@@ -4162,10 +4162,10 @@ index 5bebf42..9c9c17b 100644
 2.43.0
 
 
-From 67b00542b1199d5a9fdbf493d265fa161f54fe04 Mon Sep 17 00:00:00 2001
+From 038a24c9e5c8cdafa859292ae51dcbcf81b84b31 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 11 Nov 2026 17:00:04 -0500
-Subject: [PATCH 11/37] feat(zr): Choose toolheads window always opens when
+Subject: [PATCH 11/38] feat(zr): Choose toolheads window always opens when
  Print is pressed
 
 Signed-off-by: Claude <noreply@anthropic.com>
@@ -4203,10 +4203,10 @@ index fe9bf2d..2486f37 100644
 2.43.0
 
 
-From b6dafc11bff5e28c842fc7721dfa860b2ab39061 Mon Sep 17 00:00:00 2001
+From 36d2d1e3281bfac44bccb0fe8ef9f8e166aea901 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 11 Nov 2026 17:09:32 -0500
-Subject: [PATCH 12/37] feat(zr): Choose toolheads window gets List/Map, saved
+Subject: [PATCH 12/38] feat(zr): Choose toolheads window gets List/Map, saved
  mappings, auto-match, dry first and print as sliced
 
 Signed-off-by: Claude <noreply@anthropic.com>
@@ -4948,10 +4948,10 @@ index 0000000..6022c94
 2.43.0
 
 
-From 6ef18a5f4629d28298ed460d096f637af16f5911 Mon Sep 17 00:00:00 2001
+From 45f53f8728dba78d0d496e9a98dca7ab8b43f16c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 11 Nov 2026 17:22:23 -0500
-Subject: [PATCH 13/37] fix(zr): Choose toolheads window opens on every Print
+Subject: [PATCH 13/38] fix(zr): Choose toolheads window opens on every Print
  even when file metadata is not loaded yet
 
 Signed-off-by: Claude <noreply@anthropic.com>
@@ -5029,10 +5029,10 @@ index 2486f37..e21d215 100644
 2.43.0
 
 
-From 6a6ea79ef737d89af86d36489ad3eeafd2a3b798 Mon Sep 17 00:00:00 2001
+From d9ae6e5d698639c38de869d238bbc5a847c2ad81 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 11 Nov 2026 17:42:06 -0500
-Subject: [PATCH 14/37] fix(zr): read OrcaSlicer metadata (empty
+Subject: [PATCH 14/38] fix(zr): read OrcaSlicer metadata (empty
  referenced_tools, JSON-text material list) in the Choose toolheads window
 
 Signed-off-by: Claude <noreply@anthropic.com>
@@ -5150,10 +5150,10 @@ index 24c2865..ebe2fce 100644
 2.43.0
 
 
-From a59c2d21909c97c92d2dc99757a7bea7f8dafdc2 Mon Sep 17 00:00:00 2001
+From 57d971e2ceabf12ea978773dc046ee79f1be8889 Mon Sep 17 00:00:00 2001
 From: ducati1198 <noreply@github.com>
 Date: Thu, 12 Nov 2026 21:16:24 -0500
-Subject: [PATCH 15/37] feat(zr): Feed assist button in the tool window uses
+Subject: [PATCH 15/38] feat(zr): Feed assist button in the tool window uses
  ACE_WM_ASSIST (works during a pause)
 
 Signed-off-by: ducati1198 <noreply@github.com>
@@ -5193,10 +5193,10 @@ index 00b948f..7111b68 100644
 2.43.0
 
 
-From 42496ad524dc9ad4d5e248edf3ea82f9871ff8b5 Mon Sep 17 00:00:00 2001
+From 5b699a922dbd83281d1215115c516b0bbcc2bbba Mon Sep 17 00:00:00 2001
 From: zr <x@x>
 Date: Fri, 13 Nov 2026 17:20:58 -0500
-Subject: [PATCH 16/37] Toolheads card: banner with Turn on when the ACE_Pro
+Subject: [PATCH 16/38] Toolheads card: banner with Turn on when the ACE_Pro
  switch is off
 
 ---
@@ -5260,10 +5260,10 @@ index 8692f6f..8ac9d96 100644
 2.43.0
 
 
-From 8dbd42c217cbdb57d316a861cbea7658d1e47784 Mon Sep 17 00:00:00 2001
+From 49d36d15230303ac701f20a175b8f69effc1cc8a Mon Sep 17 00:00:00 2001
 From: t <t@t>
 Date: Fri, 13 Nov 2026 23:03:02 -0500
-Subject: [PATCH 17/37] feat(zr): Auto load switch, Park and Select need only X
+Subject: [PATCH 17/38] feat(zr): Auto load switch, Park and Select need only X
  and Y, no Load/Unload with an ACE
 
 Park runs SET_GCODE_OFFSET X=0 Y=0 Z=0 and PARK_CURRENT_TOOL; Select needs only X and Y;
@@ -5494,10 +5494,10 @@ index 8ac9d96..f080b4d 100644
 2.43.0
 
 
-From ce1e8fb7a70c014ae5be3269514cbd2526a197d2 Mon Sep 17 00:00:00 2001
+From df76a1b53e12aa89f85afc1269028711d6f3005a Mon Sep 17 00:00:00 2001
 From: t <t@t>
 Date: Sat, 14 Nov 2026 01:38:56 -0500
-Subject: [PATCH 18/37] feat(zr): more filament materials (PLA+, PLA-CF,
+Subject: [PATCH 18/38] feat(zr): more filament materials (PLA+, PLA-CF,
  PETG-CF, PA, PA-CF, PC, ABS-CF, PA-GF, PC-ABS, PP, BVOH)
 
 Added at the end of the material list so no existing index moves.
@@ -5564,10 +5564,10 @@ index ebe2fce..3b38608 100644
 2.43.0
 
 
-From 216c6f96dcedab12235c29f76d8447affc9be267 Mon Sep 17 00:00:00 2001
+From 3ae05c0a590ae42fe8b35e34636d26a63c13d852 Mon Sep 17 00:00:00 2001
 From: t <t@t>
 Date: Sat, 14 Nov 2026 01:51:07 -0500
-Subject: [PATCH 19/37] feat(zr): remove the Z offset button from the tool
+Subject: [PATCH 19/38] feat(zr): remove the Z offset button from the tool
  window
 
 The Z offset calibration is started from the touchscreen.
@@ -5603,10 +5603,10 @@ index 459afbd..7648d61 100644
 2.43.0
 
 
-From 576ac0e71e3066595f24a863a3e2549ac947e193 Mon Sep 17 00:00:00 2001
+From 90c4acdf556c658349a2b93d7d55207b3ea16523 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 14 Nov 2026 11:25:45 -0500
-Subject: [PATCH 20/37] feat(zr): bigger ACE sensors and dryer presets
+Subject: [PATCH 20/38] feat(zr): bigger ACE sensors and dryer presets
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0188cJYRY7ZSqCguqTL3TYPE
@@ -5705,10 +5705,10 @@ index 06e56a0..6391cae 100644
 2.43.0
 
 
-From 07e9c793c5436f359adfe93c41794665f3d76520 Mon Sep 17 00:00:00 2001
+From d858620cb68bc9ee13db3c1e0e78e6cdcb7e2a39 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 14 Nov 2026 11:32:55 -0500
-Subject: [PATCH 21/37] feat(zr): edit chamber target and Off button
+Subject: [PATCH 21/38] feat(zr): edit chamber target and Off button
 
 Signed-off-by: Claude <noreply@anthropic.com>
 ---
@@ -5835,10 +5835,10 @@ index 6391cae..4973773 100644
 2.43.0
 
 
-From 4b668523f5e10863597a33d72dd86c6b96b946fb Mon Sep 17 00:00:00 2001
+From 7841a95514a9ae9d464e0eb056e2ca22c6e05413 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 14 Nov 2026 11:38:40 -0500
-Subject: [PATCH 22/37] feat(zr): same height for chamber and dry buttons
+Subject: [PATCH 22/38] feat(zr): same height for chamber and dry buttons
 
 Signed-off-by: Claude <noreply@anthropic.com>
 ---
@@ -5901,10 +5901,10 @@ index 4973773..be92ee7 100644
 2.43.0
 
 
-From 2e5b45215482a2679dffb5c22bee750ac2f6d66d Mon Sep 17 00:00:00 2001
+From 4f96a6ae3dcfd4c7939b3af9f84c78cebae7c20c Mon Sep 17 00:00:00 2001
 From: t <t@t>
 Date: Sun, 15 Nov 2026 03:08:32 -0500
-Subject: [PATCH 23/37] feat(zr): chamber light button uses the Moonraker power
+Subject: [PATCH 23/38] feat(zr): chamber light button uses the Moonraker power
  device chamber_light
 
 Signed-off-by: Claude <noreply@anthropic.com>
@@ -5995,10 +5995,10 @@ index be92ee7..e5fabfa 100644
 2.43.0
 
 
-From 2e07253a9c167249024e7157e4a226f07ae1e27f Mon Sep 17 00:00:00 2001
+From 2e17d7965f6297d8314036fe0990b0bc7463732d Mon Sep 17 00:00:00 2001
 From: zr <x@x>
 Date: Sun, 15 Nov 2026 20:18:07 -0500
-Subject: [PATCH 24/37] feat(zr): friendly sensor labels with the real name
+Subject: [PATCH 24/38] feat(zr): friendly sensor labels with the real name
  under each
 
 Signed-off-by: zr <x@x>
@@ -6081,10 +6081,10 @@ index 33ee7bd..a70e3e9 100644
 2.43.0
 
 
-From 3f37b9c5992e01cc9120d10992333d7aa69b20cf Mon Sep 17 00:00:00 2001
+From 7a885c676eb084622f8f132977d271b87a6e9503 Mon Sep 17 00:00:00 2001
 From: zr <x@x>
 Date: Sun, 15 Nov 2026 20:18:11 -0500
-Subject: [PATCH 25/37] feat(zr): switches ACE Pro, Bed warp wait and Nozzle
+Subject: [PATCH 25/38] feat(zr): switches ACE Pro, Bed warp wait and Nozzle
  heat growth in the Toolheads card
 
 Signed-off-by: zr <x@x>
@@ -6226,10 +6226,10 @@ index f080b4d..29dde6d 100644
 2.43.0
 
 
-From 705e6522b016f610acf097af98962e9a762810a7 Mon Sep 17 00:00:00 2001
+From 3d2b7008869f9dd22aa35e9aa6478da083626068 Mon Sep 17 00:00:00 2001
 From: zr <x@x>
 Date: Mon, 16 Nov 2026 01:11:45 -0500
-Subject: [PATCH 26/37] feat(zr): unload menu, sensor lights, board line
+Subject: [PATCH 26/38] feat(zr): unload menu, sensor lights, board line
 
 Toolheads card: Unload Menu button (WM_UNLOAD_MENU); Hub, Head and Dock lights for every toolhead (not only with an ACE); Tool lock and Lock motor home lights of the carriage; print time per toolhead next to the tool-change counts (wm_stat_time0-3 from rpi_stats.cfg); touchscreen board line (version, update available, CPU, free memory) read from config/wm_screen_status.json, which the board uploads every minute.
 
@@ -6531,10 +6531,10 @@ index 29dde6d..9558492 100644
 2.43.0
 
 
-From f5e437f66b8176e1e1d23d7ea2fd050c69a4811e Mon Sep 17 00:00:00 2001
+From 82f92e171d0049156ea08b458b960aefcf5700d9 Mon Sep 17 00:00:00 2001
 From: zr <x@x>
 Date: Mon, 16 Nov 2026 07:19:03 -0500
-Subject: [PATCH 27/37] feat(zr): endless spool section (sets of identical
+Subject: [PATCH 27/38] feat(zr): endless spool section (sets of identical
  toolheads), swap automatically switch, chain removed
 
 Signed-off-by: zr <x@x>
@@ -7183,10 +7183,10 @@ index 9558492..0a36d2f 100644
 2.43.0
 
 
-From 6fc9092d8b1f1d9fb11000b71afdda8a7fac704f Mon Sep 17 00:00:00 2001
+From 1b59e93010665ba9b6588c66bc030cb31491426f Mon Sep 17 00:00:00 2001
 From: zr <x@x>
 Date: Mon, 16 Nov 2026 13:41:06 -0500
-Subject: [PATCH 28/37] feat(zr): endless spool: swap on a tangle switch, Fixed
+Subject: [PATCH 28/38] feat(zr): endless spool: swap on a tangle switch, Fixed
  button, ACE spools, Tangle light
 
 Signed-off-by: zr <x@x>
@@ -7508,10 +7508,10 @@ index 0a36d2f..8fb5763 100644
 2.43.0
 
 
-From e9623d0f3c86959b45957677f03d761b5fe1c1ab Mon Sep 17 00:00:00 2001
+From 2cac12fa66283a16a45f5625a27deb529ff91cbf Mon Sep 17 00:00:00 2001
 From: zr <x@x>
 Date: Mon, 16 Nov 2026 15:51:41 -0500
-Subject: [PATCH 29/37] feat(zr): pictures in a prompt window
+Subject: [PATCH 29/38] feat(zr): pictures in a prompt window
  (action:prompt_image), tool setter position pictures
 
 Signed-off-by: zr <x@x>
@@ -7739,10 +7739,10 @@ index c7747e0..6e81a4e 100644
 2.43.0
 
 
-From b1e16f46e5214dd82c6d0d93ec08078d9a0aaf37 Mon Sep 17 00:00:00 2001
+From 08a675a1384206c19c372f2944fb342a67167dff Mon Sep 17 00:00:00 2001
 From: zr <x@x>
 Date: Tue, 17 Nov 2026 01:45:24 -0500
-Subject: [PATCH 30/37] fix(zr): endless spool section in one column on a
+Subject: [PATCH 30/38] fix(zr): endless spool section in one column on a
  narrow card (phone)
 
 The title and switches lay over the circle and the chips were pushed off
@@ -7886,10 +7886,10 @@ index 4633a29..f3cb86e 100644
 2.43.0
 
 
-From bc4b3d33e01e79023c18e4c397f49a6105dd44e0 Mon Sep 17 00:00:00 2001
+From 255c1398d9aff0b41094b47ad208e5f74fbfb87c Mon Sep 17 00:00:00 2001
 From: zr <x@x>
 Date: Tue, 17 Nov 2026 01:52:28 -0500
-Subject: [PATCH 31/37] fix(zr): toolhead tiles and chamber row on a phone
+Subject: [PATCH 31/38] fix(zr): toolhead tiles and chamber row on a phone
 
 Narrow tile (up to 120 px): Tangle / Head / Dock lights one under the other
 instead of overlapping the next tile, status READY without TOOLHEAD.
@@ -8157,10 +8157,10 @@ index f3cb86e..b991b14 100644
 2.43.0
 
 
-From e7de84679b6bd0cd8e487b5e01cedcdbbdd70579 Mon Sep 17 00:00:00 2001
+From a63013570a075ee7439ce10566b35e27c29d96bb Mon Sep 17 00:00:00 2001
 From: zr <x@x>
 Date: Fri, 20 Nov 2026 04:18:36 -0500
-Subject: [PATCH 32/37] feat(zr): purge window, Resume tool and Load menu
+Subject: [PATCH 32/38] feat(zr): purge window, Resume tool and Load menu
  buttons, secondary macros called by their hidden names
 
 Signed-off-by: zr <x@x>
@@ -8690,10 +8690,10 @@ index 8fb5763..f8ef57c 100644
 2.43.0
 
 
-From 8c190996a42656c41de2682d39555023c77efe50 Mon Sep 17 00:00:00 2001
+From b79ac0f0735531a71c187ad5eaa1e00630164951 Mon Sep 17 00:00:00 2001
 From: zr <x@x>
 Date: Sat, 21 Nov 2026 15:16:20 -0500
-Subject: [PATCH 33/37] feat(zr): More colours lists, Color Picker, White and
+Subject: [PATCH 33/38] feat(zr): More colours lists, Color Picker, White and
  extra swatches; black is named Black (F-198 to F-201, F-207)
 
 Signed-off-by: zr <x@x>
@@ -9697,10 +9697,10 @@ index f8ef57c..f5248d6 100644
 2.43.0
 
 
-From f1c6726949559bbbe7c48eb1cade3e2c361a8f8c Mon Sep 17 00:00:00 2001
+From 75a7ac6ca838a259b559307c80e9869db655d72c Mon Sep 17 00:00:00 2001
 From: WonderMaker project <noreply@example.invalid>
 Date: Mon, 23 Nov 2026 09:23:57 -0500
-Subject: [PATCH 34/37] feat(zr): versions line, Update now, button fixes
+Subject: [PATCH 34/38] feat(zr): versions line, Update now, button fixes
 
 Versions line (Pi, Screen, Panel from Moonraker's wondermaker database) and an Update now button in the Toolheads card; the four action buttons line up on a phone; Swap on a tangle lines up with Swap automatically; the Tangle dot is lit when the hub sensor is released.
 
@@ -9945,10 +9945,10 @@ index a005650..a71c73b 100644
 2.43.0
 
 
-From 2bb082314b6117e110e69ee0681958490382be48 Mon Sep 17 00:00:00 2001
+From 6e3acb8a4ede2a526db8dfa64e7c8310c08ea56c Mon Sep 17 00:00:00 2001
 From: ducati1198 <ducati1198@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 10:37:48 -0500
-Subject: [PATCH 35/37] feat(zr): remove the touchscreen board line from the
+Subject: [PATCH 35/38] feat(zr): remove the touchscreen board line from the
  Toolheads card
 
 The Touchscreen line (version, CPU, free memory, "update x.y.z") is gone, and with it the wm_screen_status.json reader. The Pi / Screen / Panel versions line stays.
@@ -10094,10 +10094,10 @@ index a71c73b..cbbb236 100644
 2.43.0
 
 
-From 97e12831b9c290914c793c3cdfe8201e5a0a0172 Mon Sep 17 00:00:00 2001
+From 8153205c17f33aae71969de6bbdfd4ce6b532b39 Mon Sep 17 00:00:00 2001
 From: zr <x@x>
 Date: Fri, 27 Nov 2026 12:35:09 -0500
-Subject: [PATCH 36/37] feat(zr): Update now follows the one installer update
+Subject: [PATCH 36/38] feat(zr): Update now follows the one installer update
  entry
 
 Since installer 2.37.1 Fluidd has one entry, wm_ultra_vanilla_klipper. The versions
@@ -10142,10 +10142,10 @@ index cbbb236..ecf7222 100644
 2.43.0
 
 
-From 78ffbf840f0976dce4fc1de9c4add23846741253 Mon Sep 17 00:00:00 2001
+From 26ed77148605beffc3e7001e4532eb484ee4af09 Mon Sep 17 00:00:00 2001
 From: zr <x@x>
 Date: Wed, 2 Dec 2026 01:14:53 -0500
-Subject: [PATCH 37/37] feat(zr): red and green lines in a macro window (F-331)
+Subject: [PATCH 37/38] feat(zr): red and green lines in a macro window (F-331)
 
 A prompt_text line that starts with DANGER is red and bold, one that starts with DONE: is green and bold. Other Fluidd versions show them as plain text.
 
@@ -10207,6 +10207,83 @@ index b0a6adc..08fe2cd 100644
    .prompt-images {
      display: flex;
      flex-wrap: wrap;
+-- 
+2.43.0
+
+
+From 6461dafaa48e9616defdc6b1aa0ede53594a98f9 Mon Sep 17 00:00:00 2001
+From: x <a@b>
+Date: Thu, 3 Dec 2026 13:54:12 -0500
+Subject: [PATCH 38/38] feat(zr): every PLA type is 220 C in the material list,
+ and the default temperature is 220 (F-335)
+
+Signed-off-by: x <a@b>
+---
+ src/components/widgets/zr/ZrPurgeDialog.vue |  2 +-
+ src/components/widgets/zr/ZrToolDialog.vue  |  2 +-
+ src/components/widgets/zr/zr.ts             | 12 ++++++------
+ 3 files changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/src/components/widgets/zr/ZrPurgeDialog.vue b/src/components/widgets/zr/ZrPurgeDialog.vue
+index 6949ef7..554b664 100644
+--- a/src/components/widgets/zr/ZrPurgeDialog.vue
++++ b/src/components/widgets/zr/ZrPurgeDialog.vue
+@@ -145,7 +145,7 @@ export default class ZrPurgeDialog extends Mixins(ZrMixin) {
+   }
+ 
+   get ownTemp () {
+-    return this.zrSavedTemp(this.tool) || 210
++    return this.zrSavedTemp(this.tool) || 220
+   }
+ 
+   get blocked () {
+diff --git a/src/components/widgets/zr/ZrToolDialog.vue b/src/components/widgets/zr/ZrToolDialog.vue
+index 6e59c45..c81d0dc 100644
+--- a/src/components/widgets/zr/ZrToolDialog.vue
++++ b/src/components/widgets/zr/ZrToolDialog.vue
+@@ -340,7 +340,7 @@ export default class ZrToolDialog extends Mixins(ZrMixin) {
+   hexText = ''
+   hexValid = true
+   listIndex = 0
+-  temp = 210
++  temp = 220
+   saving = false
+   moveLength = 50
+   moveSpeed = 25
+diff --git a/src/components/widgets/zr/zr.ts b/src/components/widgets/zr/zr.ts
+index 8f60bfc..04f8608 100644
+--- a/src/components/widgets/zr/zr.ts
++++ b/src/components/widgets/zr/zr.ts
+@@ -39,23 +39,23 @@ export interface ZrMaterial { name: string, temp: number, zr: number }
+ // The first 16 are the factory touchscreen's list; the others were added at the END so no index moves (the factory touchscreen may
+ // not know them and then shows the slot as not set).
+ export const ZR_MATERIALS: ZrMaterial[] = [
+-  { name: 'PLA', temp: 210, zr: 1 },
+-  { name: 'PLA Silk', temp: 215, zr: 3 },
++  { name: 'PLA', temp: 220, zr: 1 },
++  { name: 'PLA Silk', temp: 220, zr: 3 },
+   { name: 'ABS', temp: 250, zr: 8 },
+   { name: 'PETG', temp: 240, zr: 6 },
+-  { name: 'PLA Matte', temp: 210, zr: 4 },
+-  { name: 'PLA Metal', temp: 215, zr: 15 },
++  { name: 'PLA Matte', temp: 220, zr: 4 },
++  { name: 'PLA Metal', temp: 220, zr: 15 },
+   { name: 'ABS Matte', temp: 250, zr: 8 },
+   { name: 'PETG Matte', temp: 240, zr: 6 },
+   { name: 'PVA', temp: 200, zr: 13 },
+   { name: 'TPE', temp: 225, zr: 10 },
+-  { name: 'Marble', temp: 210, zr: 15 },
++  { name: 'Marble', temp: 220, zr: 15 },
+   { name: 'HIPS', temp: 235, zr: 14 },
+   { name: 'TPU', temp: 225, zr: 10 },
+   { name: 'PET', temp: 240, zr: 15 },
+   { name: 'Wood', temp: 200, zr: 15 },
+   { name: 'ASA', temp: 255, zr: 9 },
+-  { name: 'PLA+', temp: 215, zr: 2 },
++  { name: 'PLA+', temp: 220, zr: 2 },
+   { name: 'PLA-CF', temp: 220, zr: 5 },
+   { name: 'PETG-CF', temp: 250, zr: 7 },
+   { name: 'PA', temp: 270, zr: 11 },
 -- 
 2.43.0
 
