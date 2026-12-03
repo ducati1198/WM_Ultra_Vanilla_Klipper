@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.47.4
+
+Fluidd panel 1.29.1 reaches the printers, and the Fluidd card gets a Check update button. No macro and no screen file changes (screen stays S1.5.6).
+
+- **Every PLA type shows 220 C in the Fluidd panel (F-335, panel 1.29.0).** F-279 only changed the touchscreen and KlipperScreen table; the Fluidd Toolheads card has its own material list that still said PLA 210, PLA Silk 215, PLA Matte 210, PLA Metal 215, PLA+ 215 and Marble 210. All six are 220 now, and a toolhead with no saved temperature starts at 220. A spool that already has 210 saved keeps it until its material is picked again. Tested good on the pi400 by the user, 2026-12-03.
+- **Check update button in the Fluidd panel (F-336, panel 1.29.1).** On the versions line of the Toolheads card, next to **Update now**: it asks GitHub right away if a new version exists and says "New version found: X" or "Checked: you have the newest version". Before, the card only showed what Moonraker had checked earlier.
+- **Why a release:** the Fluidd update button only watches this installer (one update entry), so a panel change on its own was never offered. The panel now ships with an installer release.
+
 ## 2.47.3
 
 The heads are half hot when their purge line comes, and a PLA unload from a cold head works. Both are tested good on the main printer (.35) by the user, 2026-12-03.
