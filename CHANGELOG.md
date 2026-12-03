@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.47.3
+
+The heads are half hot when their purge line comes, and a PLA unload from a cold head works. Both are tested good on the main printer (.35) by the user, 2026-12-03.
+
+- **F-333: every toolhead the print uses is heated to 140 C just before the start purge lines (`rpi-cfg/rpi_base.cfg`, `_WM_START_PURGE_RUN`, `_WM_WIPE_PURGE_GO`).** All used heads get the 140 C target at the same moment, with no wait. Each head except the last is turned off after its own purge (this already existed); a head with no filament (skipped) is now also turned off. The last head stays on and draws its line as before. The Fluidd switch `Purge_Line_Every_Toolhead` still decides which heads take part.
+- **F-334: the PLA tip recipe holds the full temperature 15 s before the snap (`zr_tools/zr_tools.cfg`, `variable_tip_recipes`, `soak_s: 15`, B-113).** A PLA unload from a cold head on the .35 left the filament in the head sensor; the retry from a warm head worked. `_WM_UNLOAD_TIP` is unchanged (it already supports `soak_s`, ABS uses 25 s).
+- **Screen S1.5.6:** `zr_tools/zr_tools.cfg` is one of the screen files, so the F-334 change moves the screen version from S1.5.5 to S1.5.6 (the stamp `SCREEN_FILES.sha256` and the small download `screen_board_bundle` are rebuilt). A screen board gets the new file at its next update. No other screen file changed.
+
 ## 2.47.2
 
 A screen board now gets the newest KlipperScreen patches even when its update is started by its own older script (B-111 follow-up, found on the test screen board .37 after the 2.47.1 update).
