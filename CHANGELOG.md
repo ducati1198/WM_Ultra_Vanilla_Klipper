@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.47.1
+
+The red and green window lines now reach the screen boards. Found when the test pair was updated to 2.47.0: the .37 said "up to date (screen S1.5.3)" and still had the old KlipperScreen files.
+
+- **Screen S1.5.4 (the screen boards update again).** A screen board updates only when the screen version number changes. 2.46.0 added the red `DANGER` and green `DONE:` lines of the Extruder Setup warning (KlipperScreen patch `prompts4`, `zr_tools/ks_wm_patches.json`, `zr_tools/patch_ks_wm.py`) and 2.47.0 rebuilt the screen bundle, but the number stayed S1.5.3, so no screen board (.37, .36) took the new files. `SCREEN_VERSION` is now S1.5.4. A board on S1.5.3 gets the files with `./installer.sh --update` on its Pi (or the Update button), as any screen update.
+- **A test that stops this from happening again (`scripts/screen_stamp.sh`, `SCREEN_FILES.sha256`, `tests/run_tests.sh`).** `SCREEN_FILES.sha256` holds a fingerprint of the screen files next to the screen version. The suite fails when a screen file changed and the version did not, and says to bump `SCREEN_VERSION` first; `bash scripts/screen_stamp.sh --write` refuses the same way.
+- No macro, no Pi file and no printer setting changed in 2.47.1.
+
 ## 2.47.0
 
 Nozzle heat growth in the First Run Calibration: a better order, wiping while the nozzle cools, a failure that keeps what passed. Asked for after the first calibration on the main printer (RPi4 .35) failed at the heat growth step. Built on the pi400.
