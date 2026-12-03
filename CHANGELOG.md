@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.28.3
+
+Release number 2.47.2 (follows WM_Ultra_Vanilla_Klipper 2.47.2: screen S1.5.5, a screen board patches KlipperScreen with the new list when an older script starts its update). No panel code changes.
+
 ## 1.28.2
 
 Release number 2.47.1 (follows WM_Ultra_Vanilla_Klipper 2.47.1: screen S1.5.4, the red and green window lines reach the screen boards). No panel code changes.
