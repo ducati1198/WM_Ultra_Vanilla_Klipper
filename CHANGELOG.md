@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.47.2
+
+A screen board now gets the newest KlipperScreen patches even when its update is started by its own older script (B-111 follow-up, found on the test screen board .37 after the 2.47.1 update).
+
+- **Screen S1.5.5: the board patches KlipperScreen with the NEW list (B-112), `scripts/screen_board.sh` (`do_post_update`).** An update of a screen board is started by the script that is already on the board, and that older script patches KlipperScreen's own files (`ks_includes/widgets/prompts.py` and the others) with its own older list. A patch added in a newer version was skipped: the .37 had the new files and S1.5.4, but no red `DANGER` and green `DONE:` lines (`prompts4`) until `--doctor --fix-all` was run by hand. Every update already runs the NEW script with `--post-update` at the end; that step now also applies all the ZR changes inside KlipperScreen's own files with the new list, and restarts the screen only when it is run on its own (inside an update the restart of step 4 follows). Nothing else changes for a board that is already current. The .36 (screen S1.5.3) gets the red/green lines with its next update, with no extra command.
+- A suite check builds a fake board, runs the new script's `--post-update`, and looks that a KlipperScreen file is patched.
+- No macro, no Pi file and no printer setting changed in 2.47.2.
+
 ## 2.47.1
 
 The red and green window lines now reach the screen boards. Found when the test pair was updated to 2.47.0: the .37 said "up to date (screen S1.5.3)" and still had the old KlipperScreen files.

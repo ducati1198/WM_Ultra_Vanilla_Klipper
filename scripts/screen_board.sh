@@ -1202,6 +1202,18 @@ do_post_update() {   # optional argument: the folder that holds the newest files
     elif [ -f "$src/VERSION" ]; then
         print_warning "The screen files are not the files of version $(cat "$src/VERSION"): the version marks were left as they are. Run: bash scripts/screen_board.sh --update"
     fi
+    # 2.47.2 (B-112): the ZR changes inside KlipperScreen's own files, with THIS script's list of patches. An update started by an older script patches with its
+    # older list and skips what a newer version added (2.46.0 prompts4, the red/green lines, never reached the .37). The update runs this step with the new script.
+    if [ -d "$KS_DIR" ] && [ "${WM_TEST_NO_KS:-0}" != 1 ] && [ -f "$src/zr_tools/patch_ks_wm.py" ]; then
+        local ks_before ks_after
+        ks_before="$(find "$KS_DIR" -name '*.py' -not -path '*/.git/*' 2>/dev/null | LC_ALL=C sort | xargs -r md5sum 2>/dev/null | md5sum)"
+        patch_ks_zcalibrate; REPO_DIR="$src" patch_ks_menu_light; REPO_DIR="$src" patch_ks_ws_dup; REPO_DIR="$src" patch_ks_job_status_light; REPO_DIR="$src" patch_ks_wm; REPO_DIR="$src" patch_ks_update; REPO_DIR="$src" patch_ks_topbar
+        ks_after="$(find "$KS_DIR" -name '*.py' -not -path '*/.git/*' 2>/dev/null | LC_ALL=C sort | xargs -r md5sum 2>/dev/null | md5sum)"
+        if [ "$ks_before" != "$ks_after" ]; then
+            print_success "KlipperScreen's own files got the newest ZR changes."
+            [ "${WM_ASSUME_YES:-0}" = 1 ] || [ "$TESTING" = 1 ] || ks_restart   # inside an update the restart of step 4 follows
+        fi
+    fi
     local idir="${WM_INSTALLER_DIR:-$REPO_DIR}"
     case "$(basename "$idir")" in wm_ultra_vanilla_klipper*|WM_Ultra_Vanilla_Klipper*) echo "$idir" > "$BK/installer_dir" ;; esac
     step_sudo_group
