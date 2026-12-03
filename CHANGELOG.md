@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.28.2
+
+Release number 2.47.1 (follows WM_Ultra_Vanilla_Klipper 2.47.1: screen S1.5.4, the red and green window lines reach the screen boards). No panel code changes.
+
 ## 1.28.1
 
 Release number 2.47.0 (follows WM_Ultra_Vanilla_Klipper 2.47.0). Text only, no code changes.
