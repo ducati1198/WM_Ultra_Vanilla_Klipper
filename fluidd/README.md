@@ -6,7 +6,7 @@ Fluidd v1.38.0 with:
 
 - the WonderMaker **Toolheads** card (four toolheads, chamber with a target box, air filter, chamber light through the Moonraker power device `chamber_light`, doors, print with colours), and
 - the **Choose toolheads** window at print start (filament mapping; opens every time you press Print), and
-- a **versions line** (Pi, Screen, Panel, saved by the installer in Moonraker's database `wondermaker/versions`) with an **Update now** button at the bottom of the card, and
+- a **versions line** (Pi, Screen, Panel, saved by the installer in Moonraker's database `wondermaker/versions`) with a **Check update** button (asks GitHub right away if a new version exists, F-336) and an **Update now** button at the bottom of the card, and
 - the **ACE Pro** parts inside that same card: slot state and tangle/head sensor dots per toolhead, ACE header (connection, temperature, humidity), dryer with six material presets, endless-spool section (sets of identical toolheads, Swap automatically switch, swap offer), and an "ACE feeder · slot N" section in the toolhead dialog (Load, Unload, Feed assist, manual Feed/Retract, Stop).
 
 - **red and green lines in a macro window** (a `prompt_text` line that starts with `DANGER` is red, one that starts with `DONE:` is green; the installer's First Run Calibration warning uses it, F-331), and

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.29.1
+
+Release number 2.47.4 (follows WM_Ultra_Vanilla_Klipper 2.47.4).
+
+- **Check update button (F-336), Fluidd patch 39 and the new Fluidd zip.** On the versions line of the Toolheads card, left of **Update now** (`ZrToolheadsCard.vue`): it asks Moonraker to look at GitHub right away and says "New version found: X. Press Update now." or "Checked: you have the newest version". The card used to show only what Moonraker had checked earlier. The patch series is now 39 commits.
+
 ## 1.29.0
 
 Release number 2.47.3 (follows WM_Ultra_Vanilla_Klipper 2.47.3).
