@@ -6,6 +6,9 @@
 #
 set -u
 if [ -z "${ACE_TESTS_IN_COPY:-}" ]; then   # always test a throwaway copy of the repository, never the real folder
+    # 2.48.0: inside WM_Ultra_Vanilla_Klipper (panel/) the Pi installer is the folder above: compare with it (release number, merge script)
+    _up="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+    if [ -z "${ACE_INSTALLER_REPO:-}" ] && [ -f "$_up/installer.sh" ] && [ -f "$_up/RELEASE" ] && [ -f "$_up/scripts/wm_filemerge.py" ]; then export ACE_INSTALLER_REPO="$_up"; fi
     CP="$(mktemp -d)"; cp -a "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/." "$CP/"
     ACE_TESTS_IN_COPY=1 bash "$CP/tests/run_tests.sh" "$@"; rc=$?; rm -rf "$CP"; exit $rc
 fi
