@@ -4,6 +4,8 @@
 
 Release number 2.47.6 (follows WM_Ultra_Vanilla_Klipper 2.47.6). No panel file changes: the installer 2.47.6 fixes B-113 (the F-337 screen line was missed when the Update button started the update).
 
+README: the panel is described as made for a Raspberry Pi set up with wm-ultra-rpi; the notes and the section (3.2a) about running it on the printer's factory software or the original screen board are removed (it is not made for it and was never run there).
+
 ## 1.29.2
 
 Release number 2.47.5 (follows WM_Ultra_Vanilla_Klipper 2.47.5). No panel file changes: the installer 2.47.5 adds the screen board fix F-337 (a pause keeps the ZR print view).

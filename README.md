@@ -43,11 +43,9 @@ Details:
 
 ## Quick start
 
-The idea: this adds to WonderMaker's own Klipper and Fluidd. It adds config files, an ACE driver and a new Toolheads card; it never replaces WonderMaker's files and never flashes anything.
+The idea: this adds to the Klipper and Fluidd of a Raspberry Pi set up with wm-ultra-rpi. It adds config files, an ACE driver and a new Toolheads card; it never flashes anything. It is not made for the printer's factory software.
 
-> **Running Klipper on the original WonderMaker screen board (no Raspberry Pi)?** It works, but the board has **no `git`**, its clock is often wrong, and its apt sources point to a Debian archive, so `sudo apt-get install -y git` fails. Follow [3.2a](#32a-the-factory-screen-board-no-git-old-clock-archived-apt) first: it fixes the clock and apt, or lets you download this repository with `curl` and no git at all. The ACE also needs a free USB port on that board (the main board already uses one), or a powered hub. This has not been run on the factory board yet.
-
-1. **Have WonderMaker's Klipper running on the machine** (the Raspberry Pi set up with [wm-ultra-rpi](https://github.com/ducati1198/wm-ultra-rpi), or the original board) and log in over SSH as `t13dp`. If `git` is missing (the factory screen board has none), see [3.2a](#32a-the-factory-screen-board-no-git-old-clock-archived-apt).
+1. **Have Klipper running on a Raspberry Pi** set up with [wm-ultra-rpi](https://github.com/ducati1198/wm-ultra-rpi) and log in over SSH as `t13dp`. This panel is made for that setup; it is not made for, and has not been run on, the printer's factory software or the original screen board.
 2. **Run the installer:**
 
    ```bash
@@ -332,7 +330,6 @@ The installer asks a few plain questions, shows exactly what it will change, and
 | `./installer.sh --doctor` | Finds problems (printer.cfg, disk space, version, driver links, config files, include lines, the Fluidd panel) and offers a fix for each; asks first. |
 | `./installer.sh --support-bundle` | Writes `~/ace-support-<date>.tgz` with a system report (including USB tree, serial ports and kernel USB messages), config files and log ends. Passwords, tokens, Wi-Fi names, private IP and MAC addresses are removed. |
 | `./installer.sh --free-space` | Lists what is safe to erase (sizes and a warning for each), erases only what you pick and confirm. Also offered by the install when space is short (about 300 MB needed). |
-| `./installer.sh --fix-clock` | Original WonderMaker screen board only: turn on automatic time sync (NTP) and fix apt (Debian archive). Skipped on other machines. |
 | `./installer.sh --klipper-dir DIR` / `--config-dir DIR` | Use another Klipper folder or config folder than the default (`~/klipper`, `~/printer_data/config`). |
 | `./installer.sh --version` | Print the installer version. |
 
@@ -343,52 +340,7 @@ The installer asks a few plain questions, shows exactly what it will change, and
 - It warns, and carries on, if it **sees no ACE on USB**.
 - It **never flashes any board and never starts Klipper by itself.**
 
-### 3.2a The factory screen board: no git, old clock, archived apt
-
-If Klipper runs on the **original WonderMaker screen board**, `git` is not installed and `sudo apt-get install -y git` fails: Debian 11 was moved to an archive and the board's clock is often wrong, so even HTTPS to GitHub can fail. Log in over SSH as `t13dp` and do this once. You can skip steps 1 to 3 if you use the download in step 4 and `curl` already works.
-
-```bash
-# 1. Set the date and time (HTTPS to GitHub fails if the clock is wrong). Use your own date/time, UTC:
-date                                   # check it first
-sudo date -s "2026-11-03 18:00:00"     # example only: put today's date and time here
-# 2. Point apt at the Debian archive and stop it rejecting old package lists
-sudo cp /etc/apt/sources.list /etc/apt/sources.list.orig
-sudo sed -i -E 's#https?://[^ /]+/debian-security#http://archive.debian.org/debian-security#; t; s#https?://[^ /]+/debian/?#http://archive.debian.org/debian/#' /etc/apt/sources.list
-printf 'Acquire::Check-Valid-Until "false";\nAcquire::Check-Date "false";\n' | sudo tee /etc/apt/apt.conf.d/99no-check-valid-until
-# 3. Now this works
-sudo apt-get update
-sudo apt-get install -y git
-```
-
-**The installer can do steps 1 and 2 for you** (only on this factory board; it is skipped on a Raspberry Pi or any other machine): it asks once to turn on automatic time sync (NTP) and to point apt at the Debian archive. Run it alone with `./installer.sh --fix-clock`, or from the menu: 3 Check and fix > Fix the clock and apt. If you cannot download this repository yet because the clock is wrong, use the manual steps above first.
-
-Never run `apt upgrade` or `apt full-upgrade` on this board: it can replace WonderMaker's held X server and break the screen. `apt-get install` of one package is fine.
-
-Then get this repository in one of two ways:
-
-**Option A: no git needed** (works even if apt is broken)
-
-```bash
-cd ~
-curl -fsSL https://codeload.github.com/ducati1198/wm-ultra-fluidd-acepro-panel/tar.gz/refs/heads/main | tar xz
-cd wm-ultra-fluidd-acepro-panel-main
-chmod +x installer.sh && ./installer.sh
-```
-
-**Option B: with git** (after steps 1 to 3 above)
-
-```bash
-cd ~
-git clone https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel
-cd wm-ultra-fluidd-acepro-panel
-chmod +x installer.sh && ./installer.sh
-```
-
-With Option A there is no `git pull`: to update, delete the old `wm-ultra-fluidd-acepro-panel-main` folder, download again as above, and run `./installer.sh --update`. Your settings and backups are not in that folder (they are in `~/printer_data` and `~/ultra-backup`), so deleting it loses nothing.
-
-If the ACE does not show up on this board, check the free USB port first: the main board already uses one, so the ACE needs a second host port or a powered hub (`lsusb` shows what is connected).
-
-The installer needs `sudo` for a few steps (restarting services, the clock and apt on the factory screen board, freeing disk space). If the user that runs it is not in the `sudo` group, the installer adds it automatically and tells you (no question, the same as the load cell V2 installer); it takes effect at the next login. Nothing is changed when the user is already in the group.
+The installer needs `sudo` for a few steps (restarting services, freeing disk space). If the user that runs it is not in the `sudo` group, the installer adds it automatically and tells you (no question, the same as the load cell V2 installer); it takes effect at the next login. Nothing is changed when the user is already in the group.
 
 ### 3.3 Check `printer.cfg`
 
@@ -659,8 +611,6 @@ How it works:
 cd ~/wm-ultra-fluidd-acepro-panel && git pull
 ./installer.sh --update
 ```
-
-(If you downloaded it without git, see [3.2a](#32a-the-factory-screen-board-no-git-old-clock-archived-apt): download again instead of `git pull`.)
 
 `--update` keeps your tuned distances and speeds. Undo the last install or update with `./installer.sh --undo`. `--uninstall` removes the config files, the include lines and the driver links; WonderMaker's files are never touched. The Fluidd panel is put back by `--undo`.
 
