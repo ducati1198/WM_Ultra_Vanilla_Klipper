@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.30.1
+
+Release number 2.49.0. `scripts/wm_fluidd_categories.py`: the new `WM_CHAMBER_PID` (chamber heater PID, Ultra-S) goes into the **RPI Calibration** category.
+
 ## 1.30.0
 
 Release number 2.48.0. The panel project is now part of WM_Ultra_Vanilla_Klipper (folder `panel/`, history kept): the Pi installer takes the Fluidd build from `panel/fluidd/` and runs `panel/installer.sh` from there, so the panel always matches the installer release. The old Fluidd copy (`old_backup/`) and this project's own release workflow are left out. No panel file changes.

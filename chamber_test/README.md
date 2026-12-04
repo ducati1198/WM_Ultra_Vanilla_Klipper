@@ -1,5 +1,7 @@
 # chamber_test
 
+> **2.49.0 (F-338, F-339): the chamber heater is tuned and saved again.** Vanilla Klipper has no 1.18 chamber factor, so `scripts/wm_pidcfg.py` looks at `[heater_generic chamber]` again (like `wm_pidcfg_with_chamber.py` here), a new Ultra-S has the section in `printer.cfg`, and the new `WM_CHAMBER_PID` in `rpi-cfg/rpi_calibration.cfg` (windows like Bed PID) replaces `wm_chamber_pid_macro.cfg`. This folder is kept for the history.
+
 Not used by the installer. This folder keeps the old way the installer handled the chamber heater's PID, in case it is wanted again.
 
 ## What is in here

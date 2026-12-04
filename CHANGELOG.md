@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.49.0
+
+The ZR Ultra-S chamber heater can be PID-tuned and saved again, with windows like Bed PID, from Fluidd and from the screen board.
+
+- **F-338: the chamber heater's PID can be saved (`factory/ultra-s/config/printer.cfg`, `zru-s.cfg`, `scripts/wm_pidcfg.py`).** Klipper's `SAVE_CONFIG` refuses to save a value that an included file sets ("conflicts with included value"), and `zru-s.cfg` set the chamber's `control` and `pid_Kp/Ki/Kd`, so a chamber PID result could never be saved. A new Ultra-S install now has the whole `[heater_generic chamber]` section in `printer.cfg`, right under `[verify_heater heater_bed]` and above the SAVE_CONFIG block; `zru-s.cfg` keeps `[verify_heater chamber]`, the chamber fans and the rest. On an Ultra-S from before 2.49.0 the update step "PID settings where Klipper can save them" (`--pid-cfg`, also offered by `--doctor`) moves the chamber's `control` and `pid_Kp/Ki/Kd` (your own values) into a `[heater_generic chamber]` of `printer.cfg`, above SAVE_CONFIG; every other chamber line stays in `zru-s.cfg`; both files are copied first (`<file>.wm-before-pidcfg-<time>`). The chamber was left out of that step since 1.23.47 because WonderMaker's Klipper multiplied the chamber reading by 1.18 while heating; vanilla Klipper does not (see `chamber_test/README.md`).
+- **F-339: new `WM_CHAMBER_PID` with windows (`rpi-cfg/rpi_calibration.cfg`).** Same windows as `WM_BED_PID`: pick 40, 50 or 60 C (default 50), What it does, a Please wait window while `PID_CALIBRATE HEATER=chamber` runs (no homing, no moves; 20 to 40 minutes), then the old and the new Kp, Ki, Kd with **Save and restart** or **Do not save**. Macros `WM_CHAMBER_PID` (`TARGET=30..60`, `CONFIRM=1` runs without windows), `_WM_CHAMBERPID_INFO`, `_START`, `_RUN`, `_RESULT`, `_SAVE`, `_CANCEL`. It stops with a clear message on a printer without a chamber heater (the Ultra). In Fluidd it is in the **RPI Calibration** category (`panel/scripts/wm_fluidd_categories.py`, panel 1.30.1); `_WM_CAL_HELP` lists it on an Ultra-S.
+- **Screen S1.5.9 (`zr_tools/zr_tools.py`):** a **Chamber PID** tile on the Calibration & Tools > Machine page, only on a printer with a chamber heater; it opens the same windows.
+- **Tests:** render checks for the new windows, the factory Ultra-S files, and the chamber move of `--pid-cfg` on a printer from before 2.49.0 (fixture `tests/fixtures/zru-s_before_2_49_0.cfg`).
+
 ## 2.48.0
 
 The Fluidd panel project is part of this repository: one release, one Update entry, one test suite for the Pi, the screen boards and the panel.

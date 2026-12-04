@@ -3,10 +3,10 @@
 
 Why: SAVE_CONFIG refuses with "section '...' option 'control' conflicts with included value" when an [include]d file sets
 control / pid_Kp / pid_Ki / pid_Kd for a section it has to save. Those four options must live in printer.cfg itself (Klipper
-then keeps its own copy in the SAVE_CONFIG block). This looks at the hotends and the heated bed.
-The chamber heater (heater_generic chamber) is deliberately NOT looked at: WonderMaker's heaters.py multiplies the chamber
-reading by 1.18 while it heats, which breaks PID_CALIBRATE, so the chamber stays as zru-s.cfg has it.
-The version that also moved the chamber heater into printer.cfg is kept in chamber_test/ (see chamber_test/README.md).
+then keeps its own copy in the SAVE_CONFIG block). This looks at the hotends, the heated bed and (2.49.0, F-338) the chamber
+heater ([heater_generic chamber], ZR Ultra-S): a printer from before 2.49.0 has its control and PID in zru-s.cfg, so
+WM_CHAMBER_PID could tune but never save. On vanilla Klipper the old 1.18 chamber factor of WonderMaker's heaters.py is gone
+(see chamber_test/README.md), so the chamber can be tuned again.
 Second check: every hotend ([extruder], [extruder1] ...) must end up with control: pid (an active line in printer.cfg or a value
 in the SAVE_CONFIG block); with neither, the hotend is a watermark heater and PID_CALIBRATE has nothing to tune.
 
@@ -21,7 +21,7 @@ DEFAULTS = (("control", "pid"), ("pid_Kp", "26.0"), ("pid_Ki", "7.8"), ("pid_Kd"
 
 
 def target(sec):
-    return sec == "extruder" or re.fullmatch(r"extruder\d+", sec or "") is not None or sec == "heater_bed"
+    return sec == "extruder" or re.fullmatch(r"extruder\d+", sec or "") is not None or sec == "heater_bed" or sec == "heater_generic chamber"
 
 
 def hotend(sec):

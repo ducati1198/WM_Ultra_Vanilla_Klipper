@@ -835,9 +835,9 @@ do_import_settings() {   # ./installer.sh --import-settings IP : calibration fro
 }
 pidcfg_py() { echo "$SCRIPT_DIR/scripts/wm_pidcfg.py"; }
 pidcfg_check() { python3 "$(pidcfg_py)" check "$HOME_DIR/printer_data/config" 2>&1; }   # exit 0 = fine, 1 = problems (listed), 2 = no printer.cfg
-step_pidcfg() {   # the PID values of the hotends and the bed must live in printer.cfg itself, or Klipper cannot save a PID result (the chamber heater is left alone: see chamber_test/README.md)
+step_pidcfg() {   # the PID values of the hotends, the bed and the chamber heater (Ultra-S, 2.49.0) must live in printer.cfg itself, or Klipper cannot save a PID result
     print_header "Step 4d: PID settings where Klipper can save them"
-    why "After a PID tuning Klipper saves the result with SAVE_CONFIG. It refuses when an included file already sets control or pid_Kp/Ki/Kd for a heater it has to save, and a hotend without control: pid has nothing to tune. This moves such values into printer.cfg and gives every hotend control: pid. Your values are kept; the changed files are saved as <file>.wm-before-pidcfg-$STAMP."
+    why "After a PID tuning Klipper saves the result with SAVE_CONFIG. It refuses when an included file already sets control or pid_Kp/Ki/Kd for a heater it has to save (on an Ultra-S from before 2.49.0 zru-s.cfg does this for the chamber heater), and a hotend without control: pid has nothing to tune. This moves such values into printer.cfg and gives every hotend control: pid. Your values are kept; the changed files are saved as <file>.wm-before-pidcfg-$STAMP."
     local cd="$HOME_DIR/printer_data/config" out rc
     if [ "$DRY" = 1 ] || [ ! -f "$cd/printer.cfg" ]; then echo -e "  ${DIM}would check the PID settings in printer.cfg and the files it includes, and move them into printer.cfg when needed${NC}"; return 0; fi
     [ -f "$(pidcfg_py)" ] || { print_warning "scripts/wm_pidcfg.py is missing from this repository: PID settings not checked"; return 0; }

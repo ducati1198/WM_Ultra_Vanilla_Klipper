@@ -1937,18 +1937,26 @@ check "bars: Check, Doctor, support bundle and backup all end at 100 percent" "M
 G3="$T/g3"; rm -rf "$G3"; mkdir -p "$G3/printer_data"; cp -r "$ROOT/factory/ultra-s/config" "$G3/printer_data/config"; echo ultra-s > "$G3/printer_data/wm-model"
 P3="$G3/printer_data/config"
 cp "$ROOT/tests/fixtures/printer_wm_style.cfg" "$P3/printer.cfg"   # a printer.cfg in the layout WonderMaker ships (PID only saved for the first hotend)
-check "pid-cfg: the check ignores the chamber heater (zru-s.cfg keeps its control and PID, see chamber_test/README.md)" "grep -q '^pid_Kp=63.418' $P3/zru-s.cfg && ! python3 $ROOT/scripts/wm_pidcfg.py check $P3 | grep -qi 'chamber\|CONFLICT'"
+cp "$ROOT/tests/fixtures/zru-s_before_2_49_0.cfg" "$P3/zru-s.cfg"   # an Ultra-S from before 2.49.0: the chamber heater with its control and PID is in zru-s.cfg
+check "F-338 factory Ultra-S: [heater_generic chamber] is in printer.cfg under [verify_heater heater_bed], above SAVE_CONFIG, and no longer in zru-s.cfg" "python3 - $ROOT/factory/ultra-s/config <<'PY'
+import sys,re
+d=sys.argv[1]; p=open(d+'/printer.cfg').read(); z=open(d+'/zru-s.cfg').read()
+i=p.index('[verify_heater heater_bed]'); c=p.index('[heater_generic chamber]'); m=p.index('#*# <----')
+assert i < c < m and not re.search(r'^\\[', p[i+1:c], re.M), 'order'
+assert 'pid_Kp=63.418' in p[c:m] and '[heater_generic chamber]' not in z and '[verify_heater chamber]' in z and 'chamber_fan1' in z
+PY"
+check "F-338 pid-cfg: an Ultra-S from before 2.49.0 is found (zru-s.cfg sets the chamber's control and PID)" "python3 $ROOT/scripts/wm_pidcfg.py check $P3 | grep -q 'CONFLICT zru-s.cfg \\[heater_generic chamber\\] control pid_Kp pid_Ki pid_Kd'"
 check "pid-cfg: the printer.cfg of this repository already has control: pid for every hotend and the bed" "python3 $ROOT/scripts/wm_pidcfg.py check $ROOT/factory/ultra-s/config | grep -qx OK && python3 $ROOT/scripts/wm_pidcfg.py check $ROOT/factory/ultra/config | grep -qx OK"
 check "pid-cfg: the factory file saves PID only for the first hotend, so the check finds the other three (the installer fixes them)" "python3 $ROOT/scripts/wm_pidcfg.py check $P3 | grep -c '^HOTEND' | grep -qx 3"
 D3="WM_HOME=$G3 WM_INSTALLER_TEST=1 WM_ASSUME_YES=1 bash $ROOT/installer.sh"
 DR3="yes n 2>/dev/null | WM_HOME=$G3 WM_INSTALLER_TEST=1 bash $ROOT/installer.sh --doctor"   # answers n to every fix: report only
-check "doctor reports the hotends without PID and not the chamber (and changes nothing when the fix is declined)" "eval \"$DR3\" > $T/dr1.out 2>&1; grep -q 'problem.*PID settings: HOTEND' $T/dr1.out && ! grep -q 'PID settings:.*CONFLICT' $T/dr1.out && grep -q '^pid_Kp=63.418' $P3/zru-s.cfg"
+check "doctor reports the hotends without PID and the chamber in zru-s.cfg (and changes nothing when the fix is declined)" "eval \"$DR3\" > $T/dr1.out 2>&1; grep -q 'problem.*PID settings: HOTEND' $T/dr1.out && grep -q 'PID settings:.*CONFLICT zru-s.cfg' $T/dr1.out && grep -q '^pid_Kp=63.418' $P3/zru-s.cfg"
 WM_HOME="$G3" WM_INSTALLER_TEST=1 bash "$ROOT/installer.sh" --pid-cfg --dry-run >/dev/null 2>&1 </dev/null
 check "--pid-cfg dry run changes nothing" "grep -q '^pid_Kp=63.418' $P3/zru-s.cfg && ! ls $P3/*.wm-before-pidcfg-* "
 WM_HOME="$G3" WM_INSTALLER_TEST=1 WM_ASSUME_YES=1 bash "$ROOT/installer.sh" --pid-cfg > "$T/pid.out" 2>&1 </dev/null
-check "--pid-cfg leaves the chamber heater alone: zru-s.cfg keeps its PID and printer.cfg gets no chamber section" "grep -q '^pid_Kp=63.418' $P3/zru-s.cfg && ! grep -q '^\\[heater_generic chamber\\]' $P3/printer.cfg"
-check "--pid-cfg does not change zru-s.cfg at all" "cmp $P3/zru-s.cfg $ROOT/factory/ultra-s/config/zru-s.cfg"
-check "--pid-cfg keeps a copy of printer.cfg and makes none of zru-s.cfg" "ls $P3/printer.cfg.wm-before-pidcfg-* >/dev/null && ! ls $P3/zru-s.cfg.wm-before-pidcfg-* 2>/dev/null"
+check "F-338 --pid-cfg moves the chamber's control and PID (own values kept) into a [heater_generic chamber] of printer.cfg, above SAVE_CONFIG" "! grep -qi '^pid_kp\\|^control' $P3/zru-s.cfg && sed -n '1,/SAVE_CONFIG ---/p' $P3/printer.cfg | sed -n '/^\\[heater_generic chamber\\]/,/^\\[/p' | grep -q '^pid_Kp: 63.418'"
+check "F-338 --pid-cfg keeps every other chamber line in zru-s.cfg (heater and sensor pins, limits, verify_heater, fans)" "for l in 'heater_pin:PA4' 'sensor_pin:PA0' 'max_temp:70' '[verify_heater chamber]' '[controller_fan chamber_fan1]'; do grep -qF \"\$l\" $P3/zru-s.cfg || exit 1; done"
+check "--pid-cfg keeps a copy of printer.cfg and of zru-s.cfg" "ls $P3/printer.cfg.wm-before-pidcfg-* >/dev/null && ls $P3/zru-s.cfg.wm-before-pidcfg-* >/dev/null"
 check "--pid-cfg leaves the SAVE_CONFIG block alone" "diff <(sed -n '/SAVE_CONFIG ---/,\$p' $ROOT/tests/fixtures/printer_wm_style.cfg) <(sed -n '/SAVE_CONFIG ---/,\$p' $P3/printer.cfg)"
 check "the pid check is clean after the fix" "python3 $ROOT/scripts/wm_pidcfg.py check $P3 | grep -qx OK"
 NBP=$(ls $P3 | grep -c 'wm-before-pidcfg')
@@ -1968,7 +1976,7 @@ check "Fix everything gives the 4 hotends control: pid (5 lines with the bed) an
 check "pid check is clean again (hotends and bed)" "python3 $ROOT/scripts/wm_pidcfg.py check $P3 | grep -qx OK"
 check "the hotend fix saved printer.cfg first" "ls $P3/printer.cfg.wm-before-pidcfg-* >/dev/null && grep -q '^#control: pid' $P3/printer.cfg.wm-before-pidcfg-*"
 check "the Ultra (no zru-s.cfg include, no chamber) is not touched" "R=$T/g4; rm -rf \$R; mkdir -p \$R/printer_data; cp -r $ROOT/factory/ultra/config \$R/printer_data/config; ! grep -q 'heater_generic chamber' \$R/printer_data/config/printer.cfg && ! grep -q '^\\[include zru-s.cfg\\]' \$R/printer_data/config/printer.cfg"
-check "chamber_test: the README and the old script are kept, and the old script still finds the chamber conflict" "[ -s $ROOT/chamber_test/README.md ] && R=$T/g6; rm -rf \$R; mkdir -p \$R; cp -r $ROOT/factory/ultra-s/config \$R/config; python3 $ROOT/chamber_test/wm_pidcfg_with_chamber.py check \$R/config | grep -q 'CONFLICT zru-s.cfg \\[heater_generic chamber\\] control pid_Kp pid_Ki pid_Kd'"
+check "chamber_test: the README and the old script are kept, and the old script still finds the chamber conflict" "[ -s $ROOT/chamber_test/README.md ] && R=$T/g6; rm -rf \$R; mkdir -p \$R; cp -r $ROOT/factory/ultra-s/config \$R/config; cp $ROOT/tests/fixtures/zru-s_before_2_49_0.cfg \$R/config/zru-s.cfg; python3 $ROOT/chamber_test/wm_pidcfg_with_chamber.py check \$R/config | grep -q 'CONFLICT zru-s.cfg \\[heater_generic chamber\\] control pid_Kp pid_Ki pid_Kd'"
 # ---- 2.11.0: the main board fan is renamed motherboard_fan -> MCU_fan (Fluidd shows "MCU Fan")
 check "fan rename: every factory printer.cfg has [controller_fan MCU_fan] and no motherboard_fan" "(for f in $ROOT/factory/*/config/printer.cfg $ROOT/factory/*/config-variants/printer?.cfg; do grep -q '^\[controller_fan MCU_fan\]' \$f && ! grep -q 'motherboard_fan' \$f || exit 1; done)"
 check "fan rename at update: an untouched or a changed fan section is renamed (own values kept), never there twice" "python3 -I - $ROOT/scripts/wm_cfgmerge.py <<'PY'

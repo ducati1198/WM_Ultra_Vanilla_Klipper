@@ -2549,7 +2549,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         ("fine-tune", "Tool offsets", ("WM_OFFSETS_RAPID", "WM_SETTER_PROBE_POSITION", "WM_OFFSETS_ACCURATE", "WM_FULL_OFFSET_CAL", "WM_OFFSETS_Z_HOT", "WM_Z_TRIM_MENU", "WM_LIVE_Z_MENU", "WM_NOZZLE_GROWTH_CAL", "WM_ESTEP_CAL")),
         ("bed-level", "Bed", ("WM_BED_LEVELING", "WM_PROBE_CALIBRATE", "WM_SCREWS_CAL", "WM_BED_SOAK_MENU", "WM_BED_PID")),
         ("heat-up", "Nozzle", ("WM_NOZZLE_FULL_PID", "_WM_NOZZLE_TYPE", "WM_NOZZLE_CHANGE", "WIPE_NOZZLE", "WM_NOZZLE_CLEAN")),
-        ("home", "Machine", ("G28", "PARK_CURRENT_TOOL", "M84", "WM_VIBRATION_COMP")),
+        ("home", "Machine", ("G28", "PARK_CURRENT_TOOL", "M84", "WM_VIBRATION_COMP", "WM_CHAMBER_PID")),   # F-339: Chamber PID (Ultra-S only)
         ("lock", "Grippers", ("UNLOCK", "LOCK")),
     ]
 
@@ -2580,13 +2580,15 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
             ("bed-level", "Bed warp wait", "WM_BED_SOAK_MENU", None),
             ("speed+", "Vibration compensation", "WM_VIBRATION_COMP", None),
             ("heat-up", "Bed PID", "WM_BED_PID", None),
+            ("heat-up", "Chamber PID", "WM_CHAMBER_PID", None),     # F-339: opens its own Start / Cancel window; only with a chamber heater
             ("heat-up", "Nozzle PID", "WM_NOZZLE_FULL_PID T=%d" % at, None),
             ("extruder", "Nozzle type", "_WM_NOZZLE_TYPE", None),
             ("extruder", "Nozzle change", "WM_NOZZLE_CHANGE", None),
             ("toolchanger", "Extruder setup", "WM_EXTRUDER_SETUP", None),
             ("heat-up", "Nozzle clean", "WM_NOZZLE_CLEAN", None),     # F-212: opens its own Start / Cancel window
         )
-        out = {x[2].split()[0]: x for x in wmitems if wm(x[2].split()[0])}
+        chamber = not have or "HEATER_GENERIC CHAMBER" in have      # F-339: the Chamber PID tile only on a printer with a chamber heater (Ultra-S)
+        out = {x[2].split()[0]: x for x in wmitems if wm(x[2].split()[0]) and (x[2] != "WM_CHAMBER_PID" or chamber)}
         for x in (("home", "Home all", "G28", "Home all axes?"),
                   ("fine-tune", "Wipe nozzle", "WIPE_NOZZLE", "Wipe the active nozzle?"),
                   ("extruder", "Park tool", "PARK_CURRENT_TOOL", "Return the active toolhead to its dock?"),
