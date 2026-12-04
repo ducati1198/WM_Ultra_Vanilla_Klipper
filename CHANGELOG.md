@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.29.2
+
+Release number 2.47.5 (follows WM_Ultra_Vanilla_Klipper 2.47.5). No panel file changes: the installer 2.47.5 adds the screen board fix F-337 (a pause keeps the ZR print view).
+
 ## 1.29.1
 
 Release number 2.47.4 (follows WM_Ultra_Vanilla_Klipper 2.47.4).
