@@ -1233,6 +1233,16 @@ do_post_update() {   # optional argument: the folder that holds the newest files
             [ "${WM_ASSUME_YES:-0}" = 1 ] || [ "$TESTING" = 1 ] || ks_restart   # inside an update the restart of step 4 follows
         fi
     fi
+    # 2.47.6 (B-113): F-337's line also here. An update started by the root copy of an OLDER script (the Update button) never reached the call in the update path
+    # below, so the .36 got S1.5.7 without the line. This step always runs with the new script.
+    if [ -d "$KS_DIR" ] && [ "$DRY" != 1 ]; then
+        local ae_before; ae_before="$(md5sum "$CFG_DIR/KlipperScreen.conf" 2>/dev/null)"
+        ks_no_auto_extrude
+        if [ -n "$ae_before" ] && [ "$ae_before" != "$(md5sum "$CFG_DIR/KlipperScreen.conf" 2>/dev/null)" ]; then
+            print_success "KlipperScreen keeps the ZR Tools print view on a pause (auto_open_extrude: False)."
+            [ "${WM_ASSUME_YES:-0}" = 1 ] || [ "$TESTING" = 1 ] || ks_restart   # inside an update the restart of step 4 follows
+        fi
+    fi
     local idir="${WM_INSTALLER_DIR:-$REPO_DIR}"
     case "$(basename "$idir")" in wm_ultra_vanilla_klipper*|WM_Ultra_Vanilla_Klipper*) echo "$idir" > "$BK/installer_dir" ;; esac
     step_sudo_group

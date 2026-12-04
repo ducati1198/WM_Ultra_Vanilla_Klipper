@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.47.6
+
+The F-337 line now also reaches a board whose update was started by the Update button.
+
+- **B-113: F-337 was missed when the Update button ran the older script (`scripts/screen_board.sh`, `do_post_update`).** The Update button on a screen starts the root copy of the script, which is the OLD one until the update has finished; the 2.47.5 call sat only in the update path, so the .36 became S1.5.7 without `auto_open_extrude: False`. The step that always runs with the NEW script (`do_post_update`) now calls `ks_no_auto_extrude` too (same rules: once, never over a value you chose, KlipperScreen restarted when the file changed outside an update).
+- **Screen S1.5.8:** `scripts/screen_board.sh` is a screen file, so the screen version moves from S1.5.7 to S1.5.8.
+
 ## 2.47.5
 
 A filament tangle (or any pause) no longer throws the screen onto KlipperScreen's own Extrude page: the ZR Tools print view stays.
