@@ -157,7 +157,7 @@ check("the input is not modified by a move", old["stored"][0]["categoryId"] == "
 allpi = json.loads(json.dumps(old)); allpi["stored"] = [m for m in allpi["stored"] if m["name"] != "WM_SCREWS_CAL"]
 vp = wmfc.plan([n for n in om if n != "WM_SCREWS_CAL"], allpi, [h for h in oldh if h != "WM_SCREWS_CAL"], now_ms=5000)[0]
 check("update: Raspberry Pi is removed once nothing is left in it", "Raspberry Pi" not in [c["name"] for c in vp["categories"]] and cat_of(vp, "WM_CHAMBER_LIGHT") == "ZR Tools")
-check("a WM_ macro that is in no list stays uncategorized (Claude asks where it goes)", wmfc.match("WM_SOMETHING_NEW") is None)
+check("a WM_ macro that is in no list stays uncategorized (the user is asked where it goes)", wmfc.match("WM_SOMETHING_NEW") is None)
 
 print("one colour per category")
 check("every category has its own colour", len({c[1].lower() for c in wmfc.CATEGORIES}) == len(wmfc.CATEGORIES))
