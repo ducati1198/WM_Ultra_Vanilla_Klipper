@@ -1950,7 +1950,7 @@ check "pid-cfg: the printer.cfg of this repository already has control: pid for 
 check "pid-cfg: the factory file saves PID only for the first hotend, so the check finds the other three (the installer fixes them)" "python3 $ROOT/scripts/wm_pidcfg.py check $P3 | grep -c '^HOTEND' | grep -qx 3"
 D3="WM_HOME=$G3 WM_INSTALLER_TEST=1 WM_ASSUME_YES=1 bash $ROOT/installer.sh"
 DR3="yes n 2>/dev/null | WM_HOME=$G3 WM_INSTALLER_TEST=1 bash $ROOT/installer.sh --doctor"   # answers n to every fix: report only
-check "doctor reports the hotends without PID and the chamber in zru-s.cfg (and changes nothing when the fix is declined)" "eval \"$DR3\" > $T/dr1.out 2>&1; grep -q 'problem.*PID settings: HOTEND' $T/dr1.out && grep -q 'PID settings:.*CONFLICT zru-s.cfg' $T/dr1.out && grep -q '^pid_Kp=63.418' $P3/zru-s.cfg"
+check "doctor reports the hotends without PID and the chamber in zru-s.cfg (and changes nothing when the fix is declined)" "eval \"$DR3\" > $T/dr1.out 2>&1; grep -q 'problem.*PID settings:.*HOTEND' $T/dr1.out && grep -q 'PID settings:.*CONFLICT zru-s.cfg' $T/dr1.out && grep -q '^pid_Kp=63.418' $P3/zru-s.cfg"
 WM_HOME="$G3" WM_INSTALLER_TEST=1 bash "$ROOT/installer.sh" --pid-cfg --dry-run >/dev/null 2>&1 </dev/null
 check "--pid-cfg dry run changes nothing" "grep -q '^pid_Kp=63.418' $P3/zru-s.cfg && ! ls $P3/*.wm-before-pidcfg-* "
 WM_HOME="$G3" WM_INSTALLER_TEST=1 WM_ASSUME_YES=1 bash "$ROOT/installer.sh" --pid-cfg > "$T/pid.out" 2>&1 </dev/null
@@ -1972,7 +1972,7 @@ PY
 check "pid-cfg: hotends without control: pid and without a saved value are found" "python3 $ROOT/scripts/wm_pidcfg.py check $P3 | grep -c '^HOTEND' | grep -qx 1"
 cp "$P3/printer.cfg" "$T/pid-before.cfg"
 WM_HOME="$G3" WM_INSTALLER_TEST=1 WM_ASSUME_YES=1 bash "$ROOT/installer.sh" --doctor --fix-all >/dev/null 2>&1 </dev/null
-check "Fix everything gives the 4 hotends control: pid (5 lines with the bed) and keeps their old (commented) values" "[ \$(sed -n '1,/SAVE_CONFIG ---/p' $P3/printer.cfg | grep -c '^control: pid') = 5 ] && grep -q '^pid_Kp: 25.788' $P3/printer.cfg && grep -q '^pid_Kd: 14.291' $P3/printer.cfg"
+check "Fix everything gives the 4 hotends control: pid (6 lines with the bed and the chamber moved by F-338) and keeps their old (commented) values" "[ \$(sed -n '1,/SAVE_CONFIG ---/p' $P3/printer.cfg | grep -c '^control: pid') = 6 ] && grep -q '^pid_Kp: 25.788' $P3/printer.cfg && grep -q '^pid_Kd: 14.291' $P3/printer.cfg"
 check "pid check is clean again (hotends and bed)" "python3 $ROOT/scripts/wm_pidcfg.py check $P3 | grep -qx OK"
 check "the hotend fix saved printer.cfg first" "ls $P3/printer.cfg.wm-before-pidcfg-* >/dev/null && grep -q '^#control: pid' $P3/printer.cfg.wm-before-pidcfg-*"
 check "the Ultra (no zru-s.cfg include, no chamber) is not touched" "R=$T/g4; rm -rf \$R; mkdir -p \$R/printer_data; cp -r $ROOT/factory/ultra/config \$R/printer_data/config; ! grep -q 'heater_generic chamber' \$R/printer_data/config/printer.cfg && ! grep -q '^\\[include zru-s.cfg\\]' \$R/printer_data/config/printer.cfg"
