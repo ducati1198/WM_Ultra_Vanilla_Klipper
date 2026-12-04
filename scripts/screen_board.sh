@@ -541,6 +541,24 @@ m = re.search(r"^#~# ", s, re.M)
 open(p, "w").write(s[:m.start()] + add + s[m.start():] if m else s.rstrip("\n") + "\n\n" + add)
 PYE
 }
+ks_no_auto_extrude() {   # F-337 (2.47.5): a pause or tangle must not jump to KlipperScreen's own Extrude page (the ZR Tools print view stays); set the line once, only when neither [main] nor the saved settings have a value
+    local f="$CFG_DIR/KlipperScreen.conf"
+    [ -f "$f" ] || return 0
+    [ "$DRY" = 1 ] && return 0
+    python3 - "$f" <<'PYE'
+import sys, re
+p = sys.argv[1]; s = open(p).read()
+if re.search(r"^(#~# )?auto_open_extrude\s*[:=]", s, re.M):
+    sys.exit(0)                                  # already chosen (here or on the screen's settings page): keep it
+m = re.search(r"^#~# ", s, re.M)
+top, saved = (s[:m.start()], s[m.start():]) if m else (s, "")
+sec = re.search(r"^\[main\][ \t]*\n", top, re.M)
+if sec: top = top[:sec.end()] + "auto_open_extrude: False\n" + top[sec.end():]
+else: top = top.rstrip("\n") + "\n\n[main]\nauto_open_extrude: False\n"
+top = top.rstrip("\n") + "\n"
+open(p, "w").write(top + ("\n" + saved if saved else ""))
+PYE
+}
 write_ks_conf() {   # B-084: an existing KlipperScreen.conf is kept (your menu entries, [main] settings and the settings saved from the screen); only the Pi address and missing ZR Tools entries are written
     [ "$DRY" = 1 ] && { echo -e "  ${DIM}would write KlipperScreen.conf (Pi: $PI_HOST) and zr_screen.conf${NC}"; return 0; }
     mkdir -p "$CFG_DIR"
@@ -577,6 +595,7 @@ for h, b in BLOCKS:
 top = top.rstrip("\n") + "\n"
 open(p, "w").write(top + ("\n" + saved if saved else ""))
 PYE
+    ks_no_auto_extrude
     [ -f "$CFG_DIR/zr_screen.conf" ] || printf '# Written by screen_board.sh and the ZR Tools Settings page\n[screen]\nlayout = tabs\ndensity = comfortable\ntheme = dark\n' > "$CFG_DIR/zr_screen.conf"
 }
 
@@ -1301,6 +1320,7 @@ do_update_board_core() {
             else cp -a "$w"/. "$REPO_DIR"/ 2>/dev/null || warn_later "Could not refresh $REPO_DIR."; fi
         fi
         ks_splash_zr_menu                     # 2.19.0: ZR Tools in the menu of the "Connecting" screen
+        ks_no_auto_extrude                    # 2.47.5 (F-337): a pause or tangle stays on the ZR Tools print view
         if [ "$TESTING" != 1 ] && [ -f "$w/zr_tools/wm-chamber-light" ]; then
             if [ -f "$CL_BIN" ] && [ -f "$CL_HTTP_UNIT" ]; then sudo install -o root -g root -m 755 "$w/zr_tools/wm-chamber-light" "$CL_BIN"; sudo install -o root -g root -m 755 "$w/zr_tools/wm-chamber-light-http" "$CL_HTTP"; sudo systemctl restart wm-chamber-light-http.service
             else REPO_DIR="$w" step_chamber_light; fi

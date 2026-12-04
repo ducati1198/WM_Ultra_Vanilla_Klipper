@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.47.5
+
+A filament tangle (or any pause) no longer throws the screen onto KlipperScreen's own Extrude page: the ZR Tools print view stays.
+
+- **F-337: `auto_open_extrude` is set to False on a screen board (`scripts/screen_board.sh`, new function `ks_no_auto_extrude`).** KlipperScreen's own `state_paused()` opens its native Extrude page on every pause because `auto_open_extrude` is on by default; a tangle on the main printer sent the .36 there. The install and every screen update now write `[main] auto_open_extrude: False` into `KlipperScreen.conf` once, above the saved-settings marker, and only when neither `[main]` nor the saved settings already have a value, so a choice made on the screen's settings page ("Auto-open Extrude On Pause") is kept. A copy of the file is made first (`backup/KlipperScreen.conf.wm-before-install-<date>`).
+- **Screen S1.5.7:** `scripts/screen_board.sh` is one of the screen files, so the screen version moves from S1.5.6 to S1.5.7 (the stamp `SCREEN_FILES.sha256` and the small download `screen_board_bundle/wm-screen-board.tar.gz` are rebuilt).
+
 ## 2.47.4
 
 Fluidd panel 1.29.1 reaches the printers, and the Fluidd card gets a Check update button. No macro and no screen file changes (screen stays S1.5.6).
