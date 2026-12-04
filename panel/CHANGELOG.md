@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.30.0
+
+Release number 2.48.0. The panel project is now part of WM_Ultra_Vanilla_Klipper (folder `panel/`, history kept): the Pi installer takes the Fluidd build from `panel/fluidd/` and runs `panel/installer.sh` from there, so the panel always matches the installer release. The old Fluidd copy (`old_backup/`) and this project's own release workflow are left out. No panel file changes.
+
 ## 1.29.3
 
 Release number 2.47.6 (follows WM_Ultra_Vanilla_Klipper 2.47.6). No panel file changes: the installer 2.47.6 fixes B-113 (the F-337 screen line was missed when the Update button started the update).

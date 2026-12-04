@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.48.0
+
+The Fluidd panel project is part of this repository: one release, one Update entry, one test suite for the Pi, the screen boards and the panel.
+
+- **Panel merged into `panel/`** (from wm-ultra-fluidd-acepro-panel f00114c, its git history kept; its old Fluidd copy `old_backup/` and its own release workflow left out). Panel 1.30.0, release 2.48.0.
+- **Fluidd web page (`installer.sh`, `panel_get`):** the panel build comes from `panel/fluidd/` (checksum checked), no longer downloaded from the panel repository's `main` at update time. A printer only gets the panel of the release it updates to.
+- **ACE Pro (`ace_dir`, `step_acepro`):** the driver, its config and the panel installer run from `panel/`; no more `git clone`/`git pull` of the panel repository. The panel installer moves Klipper's three ACE links (`ace`, `temperature_ace.py`, `virtual_pins.py`) to `panel/extras` on the first 2.48.0 update. The old download `~/wm-ultra-fluidd-acepro-panel` is left in place (unused). `--remove acepro` never deletes `panel/`.
+- **Panel update watcher retired (`step_panel_updater`):** `wm-panel-update.path` and `.service` are disabled and removed once (copies in `~/ultra-backup/installer/panel-update-units-<time>`).
+- **Folder rename (`migrate_installer_folder`):** when the installer folder is renamed to lower case, Klipper's ACE links follow it.
+- **Tests:** new checks for 2.48.0, and the panel's own 205 tests run inside the suite. No screen file changes (screen stays S1.5.8); the screen download bundle is rebuilt for the new version files.
+
 ## 2.47.6
 
 The F-337 line now also reaches a board whose update was started by the Update button.

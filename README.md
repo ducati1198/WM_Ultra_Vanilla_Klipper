@@ -4,7 +4,7 @@
 
 **Replace the screen/host board with a Raspberry Pi running upstream (vanilla) Klipper and Moonraker, WonderMaker's modules and Fluidd.**
 
-**Related projects:** [wm-ultra-fluidd-acepro-panel](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel) (Fluidd Toolheads card, ACE Pro, see also the [OrcaSlicer plugin](https://github.com/ducati1198/wm-orca-slicer-plugin), its own repository) · [acepro-any-klipper](https://github.com/ducati1198/acepro-any-klipper) (ACE Pro on any Klipper printer)
+**Related projects:** the Fluidd Toolheads card and the ACE Pro driver are part of this repository since 2.48.0 (folder `panel/`, formerly [wm-ultra-fluidd-acepro-panel](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel), which stays online but is no longer used by this installer) · the [OrcaSlicer plugin](https://github.com/ducati1198/wm-orca-slicer-plugin) (its own repository) · [acepro-any-klipper](https://github.com/ducati1198/acepro-any-klipper) (ACE Pro on any Klipper printer)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE) ![Status: running on a ZR Ultra-S](https://img.shields.io/badge/status-running%20on%20a%20ZR%20Ultra--S-green)
 
@@ -119,7 +119,7 @@ The full command list is in [3.4](#34-command-table). The installer flashes a bo
 | What you see | What to do |
 |---|---|
 | Fluidd shows `ZRU-B001: Screen–Mainboard communication error` | Expected while the main board is not connected or powered (section 4). |
-| Fluidd macros are in one long row | `./installer.sh --doctor` and accept the fix, or `cd ~/wm-ultra-fluidd-acepro-panel && ./installer.sh --fluidd-categories` (Klipper must be running; Fluidd does not have to be opened first). |
+| Fluidd macros are in one long row | `./installer.sh --doctor` and accept the fix, or `cd ~/wm_ultra_vanilla_klipper/panel && ./installer.sh --fluidd-categories` (Klipper must be running; Fluidd does not have to be opened first). |
 | Fluidd page shows 403 | `./installer.sh --doctor` and accept the home-folder fix. |
 | Fluidd shows "PolKit warnings detected" | Open the menu (or run `./installer.sh --repair`): it installs PackageKit and Moonraker's PolicyKit rule. `--doctor` also fixes it |
 | Screen board: KlipperScreen will not start | A rescue window opens by itself after 3 failed starts. No screen? USB stick with an empty file `WM-FACTORY`, reboot (section 7). |
@@ -311,7 +311,7 @@ The installer first asks **which printer you have** (ZR Ultra or ZR Ultra-S; or 
 | PolicyKit | installs PackageKit and Moonraker's PolicyKit rule (its own script), so Fluidd can start, stop and restart Klipper, crowsnest and KlipperScreen. Without it Fluidd shows "PolKit warnings detected" |
 | nginx | Fluidd on port 80 with the websocket, API and webcam routes. Also lets nginx pass through your home folder (`chmod o+x ~`, Debian 12 makes it private, which gives a 403) |
 | CAN rule | brings `can0` up at 1 Mbit when the main board appears |
-| Fluidd panel | optional, see 5. The panel is **downloaded from [wm-ultra-fluidd-acepro-panel](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel) every time** (so you always get its latest), checked against the checksum published next to it. It needs internet (no copy is kept in this repo); if the download fails the web page is skipped with a warning and `--update` retries. `--update` installs a newer panel when there is one |
+| Fluidd panel | optional, see 5. Since 2.48.0 the panel build is **part of this repository** (`panel/fluidd/`, checked against its checksum), so a printer always gets the panel of the release it updates to, with no separate download. `--update` installs it when the build changed |
 | Timelapse | `ffmpeg` and `moonraker-timelapse` at a pinned commit (see `config/pins/addons.txt`), downloaded from mainsail-crew on GitHub and checked |
 | Klipper gcode shell command (installed automatically; `--shell-command off` skips it) | `config/gcode_shell_command.py`, copied into `~/klipper/klippy/extras/`. It is the module by Arksine (GPLv3, the same one KIAUH installs) and is kept in this repository, so no download is needed |
 | Obico, OctoApp, OctoEverywhere (optional add-ons, not asked during the install; menu → Add-ons) | the makers' own projects, cloned from GitHub into `~/moonraker-obico`, `~/octoapp`, `~/octoeverywhere` and installed with their own installers, pointed at this Pi's Moonraker. See "Remote access add-ons" below |
@@ -674,11 +674,11 @@ Fluidd is the web page you use to control the printer from a phone or computer: 
 
 ![Fluidd without an ACE Pro](docs/img/fluidd-without-acepro.png)
 
-**With an ACE Pro** (the same Fluidd build: the installer downloads the newest panel straight from [wm-ultra-fluidd-acepro-panel](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel); run that repo's `installer.sh` to add the ACE Pro driver, and the ACE section appears in the Toolheads card):
+**With an ACE Pro** (the same Fluidd build from `panel/fluidd/`; the ACE Pro driver comes from `panel/` too: answer yes to the ACE Pro question, or run `./installer.sh --update --acepro on`, and the ACE section appears in the Toolheads card):
 
 ![Fluidd with an ACE Pro](docs/img/fluidd-with-acepro.png)
 
-**ACE Pro or ACE 2 Pro?** The ACE driver is for the first-generation **ACE Pro** (USB). The **ACE 2 Pro** talks RS-485 and needs Anycubic's own USB-to-RS485 signal cable; it is **not tested** on this printer. What is known so far (cable, driver, installer) is in [ACE 2 Pro: what is known](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel#22-which-ace-do-you-have) in the panel repo.
+**ACE Pro or ACE 2 Pro?** The ACE driver is for the first-generation **ACE Pro** (USB). The **ACE 2 Pro** talks RS-485 and needs Anycubic's own USB-to-RS485 signal cable; it is **not tested** on this printer. What is known so far (cable, driver, installer) is in [ACE 2 Pro: what is known](panel/README.md#22-which-ace-do-you-have) in the panel repo.
 
 Full dashboard without an ACE Pro:
 
@@ -686,7 +686,7 @@ Full dashboard without an ACE Pro:
 
 ![Toolheads card](docs/img/fluidd-toolheads-card.png)
 
-The Fluidd build from [wm-ultra-fluidd-acepro-panel](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel) adds the Toolheads card and the **Choose toolheads** window at print start, shown only when a colour or material does not match. The card has:
+The Fluidd build in `panel/fluidd/` (since 2.48.0 part of this repository) adds the Toolheads card and the **Choose toolheads** window at print start, shown only when a colour or material does not match. The card has:
 
 - the four toolheads (status, colour, material, temperature) and under each the lights of its **Tangle** (the sensor at the hub: it fires when the filament is pulled tight), **Head** (filament in the toolhead) and **Dock** sensors; below them the carriage's **Tool lock** and **Lock motor home** lights;
 - an **Unload Menu** button (the window to unload one toolhead or all of them; locked while a print runs);
@@ -721,7 +721,7 @@ Fans in Fluidd: the main board fan is called **MCU Fan** (`[controller_fan MCU_f
 
 ![Choose toolheads](docs/img/fluidd-choose-toolheads.png)
 
-Without an Anycubic ACE Pro the ACE parts stay hidden. If you add one later, use [wm-ultra-fluidd-acepro-panel](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel).
+Without an Anycubic ACE Pro the ACE parts stay hidden. If you add one later, run `./installer.sh --update --acepro on`.
 
 ### Install the OrcaSlicer plugin (optional, works without an ACE Pro)
 
@@ -971,7 +971,7 @@ bash scripts/screen_board.sh --install     # skips the menu and goes straight to
 
 ### sudo on the screen board (2.19.0)
 
-The screen board install makes sure the board user (default `t13dp`) is in the `sudo` group. This is done automatically, with no question, the same way the load cell V2 installer does it; it takes effect at the next login of that user. Then, as before, the installer asks once (default yes) whether the user may use `sudo` **without a password**, so the install, the **Update** button and every later update never stop at a password prompt. `--no-sudo-rule` skips that question; **Factory mode** / `--factory-restore` removes the rule again. The ACE panel installer (`wm-ultra-fluidd-acepro-panel`, 1.16.0) puts the user that runs it into the `sudo` group in the same way.
+The screen board install makes sure the board user (default `t13dp`) is in the `sudo` group. This is done automatically, with no question, the same way the load cell V2 installer does it; it takes effect at the next login of that user. Then, as before, the installer asks once (default yes) whether the user may use `sudo` **without a password**, so the install, the **Update** button and every later update never stop at a password prompt. `--no-sudo-rule` skips that question; **Factory mode** / `--factory-restore` removes the rule again. The ACE panel installer (`panel/installer.sh`, 1.16.0) puts the user that runs it into the `sudo` group in the same way.
 
 ### The screen board menu
 
@@ -1227,9 +1227,9 @@ In Fluidd's software update page the entry `wm_ultra_vanilla_klipper` has an **U
 
 ### Updating everything
 
-Three things get new versions on GitHub: this installer, the Fluidd panel (the ACE Pro project `wm-ultra-fluidd-acepro-panel`) and the screen boards. One Update button (the entry `wm_ultra_vanilla_klipper`) brings all three.
+Three things get new versions on GitHub: this installer, the Fluidd panel (since 2.48.0 in `panel/` of this repository) and the screen boards. One Update button (the entry `wm_ultra_vanilla_klipper`) brings all three.
 
-- **Fluidd panel (2.37.1: no Update entry of its own):** the update of this installer also pulls the project folder `~/wm-ultra-fluidd-acepro-panel`, installs its files and refreshes the Fluidd that the printer serves when it is not the build of the release (the old Fluidd folder is saved first, you hard-refresh the browser). An old `[update_manager wm-ultra-fluidd-acepro-panel]` entry in `moonraker.conf` is taken out by the next update (a copy is kept), so Fluidd's software update page lists one entry for the Pi, the screen board and the panel. People who run only the panel project on the original board keep its own installer and update.
+- **Fluidd panel (2.48.0: part of this repository):** the panel project (Fluidd build, ACE Pro driver and config, its installer and tests) lives in `panel/`, so the one Update entry `wm_ultra_vanilla_klipper` brings the Pi, the screen board and the panel together, always the same release. The update refreshes the Fluidd that the printer serves when it is not the build of the release (the old Fluidd folder is saved first, you hard-refresh the browser). The old download `~/wm-ultra-fluidd-acepro-panel` is no longer used and is left in place; the panel's own update watcher (`wm-panel-update`) is taken out once, and an old `[update_manager wm-ultra-fluidd-acepro-panel]` entry in `moonraker.conf` is taken out too (copies kept).
 - **Screen boards (own version, S1.0.0 and up):** the screen has its own version in `SCREEN_VERSION`, a separate series from the Pi. `./installer.sh --update` updates a board that is behind by itself, and skips it when the Pi is older than the board's `SCREEN_NEEDS_PI` line. Set up with: run `./installer.sh --board add` once on the Pi (with `t13dp@<board-ip>`, or without: then it takes the board that announced itself, the one the chamber light points to; the Pi install and update also offer it when such a board is not added yet). It asks for the board's password once and puts the Pi's ssh key on the board. After that `./installer.sh --update-boards` runs the board's own Update (the same script the Update button on its screen runs). Only boards you add are ever touched. The Pi's Update (Fluidd or the screen) updates them after the installer update. **Versions:** the installer saves the Pi, screen and panel versions in Moonraker's database (`wondermaker/versions`). The screen board's **More > System** page shows them as one line (Pi, Screen, Panel) together with the Pi's temperature, power, Klipper and Fluidd state, read from the Pi through Moonraker. The Fluidd Toolheads card shows the same line with an **Update now** button (Pi and screen together, never during a print) and, since 2.47.4 (panel 1.29.1, F-336), a **Check update** button that asks GitHub right away if a new version exists. Since 2.47.4 (F-335) the card's material list shows 220 C for every PLA type. Since 2.47.5 (F-337, screen S1.5.7) a screen board keeps the ZR Tools print view when a print pauses (a tangle, a runout): the install and every screen update set `auto_open_extrude: False` in `KlipperScreen.conf` once, unless you chose a value on the screen's settings page (since 2.47.6, B-113, also when the update was started by the Update button on the screen).
 - **Everything at once:** `./installer.sh --update-all`, or the **Update Pi** button on the screen (More page): it lists what is new (installer, Fluidd panel) and offers **Not now** or **Update now**.
 - **Doctor** (`./installer.sh --doctor`) checks all three against GitHub and offers to update what is behind. It skips quietly when the Pi has no internet.
@@ -1249,11 +1249,11 @@ Three things get new versions on GitHub: this installer, the Fluidd panel (the A
 
 If you have an Anycubic ACE Pro (feeder and dryer), the install asks **"Do you have an Anycubic ACE Pro to connect?"** (default no). Answer yes there, or add it later from the menu (Add-ons) or with `./installer.sh --update --acepro on`. The ACE Pro is only used to load, unload and dry filament; the four toolheads still do the switching.
 
-The ACE Pro driver and its config belong to the project [wm-ultra-fluidd-acepro-panel](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel). This installer downloads it to `~/wm-ultra-fluidd-acepro-panel` (updated with `git pull` on every `--update`) and runs **its own installer** with the default answers, so you get what that project's README describes: the driver linked into Klipper's `extras` (`ace`, `temperature_ace.py`, `virtual_pins.py`), the four config files `rpi_ace_driver.cfg`, `rpi_ace.cfg`, `rpi_endless.cfg`, `rpi_stats.cfg` with their include lines in `printer.cfg`, and the endless-spool macros. Keep the downloaded folder: the links point into it. Klipper loads the driver at its next restart, and the ACE Pro is plugged into a USB port of the Pi. The Fluidd Toolheads panel itself is installed by this installer in any case; the ACE parts of that panel appear once Klipper reports an ACE.
+The ACE Pro driver and its config are in `panel/` of this repository (since 2.48.0; before, they were downloaded from [wm-ultra-fluidd-acepro-panel](https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel)). This installer runs **the panel's own installer** (`panel/installer.sh`) with the default answers: the driver linked into Klipper's `extras` (`ace`, `temperature_ace.py`, `virtual_pins.py`, pointing into `~/wm_ultra_vanilla_klipper/panel/extras`), the four config files `rpi_ace_driver.cfg`, `rpi_ace.cfg`, `rpi_endless.cfg`, `rpi_stats.cfg` with their include lines in `printer.cfg`, and the endless-spool macros. The first 2.48.0 update moves the three links from the old folder to `panel/`. Klipper loads the driver at its next restart, and the ACE Pro is plugged into a USB port of the Pi. The Fluidd Toolheads panel itself is installed by this installer in any case; the ACE parts of that panel appear once Klipper reports an ACE.
 
 Without an ACE Pro none of this is installed. The Doctor checks the folder, the config and the link, and Fix everything repairs them.
 
-**Remove it:** Uninstall → Anycubic ACE Pro, or `./installer.sh --remove acepro`. It runs the project's uninstaller and then removes anything left: the four config files and their include lines (a copy of `printer.cfg` is kept as `printer.cfg.wm-before-acepro-removal-<time>`), the links in Klipper's `extras`, the downloaded `~/wm-ultra-fluidd-acepro-panel` and its saved settings file. It asks whether to also delete `~/acepro-backup`, the saved copies the ACE installer made (they are the only way to bring the ACE install back; Erase everything deletes them). The Fluidd panel stays: it works without an ACE. Klipper needs a restart afterwards.
+**Remove it:** Uninstall → Anycubic ACE Pro, or `./installer.sh --remove acepro`. It runs the project's uninstaller and then removes anything left: the four config files and their include lines (a copy of `printer.cfg` is kept as `printer.cfg.wm-before-acepro-removal-<time>`), the links in Klipper's `extras`, the old download `~/wm-ultra-fluidd-acepro-panel` if it is still there (`panel/` of this repository is never deleted) and its saved settings file. It asks whether to also delete `~/acepro-backup`, the saved copies the ACE installer made (they are the only way to bring the ACE install back; Erase everything deletes them). The Fluidd panel stays: it works without an ACE. Klipper needs a restart afterwards.
 
 ## Spoolman (optional add-on)
 

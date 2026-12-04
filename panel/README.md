@@ -1,5 +1,7 @@
 <div align="center">
 
+> **Since 2.48.0 this project lives inside [WM_Ultra_Vanilla_Klipper](https://github.com/ducati1198/WM_Ultra_Vanilla_Klipper) as the folder `panel/`.** On a Raspberry Pi set up with that installer you do not clone or run anything here yourself: the Pi installer installs the Fluidd panel from `panel/fluidd/` and runs `panel/installer.sh` for the ACE Pro, and its one Update entry keeps both on the same release. The commands below (run from `~/wm_ultra_vanilla_klipper/panel`) are for checks and repairs.
+
 # WonderMaker ZR Ultra / Ultra-S: Fluidd Toolheads panel, for the ACE Pro or without it
 
 **Use an Anycubic ACE Pro as the filament feeder and dryer of a WonderMaker ZR Ultra, and control it from the WonderMaker Toolheads card in Fluidd. No ACE Pro? The panel and the endless-spool option work without it.**

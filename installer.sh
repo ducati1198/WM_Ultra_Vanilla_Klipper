@@ -58,7 +58,7 @@
 # ./installer.sh --webcam-setup        ask the camera questions again and rewrite crowsnest.conf (a copy of the old one is kept)
 # ./installer.sh --shaketune on|off    Klippain Shake&Tune (input shaper and vibration graphs, by Frix-x). On by default in a new install (not asked); --shaketune off skips it
 # ./installer.sh --spoolman on|off     Spoolman (filament spool tracking, shown in Fluidd). Add-on only: not asked during the install
-# ./installer.sh --acepro on|off       Anycubic ACE Pro (feeder and dryer): its Klipper driver and config from the project wm-ultra-fluidd-acepro-panel. Asked during the install; add it later with --update --acepro on, remove it with --remove acepro
+# ./installer.sh --acepro on|off       Anycubic ACE Pro (feeder and dryer): its Klipper driver and config from panel/ in this repository (the former project wm-ultra-fluidd-acepro-panel. Asked during the install; add it later with --update --acepro on, remove it with --remove acepro)
 # ./installer.sh --status              one read-only page: services, Klipper, Pi health, CAN ids, add-ons, newest backup
 # ./installer.sh --system-info         read-only: host name, time zone, clock, addresses, Wi-Fi
 # ./installer.sh --set-timezone NAME   for example America/Toronto (asks first)
@@ -1301,29 +1301,21 @@ do_load_cell() {   # ./installer.sh --load-cell and Advanced > Load cell board: 
     bash "$CELL_DIR/install.sh"
 }
 
-panel_get() {  # sets PANEL_ZIP and PANEL_FROM: the newest panel from the panel repository, else the copy in this repository
+panel_get() {  # sets PANEL_ZIP and PANEL_FROM. 2.48.0: the Fluidd panel is part of this repository (panel/fluidd), so a printer gets exactly the panel of the release it updates to (no download from the panel repository's main any more)
     [ -n "$PANEL_ZIP" ] && return 0
-    if [ "$DRY" = 1 ] && [ -z "${WM_TEST_PANEL_DIR:-}" ]; then PANEL_FROM="github.com/$PANEL_REPO"; echo -e "  ${DIM}would download the newest Fluidd panel from $PANEL_REPO (checksum checked)${NC}"; return 0; fi   # a dry run downloads nothing and must not report a failed download
-    local tmp="$BACKUP_ROOT/.panel-dl"; local name="" api raw
-    if [ "$TESTING" = 1 ]; then
-        if [ -n "${WM_TEST_PANEL_DIR:-}" ]; then name="$(ls "$WM_TEST_PANEL_DIR"/*.zip 2>/dev/null | head -1)"; [ -n "$name" ] && PANEL_ZIP="$name" && PANEL_FROM="the panel repository (test)" && return 0; fi
-    elif [ "$DRY" != 1 ]; then
-        mkdir -p "$tmp"; rm -f "$tmp"/*
-        api="https://api.github.com/repos/$PANEL_REPO/contents/fluidd?ref=main"
-        raw="https://raw.githubusercontent.com/$PANEL_REPO/main/fluidd"
-        name="$(curl -fsS -m 15 "$api" 2>/dev/null | python3 -c 'import sys,json
-try: print(next(f["name"] for f in json.load(sys.stdin) if f["name"].endswith(".zip")))
-except Exception: pass' 2>/dev/null)"
-        if [ -n "$name" ] && curl -fsSL -m 120 -o "$tmp/$name" "$raw/$name" && curl -fsSL -m 20 -o "$tmp/$name.sha256" "$raw/$name.sha256" \
-           && ( cd "$tmp" && sha256sum -c "$name.sha256" >/dev/null 2>&1 ) \
-           && python3 -c 'import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);assert "index.html" in z.namelist()' "$tmp/$name" 2>/dev/null; then
-            PANEL_ZIP="$tmp/$name"; PANEL_FROM="github.com/$PANEL_REPO ($name)"
-            print_success "Latest Fluidd panel downloaded from $PANEL_REPO (checksum ok)"; return 0
-        fi
-        print_warning "Could not get a verified panel from $PANEL_REPO."
+    if [ "$TESTING" = 1 ] && [ -n "${WM_TEST_PANEL_DIR:-}" ]; then
+        local tz; tz="$(ls "$WM_TEST_PANEL_DIR"/*.zip 2>/dev/null | head -1)"; [ -n "$tz" ] && PANEL_ZIP="$tz" && PANEL_FROM="the panel folder (test)" && return 0
     fi
-    print_error "The Fluidd panel could not be downloaded from $PANEL_REPO."
-    echo "  Without internet the web page cannot be installed. Connect the Pi to the network, then run: ./installer.sh --update"
+    local d="$REPO_DIR/panel/fluidd" zip name
+    zip="$(ls "$d"/*.zip 2>/dev/null | head -1)"; name="$(basename "${zip:-none}")"
+    if [ -n "$zip" ] && [ -f "$zip.sha256" ] && ( cd "$d" && sha256sum -c "$name.sha256" >/dev/null 2>&1 ) \
+       && python3 -c 'import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);assert "index.html" in z.namelist()' "$zip" 2>/dev/null; then
+        PANEL_ZIP="$zip"; PANEL_FROM="this installer (panel/fluidd/$name)"
+        [ "$DRY" = 1 ] || print_success "Fluidd panel build found in this installer (panel/fluidd/$name, checksum ok)"
+        return 0
+    fi
+    print_error "The Fluidd panel build in $d is missing or damaged (checksum)."
+    echo "  Get the installer files again: cd $REPO_DIR && git pull, then run ./installer.sh --update"
     return 1
 }
 
@@ -2044,13 +2036,15 @@ step_spoolman() {
 }
 
 # ---------------------------------------------------------------------------
-# Anycubic ACE Pro (feeder and dryer). Its Klipper driver and config belong to another project, wm-ultra-fluidd-acepro-panel
+# Anycubic ACE Pro (feeder and dryer). Its Klipper driver and config belong to the panel project (formerly wm-ultra-fluidd-acepro-panel, in panel/ since 2.48.0)
 # (the same one that makes the Fluidd Toolheads panel). That project has its own installer, so this runs it with its default
 # answers (ACE Pro yes, load spools automatically, endless-spool macros, no Klipper restart: this installer does that).
-# The driver is linked into Klipper from the downloaded folder, so ~/wm-ultra-fluidd-acepro-panel must stay.
+# The driver is linked into Klipper from that folder. 2.48.0: the project lives in this repository as panel/ (Klipper's links point into
+# ~/wm_ultra_vanilla_klipper/panel/extras); the old download ~/wm-ultra-fluidd-acepro-panel is no longer used and is left in place.
 # ---------------------------------------------------------------------------
 ACE_REPO_URL="https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel"
-ace_dir() { echo "$HOME_DIR/wm-ultra-fluidd-acepro-panel"; }
+ace_dir() { if [ "$TESTING" = 1 ]; then echo "$HOME_DIR/wm-ultra-fluidd-acepro-panel"; else echo "$REPO_DIR/panel"; fi; }   # 2.48.0: the ACE Pro driver, its config and the panel installer are in this repository (panel/); tests keep a stub project in the test home
+ACE_OLD_DIR_NAME="wm-ultra-fluidd-acepro-panel"   # the folder that older versions downloaded; left in place (unused) after 2.48.0
 ace_cfg_files="rpi_ace_driver.cfg rpi_ace.cfg rpi_endless.cfg rpi_stats.cfg"
 ace_run_installer() {   # MODE [ANSWERS fed to its questions; none = its defaults]
     ( cd "$(ace_dir)" && printf '%b' "${2:-}" | ACE_INSTALL_HOME="$HOME_DIR" ACE_KLIPPER_DIR="$HOME_DIR/klipper" ACE_CONFIG_DIR="$HOME_DIR/printer_data/config" ACE_INSTALLER_TEST="$TESTING" bash ./installer.sh "$1" )
@@ -2059,22 +2053,20 @@ ace_installed() { [ -f "$HOME_DIR/printer_data/config/rpi_ace.cfg" ] && grep -qE
 step_acepro() {
     [ "$WANT_ACEPRO" = 1 ] || return 0
     print_header "Step 12h: Anycubic ACE Pro"
-    why "Adds the ACE Pro driver for Klipper and its config files (rpi_ace_driver.cfg, rpi_ace.cfg, rpi_endless.cfg, rpi_stats.cfg). They come from the project wm-ultra-fluidd-acepro-panel, by running its own installer. Klipper loads the driver after it restarts. The ACE Pro is only used to load, unload and dry filament (the four toolheads do the switching)."
+    why "Adds the ACE Pro driver for Klipper and its config files (rpi_ace_driver.cfg, rpi_ace.cfg, rpi_endless.cfg, rpi_stats.cfg). They come from this repository (panel/, the ACE Pro and Fluidd panel project), by running its own installer. Klipper loads the driver after it restarts. The ACE Pro is only used to load, unload and dry filament (the four toolheads do the switching)."
     local dir cfgd="$HOME_DIR/printer_data/config" mode=--install; dir="$(ace_dir)"
-    if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would run: download $ACE_REPO_URL to ~/wm-ultra-fluidd-acepro-panel (or update it), then run its installer.sh with the default answers${NC}"; return 0; fi
+    if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would run the ACE Pro installer of this repository (panel/installer.sh) with the default answers; Klipper's ACE links then point into panel/extras${NC}"; return 0; fi
     [ -d "$HOME_DIR/klipper/klippy/extras" ] && [ -f "$cfgd/printer.cfg" ] || { warn_later "ACE Pro: Klipper or printer.cfg is not there yet. Run ./installer.sh --update --acepro on once they are."; return 0; }
     if [ "$TESTING" = 1 ]; then
         [ -d "$dir" ] || { [ -n "${WM_TEST_ACEPRO_SRC:-}" ] && [ -d "$WM_TEST_ACEPRO_SRC" ] && cp -a "$WM_TEST_ACEPRO_SRC" "$dir"; } || { warn_later "ACE Pro: could not get the project (test)."; return 0; }
-    elif [ -d "$dir/.git" ]; then git -C "$dir" pull -q --ff-only 2>/dev/null || panel_pull_failed "$dir"
-    elif [ ! -e "$dir" ]; then git clone -q --depth 1 "$ACE_REPO_URL" "$dir" || { warn_later "ACE Pro: could not download $ACE_REPO_URL (network?). Run ./installer.sh --update --acepro on to retry."; return 0; }
-    else warn_later "ACE Pro: $dir exists but is not a git copy. Move it away and run ./installer.sh --update --acepro on."; return 0; fi
-    [ -f "$dir/installer.sh" ] || { warn_later "ACE Pro: $dir has no installer.sh."; return 0; }
-    record "HOMEDIR wm-ultra-fluidd-acepro-panel"
+    fi
+    [ -f "$dir/installer.sh" ] || { warn_later "ACE Pro: $dir has no installer.sh. Get the installer files again: cd $REPO_DIR && git pull, then ./installer.sh --update --acepro on."; return 0; }
+    [ "$TESTING" = 1 ] && record "HOMEDIR wm-ultra-fluidd-acepro-panel"
     [ -f "$cfgd/rpi-ultra-install.conf" ] && mode=--update
     if ace_run_installer "$mode" && ace_installed; then
         tr -d '[:space:]' < "$dir/VERSION" > "$BACKUP_ROOT/panel.version" 2>/dev/null   # what scripts/pi_update.sh --panel compares with
         print_success "ACE Pro driver and config are installed. Klipper loads them at its next restart; plug the ACE Pro into a USB port of the Pi."
-    else warn_later "ACE Pro: the project's installer did not finish. Run it yourself and read its messages: cd ~/wm-ultra-fluidd-acepro-panel && ./installer.sh"; fi
+    else warn_later "ACE Pro: the project's installer did not finish. Run it yourself and read its messages: cd $(ace_dir) && ./installer.sh"; fi
 }
 
 migrate_installer_folder() {   # the installer folder used to be ~/WM_Ultra_Vanilla_Klipper: move it to lower case, no capital-letter name is left behind (F-242)
@@ -2085,6 +2077,10 @@ migrate_installer_folder() {   # the installer folder used to be ~/WM_Ultra_Vani
     if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would rename the installer folder ~/WM_Ultra_Vanilla_Klipper to ~/wm_ultra_vanilla_klipper (no capital-letter name is kept)${NC}"; return 0; fi
     if mv "$old" "$new" 2>/dev/null; then
         REPO_DIR="$new"; SCRIPT_DIR="$new"; MOONRAKER_CHANGED=1
+        local l t; for l in ace temperature_ace.py virtual_pins.py; do   # 2.48.0: Klipper's ACE links point into panel/ of this folder, so they follow the new name
+            l="$HOME_DIR/klipper/klippy/extras/$l"; [ -L "$l" ] || continue; t="$(readlink "$l")"
+            case "$t" in "$old"/*) ln -sfn "$new${t#"$old"}" "$l" ;; esac
+        done
         print_info "The installer folder is now ~/wm_ultra_vanilla_klipper (no capital letters). The old capital-letter name is gone; the Fluidd update entry and the update service follow the new folder. Old commands that say ~/WM_Ultra_Vanilla_Klipper now need ~/wm_ultra_vanilla_klipper."
     else warn_later "Could not rename ~/WM_Ultra_Vanilla_Klipper to ~/wm_ultra_vanilla_klipper. Do it by hand: mv ~/WM_Ultra_Vanilla_Klipper ~/wm_ultra_vanilla_klipper, then ./installer.sh --update."; fi
 }
@@ -2143,24 +2139,21 @@ step_pi_updater() {   # Fluidd's Update button for this installer: Moonraker onl
     rm -f "$pth" "$svc"
     print_success "Fluidd's Update button for this installer now also applies the update (wm-pi-update service; log: ~/wm-pi-update.log)"
 }
-step_panel_updater() {   # Fluidd's Update button for the panel project: Moonraker only does "git pull"; wm-panel-update.path sees it and runs scripts/pi_update.sh --panel
-    local pd; pd="$(ace_dir)"
-    [ -d "$pd/.git" ] && [ -d "$REPO_DIR/.git" ] && [ -f "$REPO_DIR/scripts/pi_update.sh" ] || return 0
-    local user; user="$(id -un)"
-    local pth svc; pth="$(mktemp)"; svc="$(mktemp)"
-    printf '[Unit]\nDescription=Apply the Fluidd panel (ACE Pro) update after Fluidd downloaded it\n\n[Path]\nPathModified=%s/.git/logs/HEAD\nUnit=wm-panel-update.service\n\n[Install]\nWantedBy=multi-user.target\n' "$pd" > "$pth"
-    printf '[Unit]\nDescription=WM Ultra installer: apply a Fluidd panel update that Fluidd downloaded (log: ~/wm-pi-update.log)\n\n[Service]\nType=oneshot\nUser=%s\nEnvironment=HOME=%s\nWorkingDirectory=%s\nExecStart=/bin/bash %s/scripts/pi_update.sh --panel\n' "$user" "$HOME_DIR" "$REPO_DIR" "$REPO_DIR" > "$svc"
-    if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would install wm-panel-update.path and wm-panel-update.service (only used when the panel project is updated on its own; the one Update entry of this installer does the rest)${NC}"; rm -f "$pth" "$svc"; return 0; fi
-    if [ "$TESTING" = 1 ]; then mkdir -p "$HOME_DIR/.wm-units"; cp "$pth" "$HOME_DIR/.wm-units/wm-panel-update.path"; cp "$svc" "$HOME_DIR/.wm-units/wm-panel-update.service"; fi
-    if ! cmp -s "$pth" /etc/systemd/system/wm-panel-update.path 2>/dev/null || ! cmp -s "$svc" /etc/systemd/system/wm-panel-update.service 2>/dev/null || [ "$TESTING" = 1 ]; then
-        SUDO install -m 644 "$pth" /etc/systemd/system/wm-panel-update.path
-        SUDO install -m 644 "$svc" /etc/systemd/system/wm-panel-update.service
-        record "FILE /etc/systemd/system/wm-panel-update.path"; record "FILE /etc/systemd/system/wm-panel-update.service"
-        SUDO systemctl daemon-reload
-    fi
-    SUDO systemctl enable --now wm-panel-update.path
-    rm -f "$pth" "$svc"
-    print_success "The panel project's own update path is ready (wm-panel-update service; only used when that project is pulled on its own; log: ~/wm-pi-update.log). Fluidd's one Update entry is wm_ultra_vanilla_klipper."
+step_panel_updater() {   # 2.48.0: the panel is part of this repository, so its own update watcher (wm-panel-update.path/.service, 2.37.1 to 2.47.6) is not needed: taken out once, copies kept
+    local u had=0 bk="$ULTRA/installer/panel-update-units-$STAMP"
+    for u in wm-panel-update.path wm-panel-update.service; do [ -f "/etc/systemd/system/$u" ] && had=1; done
+    [ "$TESTING" = 1 ] && [ -f "$HOME_DIR/.wm-units/wm-panel-update.path" ] && had=1
+    [ "$had" = 1 ] || return 0
+    if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would take out wm-panel-update.path and wm-panel-update.service (the panel now comes with this installer; copies kept)${NC}"; return 0; fi
+    mkdir -p "$bk"
+    for u in wm-panel-update.path wm-panel-update.service; do
+        [ -f "/etc/systemd/system/$u" ] && cp "/etc/systemd/system/$u" "$bk/" 2>/dev/null
+        [ "$TESTING" = 1 ] && [ -f "$HOME_DIR/.wm-units/$u" ] && mv "$HOME_DIR/.wm-units/$u" "$bk/"
+    done
+    SUDO systemctl disable --now wm-panel-update.path
+    SUDO rm -f /etc/systemd/system/wm-panel-update.path /etc/systemd/system/wm-panel-update.service
+    SUDO systemctl daemon-reload
+    print_info "Took out the panel's own update watcher (wm-panel-update): the Fluidd panel now comes with this installer and its one Update entry. Copies: ${bk/#$HOME_DIR/~}"
 }
 step_remote() { step_obico; step_octoapp; step_octoeverywhere; }
 upd_wants() { [ -z "$ONLY_ADDON" ] || [ "$ONLY_ADDON" = "$1" ]; }   # --update --only-addon NAME runs just that add-on
@@ -2362,11 +2355,11 @@ step_fluidd_categories() {   # runs once Klipper is up (the macro names are only
     print_header "Fluidd macro categories"
     why "Fluidd lists every macro in one long row. Klipper is running now, so the macros are known and can be put into coloured categories. Nothing needs to be opened in Fluidd first. A macro you moved, recoloured, renamed or hid yourself is never changed."
     if [ "$(klippy_state)" != ready ]; then
-        warn_later "The Fluidd macro categories are not set up: Klipper is not ready. When it is, run: cd ~/wm-ultra-fluidd-acepro-panel && ./installer.sh --fluidd-categories"; return 0
+        warn_later "The Fluidd macro categories are not set up: Klipper is not ready. When it is, run: cd $(ace_dir) && ./installer.sh --fluidd-categories"; return 0
     fi
     local out; out="$(ace_run_installer --fluidd-categories 2>&1)"; echo "$out" | tail -4 | sed 's/^/  /'
     if api_get "/server/database/item?namespace=fluidd&key=macros" | grep -q '"stored"'; then print_success "Fluidd macro categories set up"
-    else warn_later "The Fluidd macro categories were not stored. Run: cd ~/wm-ultra-fluidd-acepro-panel && ./installer.sh --fluidd-categories"; fi
+    else warn_later "The Fluidd macro categories were not stored. Run: cd $(ace_dir) && ./installer.sh --fluidd-categories"; fi
 }
 
 questions() {
@@ -2375,7 +2368,7 @@ questions() {
     ask_yn "Install webcam support (crowsnest, as WonderMaker uses)?" y || WANT_CROWSNEST=0
     [ "$WANT_CROWSNEST" = 1 ] && camera_questions
     ask_yn "Install and activate timelapse (Moonraker timelapse + ffmpeg)?" y || WANT_TIMELAPSE=0
-    if [ "$WANT_ACEPRO" = ask ]; then   # the ACE Pro driver and config come from the wm-ultra-fluidd-acepro-panel project (downloaded)
+    if [ "$WANT_ACEPRO" = ask ]; then   # the ACE Pro driver and config come from panel/ in this repository (2.48.0)
         ask_yn "Do you have an Anycubic ACE Pro to connect (adds its Klipper driver and config)?" n && WANT_ACEPRO=1 || WANT_ACEPRO=0
     fi
     # Remote access (Obico, OctoApp, OctoEverywhere) is not asked here: each needs an account and its own questions.
@@ -3406,7 +3399,7 @@ do_update_all() {   # download everything newer, apply it, then update the board
     if print_active; then die_with_fix "a print is running or paused." "update after the print: ./installer.sh --update-all"; fi
     local d; d="$(ace_dir)"
     if [ -d "$REPO_DIR/.git" ]; then git -C "$REPO_DIR" pull -q --ff-only 2>/dev/null && print_success "Installer files are current." || print_warning "Could not update $REPO_DIR (network, or local changes). Using the copy that is there."; fi
-    if [ -d "$d/.git" ]; then git -C "$d" pull -q --ff-only 2>/dev/null && print_success "Fluidd panel files are current." || panel_pull_failed "$d"; fi
+    if [ "$d" != "$REPO_DIR/panel" ] && [ -d "$d/.git" ]; then git -C "$d" pull -q --ff-only 2>/dev/null && print_success "Fluidd panel files are current." || panel_pull_failed "$d"; fi   # 2.48.0: panel/ comes with this repository
     if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would run ./installer.sh --update --yes with the new files, then update the screen boards${NC}"; return 0; fi
     local rc=0
     bash "$REPO_DIR/installer.sh" --update --yes || rc=$?
@@ -3702,7 +3695,7 @@ do_doctor() {
         else doc_bad "Spoolman is downloaded but its service is not running" "journalctl -u Spoolman -n 30"; offer_fix "start Spoolman" bash -c "sudo systemctl enable --now Spoolman"; fi
     fi
     if [ "$WANT_ACEPRO" = 1 ]; then
-        if [ ! -d "$(ace_dir)" ]; then doc_bad "the ACE Pro project is missing (~/wm-ultra-fluidd-acepro-panel)" "Klipper's ACE driver is linked from that folder."; offer_fix "download it and install the ACE Pro driver and config" step_acepro
+        if [ ! -d "$(ace_dir)" ]; then doc_bad "the ACE Pro files are missing ($(ace_dir))" "Klipper's ACE driver is linked from that folder. Get the installer files again: cd $REPO_DIR && git pull"; offer_fix "install the ACE Pro driver and config" step_acepro
         elif ! ace_installed || [ ! -L "$HOME_DIR/klipper/klippy/extras/ace" ]; then doc_bad "the ACE Pro driver or its config is not set up (rpi_ace.cfg, the include line or the link in Klipper's extras)" "The ACE Pro does not work until it is."; offer_fix "run the ACE Pro installer again" step_acepro
         else doc_ok "ACE Pro driver and config are in place"; fi
     fi
@@ -4178,7 +4171,8 @@ do_remove_addon_core() {
             fi
             local af; for af in $ace_cfg_files rpi-ultra-install.conf; do [ -e "$cfgd/$af" ] && rm_path "$cfgd/$af"; done
             for af in ace temperature_ace.py virtual_pins.py; do [ -L "$HOME_DIR/klipper/klippy/extras/$af" ] && rm -f "$HOME_DIR/klipper/klippy/extras/$af"; done
-            rm_path "$adir"
+            [ "$adir" = "$REPO_DIR/panel" ] || rm_path "$adir"   # 2.48.0: panel/ is part of this installer and is never deleted
+            [ -d "$HOME_DIR/$ACE_OLD_DIR_NAME" ] && [ "$adir" != "$HOME_DIR/$ACE_OLD_DIR_NAME" ] && rm_path "$HOME_DIR/$ACE_OLD_DIR_NAME"   # the old download of older versions
             moonraker_drop_update_section wm-ultra-fluidd-acepro-panel
             if [ -d "$bk" ]; then
                 if [ "${REMOVE_DATA:-0}" = 1 ]; then rm_path "$bk"
@@ -4424,7 +4418,7 @@ menu_updates() {
 menu_addons() {
     local k items=(webcam timelapse shell-command shaketune spoolman acepro obico octoapp octoeverywhere zr-tools)
     declare -A label=([screen]="Touchscreen (KlipperScreen)" [shaketune]="Klippain Shake&Tune" [spoolman]="Spoolman (filament spools)" [acepro]="Anycubic ACE Pro (feeder, dryer)" [network-manager]="NetworkManager (Network panel)" [webcam]="Webcam (crowsnest)" [timelapse]="Timelapse" [shell-command]="Klipper gcode shell command" [obico]="Obico for Klipper" [octoapp]="OctoApp" [octoeverywhere]="OctoEverywhere" [zr-tools]="ZR Tools macros (screen board)")
-    declare -A help=([acepro]="Klipper driver and config for the ACE Pro, from wm-ultra-fluidd-acepro-panel" [spoolman]="Filament spool tracking, shown in Fluidd (port 7912)" [shaketune]="Input shaper and vibration graphs (by Frix-x)" [network-manager]="Wi-Fi choice on the screen. Can drop the network until a reboot" [screen]="Screen plugged into the Pi, with the ZR Tools page" [webcam]="USB camera streams for Fluidd" [timelapse]="Moonraker timelapse + ffmpeg" [shell-command]="RUN_SHELL_COMMAND: run Linux commands from G-code" [obico]="Remote view and failure detection (obico.io account)" [octoapp]="Phone app notifications and control" [octoeverywhere]="Remote access, webcam and notifications (free account)" [zr-tools]="For the WonderMaker screen board: checks, then installs what is missing")
+    declare -A help=([acepro]="Klipper driver and config for the ACE Pro, from panel/ in this installer" [spoolman]="Filament spool tracking, shown in Fluidd (port 7912)" [shaketune]="Input shaper and vibration graphs (by Frix-x)" [network-manager]="Wi-Fi choice on the screen. Can drop the network until a reboot" [screen]="Screen plugged into the Pi, with the ZR Tools page" [webcam]="USB camera streams for Fluidd" [timelapse]="Moonraker timelapse + ffmpeg" [shell-command]="RUN_SHELL_COMMAND: run Linux commands from G-code" [obico]="Remote view and failure detection (obico.io account)" [octoapp]="Phone app notifications and control" [octoeverywhere]="Remote access, webcam and notifications (free account)" [zr-tools]="For the WonderMaker screen board: checks, then installs what is missing")
     while true; do
         echo; echo "  Add-ons"
         local n=0; for k in "${items[@]}"; do n=$((n+1)); menu_item "$n" "${label[$k]}" "[$(addon_status "$k")] ${help[$k]}"; done
