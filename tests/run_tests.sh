@@ -1183,17 +1183,17 @@ sec "== pre-flight"
 check "no internet: install refused before changing anything" "! WM_TEST_NO_NET=1 WM_HOME=$T/pf WM_INSTALLER_TEST=1 WM_ASSUME_YES=1 bash $ROOT/installer.sh --from-github --model ultra && [ ! -d $T/pf/klipper ]"
 check "under-voltage is reported" "WM_TEST_THROTTLED=0x50005 WM_TEST_CANQUERY=$T/can_ok.txt inst $T/pf2 --from-github --model ultra | grep -q 'under-voltage'"
 
-sec "== panel comes from the panel repository"
+sec "== panel comes from panel/fluidd of this repository (2.48.0)"
 mkdir -p "$T/pnl"; python3 - "$T/pnl/fluidd-new.zip" <<'PY'
 import sys, zipfile
 z = zipfile.ZipFile(sys.argv[1], "w"); z.writestr("index.html", "<html>NEWEST-PANEL</html>"); z.close()
 PY
 P1="$T/p1"; mkdir -p "$P1"; WM_TEST_PANEL_DIR="$T/pnl" inst "$P1" --from-github --model ultra --no-start > "$T/p1.out"
-check "newest panel from the panel repository is installed" "grep -q NEWEST-PANEL $P1/fluidd/index.html && grep -q 'panel repository' $T/p1.out"
+check "the panel build of panel/fluidd is installed (2.48.0)" "grep -q NEWEST-PANEL $P1/fluidd/index.html && grep -q 'panel/fluidd' $T/p1.out"
 P2="$T/p2"; mkdir -p "$P2"; inst "$P2" --from-github --model ultra --no-start > "$T/p2.out"
 check "default test panel installed" "grep -q -i fluidd $P2/fluidd/index.html"
 P3="$T/p3"; mkdir -p "$P3"; WM_TEST_PANEL_DIR="$T/nonexistent" WM_HOME="$P3" WM_INSTALLER_TEST=1 WM_ASSUME_YES=1 bash "$ROOT/installer.sh" --from-github --model ultra --no-start > "$T/p3.out" 2>&1
-check "panel download fails: install goes on, tells how to retry" "[ -d $P3/klipper/klippy ] && [ ! -f $P3/fluidd/index.html ] && grep -q 'installer.sh --update' $T/p3.out"
+check "panel build missing: install goes on, tells how to get it back (git pull, --update)" "[ -d $P3/klipper/klippy ] && [ ! -f $P3/fluidd/index.html ] && grep -q 'installer.sh --update' $T/p3.out"
 inst "$P2" --update > "$T/p2u.out"
 check "update: panel already latest, nothing replaced" "grep -q 'already the latest' $T/p2u.out"
 WM_TEST_PANEL_DIR="$T/pnl" inst "$P2" --update > "$T/p2v.out"

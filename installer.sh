@@ -1303,8 +1303,11 @@ do_load_cell() {   # ./installer.sh --load-cell and Advanced > Load cell board: 
 
 panel_get() {  # sets PANEL_ZIP and PANEL_FROM. 2.48.0: the Fluidd panel is part of this repository (panel/fluidd), so a printer gets exactly the panel of the release it updates to (no download from the panel repository's main any more)
     [ -n "$PANEL_ZIP" ] && return 0
-    if [ "$TESTING" = 1 ] && [ -n "${WM_TEST_PANEL_DIR:-}" ]; then
-        local tz; tz="$(ls "$WM_TEST_PANEL_DIR"/*.zip 2>/dev/null | head -1)"; [ -n "$tz" ] && PANEL_ZIP="$tz" && PANEL_FROM="the panel folder (test)" && return 0
+    if [ "$TESTING" = 1 ] && [ -n "${WM_TEST_PANEL_DIR:-}" ]; then   # tests: a stand-in for panel/fluidd; an empty one acts as a missing build
+        local tz; tz="$(ls "$WM_TEST_PANEL_DIR"/*.zip 2>/dev/null | head -1)"
+        if [ -n "$tz" ]; then PANEL_ZIP="$tz"; PANEL_FROM="the panel folder panel/fluidd (test)"; return 0; fi
+        print_error "The Fluidd panel build in panel/fluidd is missing or damaged (test)."
+        echo "  Get the installer files again: cd $REPO_DIR && git pull, then run ./installer.sh --update"; return 1
     fi
     local d="$REPO_DIR/panel/fluidd" zip name
     zip="$(ls "$d"/*.zip 2>/dev/null | head -1)"; name="$(basename "${zip:-none}")"
