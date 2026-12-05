@@ -105,9 +105,10 @@ check("handled names are remembered", set(h5) >= set(h3) | {"ACE_WM_DRY_START", 
 
 print("1.10.0 layout")
 ALLO = wmfc.RPI_CAL_MACROS + ["WM_CHAMBER_LIGHT", "WM_NOZZLE_CHANGE", "WM_UNLOAD_MENU", "WM_UNLOAD_STOP", "WM_EXTRUDER_SETUP", "ACE_WM_LOAD", "G29",
-                              "SET_GCODE_OFFSET", "Z_OFFSET_APPLY_PROBE", "Z_OFFSET_APPLY_ENDSTOP", "WM_BED_SOAK"]
+                              "SET_GCODE_OFFSET", "Z_OFFSET_APPLY_PROBE", "Z_OFFSET_APPLY_ENDSTOP", "WM_BED_SOAK", "WM_NOZZLE_CLEAN"]
 vo, ho, ro = wmfc.plan(ALLO, None, [], now_ms=1000)
-check("all 26 Pi calibration macros land in RPI Calibration (F-339: WM_CHAMBER_PID too), Extruder Setup too", all(cat_of(vo, n) == "RPI Calibration" for n in wmfc.RPI_CAL_MACROS) and len(wmfc.RPI_CAL_MACROS) == 26 and "WM_CHAMBER_PID" in wmfc.RPI_CAL_MACROS and cat_of(vo, "WM_EXTRUDER_SETUP") == "RPI Calibration")
+check("all 27 Pi calibration macros land in RPI Calibration (F-339: WM_CHAMBER_PID, B-114: WM_ESTEP_CAL too), Extruder Setup too", all(cat_of(vo, n) == "RPI Calibration" for n in wmfc.RPI_CAL_MACROS) and len(wmfc.RPI_CAL_MACROS) == 27 and "WM_CHAMBER_PID" in wmfc.RPI_CAL_MACROS and "WM_ESTEP_CAL" in wmfc.RPI_CAL_MACROS and cat_of(vo, "WM_EXTRUDER_SETUP") == "RPI Calibration")
+check("B-114: WM_NOZZLE_CLEAN lands in WM Ultra Filament, WM_ESTEP_CAL in RPI Calibration", cat_of(vo, "WM_NOZZLE_CLEAN") == "WM Ultra Filament" and cat_of(vo, "WM_ESTEP_CAL") == "RPI Calibration")
 check("real macro names (no alias): Speed Test, Live Z Menu, Bed Warp Wait", [next(m for m in vo["stored"] if m["name"] == n)["alias"] for n in ["WM_AUTO_SPEED", "WM_LIVE_Z_MENU", "WM_BED_SOAK_MENU"]] == ["", "", ""])
 check("Unload Menu and Unload Stop are in WM Ultra Filament", cat_of(vo, "WM_UNLOAD_MENU") == "WM Ultra Filament" and next(m for m in vo["stored"] if m["name"] == "WM_UNLOAD_MENU")["alias"] == "" and cat_of(vo, "WM_UNLOAD_STOP") == "WM Ultra Filament")
 check("Chamber Light and Nozzle Change are in ZR Tools, purple, real names", all(cat_of(vo, n) == "ZR Tools" and next(m for m in vo["stored"] if m["name"] == n)["color"] == "#9c27b0" for n in ["WM_CHAMBER_LIGHT", "WM_NOZZLE_CHANGE"]) and next(m for m in vo["stored"] if m["name"] == "WM_CHAMBER_LIGHT")["alias"] == "")

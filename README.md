@@ -715,10 +715,10 @@ The Fluidd build in `panel/fluidd/` (since 2.48.0 part of this repository) adds 
 
 | Category | What is in it |
 |---|---|
-| RPI Calibration | every calibration of this installer (real macro names): First Run Calibration, Extruder Setup, Full Offset Calibration, Offsets Rapid, Tool Setter Position, Z Offsets Hot, Probe Calibrate, Nozzle Growth, Z Trim menu, Live Z menu, Bed Leveling, Bed Screws, Bed PID, **Chamber PID** (Ultra-S, 2.49.0), Nozzle PID, Input Shaper, Bed Warp Wait, Measure Bed Warp, Speed Test, Calibration Help |
+| RPI Calibration | every calibration of this installer (real macro names): First Run Calibration, Extruder Setup, Full Offset Calibration, Offsets Rapid, Tool Setter Position, Z Offsets Hot, Probe Calibrate, Nozzle Growth, Z Trim menu, Live Z menu, Bed Leveling, Bed Screws, Bed PID, **Chamber PID** (Ultra-S, 2.49.0), Nozzle PID, Input Shaper, Bed Warp Wait, Measure Bed Warp, Speed Test, E-step, Calibration Help |
 | WM Factory Calibration | WonderMaker's own calibration macros (`G29`, `RAPID_MODE`, `CALIBRATE_*`, `SAVE_T_*` ...) |
 | WM Ultra Tool Change | `T0`..`T3`, `LOCK`, `UNLOCK`, `PARK_CURRENT_TOOL` ... |
-| WM Ultra Filament | `LOAD_FILAMENT`, `UNLOAD_FILAMENT`, `WIPE_NOZZLE` ..., Unload Menu, Unload Stop |
+| WM Ultra Filament | `LOAD_FILAMENT`, `UNLOAD_FILAMENT`, `WIPE_NOZZLE` ..., Unload Menu, Load Menu, Purge Menu, Nozzle Clean |
 | ZR Tools | `ZR_*`, Nozzle Change, Chamber Light |
 | WM Ultra Print | `START_PRINT`, `PRINT_END`, `PAUSE`, `RESUME`, `CANCEL_PRINT` ... |
 | AcePro | `ACE_*`, endless spool, tool map, counters (with the ACE Pro add-on) |

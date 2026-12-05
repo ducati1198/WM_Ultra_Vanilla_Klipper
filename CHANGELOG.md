@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.49.1
+
+- **B-114: two macros had no Fluidd category (`panel/scripts/wm_fluidd_categories.py`, panel 1.30.2).** `WM_ESTEP_CAL` (E-step calibration) now goes into **RPI Calibration** and `WM_NOZZLE_CLEAN` (Nozzle Clean window) into **WM Ultra Filament**, as chosen by the user. Before, both showed in Fluidd without a category. A macro you moved yourself is still left alone. Test added in `panel/tests/test_fluidd_categories.py`.
+
 ## 2.49.0
 
 The ZR Ultra-S chamber heater can be PID-tuned and saved again, with windows like Bed PID, from Fluidd and from the screen board.

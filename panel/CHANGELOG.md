@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.30.2
+
+Release number 2.49.1. B-114: `WM_ESTEP_CAL` goes into **RPI Calibration** and `WM_NOZZLE_CLEAN` into **WM Ultra Filament** (`scripts/wm_fluidd_categories.py`); both had no category before.
+
 ## 1.30.1
 
 Release number 2.49.0. `scripts/wm_fluidd_categories.py`: the new `WM_CHAMBER_PID` (chamber heater PID, Ultra-S) goes into the **RPI Calibration** category.

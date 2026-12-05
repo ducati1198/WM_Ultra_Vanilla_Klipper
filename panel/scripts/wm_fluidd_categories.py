@@ -43,12 +43,12 @@ OFFSET_MACROS = ["WM_FULL_OFFSET_CAL", "WM_OFFSETS_ACCURATE", "WM_OFFSETS_RAPID"
 RPI_CAL_MACROS = OFFSET_MACROS + ["WM_FIRST_RUN_CAL", "WM_CAL_HELP", "WM_BED_LEVELING", "WM_SCREWS_CAL", "WM_BED_PID", "WM_CHAMBER_PID",
                                   "WM_NOZZLE_FULL_PID", "WM_VIBRATION_COMP", "WM_LIVE_Z_MENU", "WM_LIVE_Z_ZERO", "WM_BED_SOAK_MENU",
                                   "WM_BED_WARP_MEASURE", "WM_BED_WARP_STOP", "WM_AUTO_SPEED", "WM_AUTO_SPEED_VALIDATE",
-                                  "WM_EXTRUDER_SETUP"]
+                                  "WM_EXTRUDER_SETUP", "WM_ESTEP_CAL"]   # B-114: E-step calibration (2.24.0) had no category
 UNLOAD_MACROS = ["WM_UNLOAD_MENU", "WM_UNLOAD_STOP"]
 # Klippain Shake&Tune (installed by default by the Pi installer 2.29.0): its five commands get their own category (1.20.0).
 SHAKETUNE_MACROS = ["AXES_MAP_CALIBRATION", "AXES_SHAPER_CALIBRATION", "COMPARE_BELTS_RESPONSES", "CREATE_VIBRATIONS_PROFILE", "EXCITATE_AXIS_AT_FREQ"]
 # Windows opened from the Toolheads card and the touchscreen (1.17.0): purge, load, resume with another tool; the Extrude menu (1.24.0). Same category as the unload window.
-FILAMENT_MENUS = ["WM_PURGE_MENU", "WM_LOAD_MENU", "WM_RESUME_TOOL", "WM_EXTRUDE_MENU"]
+FILAMENT_MENUS = ["WM_PURGE_MENU", "WM_LOAD_MENU", "WM_RESUME_TOOL", "WM_EXTRUDE_MENU", "WM_NOZZLE_CLEAN"]   # B-114: Nozzle Clean window had no category
 # The Pi installer's printer tools that are not calibration: with WonderMaker's ZR tools (1.10.0; there is no
 # "Raspberry Pi" category any more). A WM_ macro that is in none of these lists stays uncategorized.
 ZR_PI_MACROS = ["WM_NOZZLE_CHANGE", "WM_CHAMBER_LIGHT"]
