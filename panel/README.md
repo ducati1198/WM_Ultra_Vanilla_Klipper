@@ -45,14 +45,13 @@ Details:
 
 ## Quick start
 
-The idea: this adds to the Klipper and Fluidd of a Raspberry Pi set up with wm-ultra-rpi. It adds config files, an ACE driver and a new Toolheads card; it never flashes anything. It is not made for the printer's factory software.
+The idea: this adds to the Klipper and Fluidd of a Raspberry Pi set up with [WM_Ultra_Vanilla_Klipper](https://github.com/ducati1198/WM_Ultra_Vanilla_Klipper). It adds config files, an ACE driver and a new Toolheads card; it never flashes anything. It is not made for the printer's factory software.
 
-1. **Have Klipper running on a Raspberry Pi** set up with [wm-ultra-rpi](https://github.com/ducati1198/wm-ultra-rpi) and log in over SSH as `t13dp`. This panel is made for that setup; it is not made for, and has not been run on, the printer's factory software or the original screen board.
-2. **Run the installer:**
+1. **Have Klipper running on a Raspberry Pi** set up with [WM_Ultra_Vanilla_Klipper](https://github.com/ducati1198/WM_Ultra_Vanilla_Klipper) and log in over SSH as `t13dp`. This panel is made for that setup; it is not made for, and has not been run on, the printer's factory software or the original screen board.
+2. **Nothing to download since 2.48.0:** the main installer installs the panel (answer the ACE Pro question, or run `./installer.sh --update --acepro on` in `~/wm_ultra_vanilla_klipper`). To open the panel's own installer menu by hand:
 
    ```bash
-   cd ~ && git clone https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel
-   cd wm-ultra-fluidd-acepro-panel && chmod +x installer.sh && ./installer.sh
+   cd ~/wm_ultra_vanilla_klipper/panel && ./installer.sh
    ```
 
    This opens the installer menu. Press **1** to install:
@@ -72,7 +71,7 @@ Optional: [pick toolheads inside OrcaSlicer](https://github.com/ducati1198/wm-or
 
 ## Everyday cheat sheet
 
-Run these in `~/wm-ultra-fluidd-acepro-panel`.
+Run these in `~/wm_ultra_vanilla_klipper/panel` (before 2.48.0: `~/wm-ultra-fluidd-acepro-panel`). An update of the main installer updates the panel too.
 
 | I want to... | Run | What happens to my data |
 |---|---|---|
@@ -277,19 +276,11 @@ Then, on the printer:
 ```bash
 sudo apt-get update
 sudo apt-get install -y git
-cd ~
-git clone https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel
-cd wm-ultra-fluidd-acepro-panel
-chmod +x installer.sh
+cd ~/wm_ultra_vanilla_klipper/panel   # since 2.48.0 the panel comes with WM_Ultra_Vanilla_Klipper; nothing to clone
 ./installer.sh
 ```
 
-> **"destination path 'wm-ultra-fluidd-acepro-panel' already exists"?** You already downloaded it once. Do not clone again. Update the folder instead:
->
-> ```bash
-> cd ~/wm-ultra-fluidd-acepro-panel
-> ./installer.sh --get-latest
-> ```
+> **An old `~/wm-ultra-fluidd-acepro-panel` folder?** It is the download from before 2.48.0. Since 2.48.0 it is left in place and no longer used (Klipper's ACE links point into `~/wm_ultra_vanilla_klipper/panel/extras`). Update with `cd ~/wm_ultra_vanilla_klipper && ./installer.sh --get-latest && ./installer.sh --update`.
 >
 > That only gets the newest files from GitHub and changes nothing else. To also apply the update to the printer, run `./installer.sh --update` afterwards (optional).
 >
@@ -532,7 +523,7 @@ Written for the day the printer is running again. Do them in this order, empty b
 - Load: the first load of a tool measures its tube (T0: 1038 mm), later loads feed fast and creep the last 60 mm to the tool head sensor, stop, and feed assist turns on. Tested on T0 to T3 (1.9.0).
 - ACE unplugged and plugged in again: the touchscreen and Fluidd window "ACE connection issue" closes by itself 10 s after the ACE is back (1.9.0).
 - Unload on T0, T1, T2 and T3: the tool is picked up by itself, the extruder pulls the tip, the ACE retracts, and the slot ends up empty. Auto-load is held off for 5 s afterwards (it was 90 s until 1.7.10). Measured on the printer: after an unload the slot goes to empty and stays empty, the ACE does not grip the old filament end again.
-- Tool head LEDs (`wm_tool_leds.cfg` in wm-ultra-rpi): blue with filament, red without.
+- Tool head LEDs (`wm_tool_leds.cfg` from the older wm-ultra-rpi project): blue with filament, red without.
 - Slot info (1.25.0): the colour, material and temperature of a head from the Toolheads card or the touchscreen are copied into its ACE slot, so Orca's filament sync shows real filaments (Orca generic filament ids, no "may not be compatible" warning).
 - Unload with the ACE Pro (1.25.0): the extruder and the ACE pull the filament out of the head together (`ACE_ROLLBACK_ASSIST`), up to 3 pulls checked by the head sensor; the ABS tip is cooled further and held longer.
 - ACE unplugged during use (1.25.0): one short line in the console, the traceback goes to klippy.log; saved variables are written safely (temp file, fsync, rename) and the Orca lane data waits for the end of a print.
@@ -610,8 +601,7 @@ How it works:
 ## 9. Update, undo and uninstall
 
 ```
-cd ~/wm-ultra-fluidd-acepro-panel && git pull
-./installer.sh --update
+cd ~/wm_ultra_vanilla_klipper && ./installer.sh --get-latest && ./installer.sh --update   # since 2.48.0 the main update also updates the panel
 ```
 
 `--update` keeps your tuned distances and speeds. Undo the last install or update with `./installer.sh --undo`. `--uninstall` removes the config files, the include lines and the driver links; WonderMaker's files are never touched. The Fluidd panel is put back by `--undo`.
@@ -649,7 +639,7 @@ Every backup of this installer is in one folder, `~/ultra-backup`, sorted by typ
 ## 11. Repository layout
 
 ```
-wm-ultra-fluidd-acepro-panel/
+panel/          (inside WM_Ultra_Vanilla_Klipper since 2.48.0; before: the repository wm-ultra-fluidd-acepro-panel)
 ├── installer.sh                    Installer (install, --update, --check, --repair, --undo, --uninstall, --dry-run)
 ├── VERSION, CHANGELOG.md           Version and what changed
 ├── config/

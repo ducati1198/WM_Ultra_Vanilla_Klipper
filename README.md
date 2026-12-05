@@ -547,7 +547,7 @@ Tested on a ZR Ultra-S: quick search, wide search at 10 mm, block middles, both 
 | Step | Fluidd (RPI Calibration) | Touchscreen (Calibrate) | Macro |
 |---|---|---|---|
 | All three, guided | Full Offset Calibration | Full offset calibration | `WM_FULL_OFFSET_CAL` |
-| 1. X and Y offsets | Offsets Accurate | Offsets: accurate | `WM_OFFSETS_ACCURATE` |
+| 1. X and Y offsets | Offsets Accurate | Offsets: accurate | `_WM_OFFSETS_ACCURATE` (hidden in Fluidd: it is step 1 of `WM_FULL_OFFSET_CAL`, or type it in the console) |
 | 2. Z offsets, hot | Z Offsets Hot | Hot Z offsets | `WM_OFFSETS_Z_HOT` |
 | 3. Nozzle heat growth | Nozzle Growth Calibration | Nozzle heat growth | `WM_NOZZLE_GROWTH_CAL` |
 | Fine adjustment per tool | Z Trim Menu | Z trim | `WM_Z_TRIM_MENU` |
@@ -566,7 +566,7 @@ Tested on a ZR Ultra-S: quick search, wide search at 10 mm, block middles, both 
 
 | Step | Macro | What happens | Time |
 |---|---|---|---|
-| 1. X and Y offsets, clean nozzles (Offsets Accurate) | `WM_OFFSETS_ACCURATE` | each nozzle is purged at 220 C and wiped, you remove the purged plastic, every tool is measured on the nozzle gauge | about 25 min |
+| 1. X and Y offsets, clean nozzles (Offsets Accurate) | `_WM_OFFSETS_ACCURATE` (step 1 of `WM_FULL_OFFSET_CAL`) | each nozzle is purged at 220 C and wiped, you remove the purged plastic, every tool is measured on the nozzle gauge | about 25 min |
 | 2. Z offset of every tool, hot (Z Offsets Hot) | `WM_OFFSETS_Z_HOT` | bed 60 C, each tool at 140 C, wiped, one touch that is not counted and then 5 counted touches at the bed centre, T0 first and again last as a check. Only the Z numbers are replaced | about 10 min |
 | 3. Nozzle heat growth, one time (Nozzle Growth Calibration) | `WM_NOZZLE_GROWTH_CAL` | T0 touches at 250 C (bed centre), at 140 C (2 mm to the left) and at 250 C again (2 mm to the right), so no touch lands on the small blob the first one leaves. The nozzle is wiped (slow and fast) again and again while it cools, and once more down to 140 C before it is parked. The growth per degree is saved and the correction switches on, and a last window shows the value | about 12 min |
 | After | first layer test print, then Z Trim Menu (`WM_Z_TRIM_MENU`) | print one square per tool head (ready-made OrcaSlicer project `Trim_Test_80x80.3mf` and STL files in [`first-layer-stl/`](first-layer-stl)), look at each square and correct with the trim window | |
@@ -586,7 +586,7 @@ Tested on a ZR Ultra-S: quick search, wide search at 10 mm, block middles, both 
 - How to read a square: a closed smooth surface where the lines just touch is good. Rough, see-through or with ridges between the lines is too close: use a plus trim. Lines that do not touch each other and lift easily is too far: use a minus trim.
 - Correct each square with the trim of its tool. When every square is off the same way, give every tool the same change.
 - Trims are saved on the printer and stay across tool changes and restarts.
-- In the console: `WM_Z_TRIM` shows the values, `WM_Z_TRIM T=1 Z=-0.02` sets one (the full value, not a step added to the last one).
+- `WM_Z_TRIM_MENU` opens the Z trim window. In the console: `_WM_Z_TRIM` shows the values, `_WM_Z_TRIM T=1 Z=-0.02` sets one (the full value, not a step added to the last one). The macro has a leading `_` since F-162, so it is hidden in Fluidd; the old name `WM_Z_TRIM` gives "Unknown command".
 
 **Live Z adjust during a print (per tool)**
 
@@ -610,10 +610,22 @@ Leave the Z offset in the slicer at 0, so only the printer adjusts Z. Saved in `
 
 ### 4.4 Unload menu, pause guard and chamber light
 
-- **`WM_UNLOAD_MENU`** (Fluidd and the touchscreen): pick one tool or all tools, confirm, and the filament is unloaded at the tool's saved temperature. With an ACE Pro it uses `ACE_WM_UNLOAD`, without one `ZR_RETRACT`. Tools go one after the other, a tool with nothing loaded is skipped, and it refuses while a print runs or is paused. `WM_UNLOAD_STOP` drops the rest of the list.
+- **`WM_UNLOAD_MENU`** (Fluidd and the touchscreen): pick one tool or all tools, confirm, and the filament is unloaded at the tool's saved temperature. With an ACE Pro it uses `ACE_WM_UNLOAD`, without one `_ZR_RETRACT`. Tools go one after the other, a tool with nothing loaded is skipped, and it refuses while a print runs or is paused. `_WM_UNLOAD_STOP` (the window's Stop button) drops the rest of the list.
 - **Filament tip by material (2.27.0, F-223):** every unload forms the tip with a recipe chosen by the material saved for the toolhead (Edit filament): PLA family, PETG and ABS each have their own line in the table `tip_recipes` of `_WM_LOAD_SETTINGS` (zr_tools.cfg); every other material and a toolhead with no material saved use the PETG recipe (`tip_default`). The console says which recipe ran. Tested on PLA, PETG and ABS. Since 2.47.3 (F-334) the PLA recipe also holds the full temperature for 15 s before the snap (`soak_s`, the same setting ABS uses), so a PLA unload from a cold head comes out.
 - **Pause and resume guards:** a second `PAUSE` while the print is already paused does nothing and says so, `RESUME` outside a pause says "Nothing to resume", and the tool map of the print is kept for the resume.
 - **Purge while paused (2.23.0, F-203) and Resume with T* (F-204):** `WM_PURGE_MENU` purges the tool on the carriage while the print is paused. **Resume with T\*** (a different tool than the one that paused) first opens a confirmation page, so a stray tap cannot start a tool change. Macros `_WM_PURGE`, `_WM_PURGE_DONE`, `_WM_RTOOL_CONFIRM` in `rpi_base.cfg`.
+- **Other windows you start from Fluidd or the touchscreen** (each opens its own window with Start and Cancel):
+
+  | Macro | What it does |
+|---|---|
+  | `WM_LOAD_MENU` | load one or more tools (with or without an ACE Pro), also while a print is paused |
+  | `WM_PURGE_MENU` | purge filament: pick the tool, temperature, speed and amount |
+  | `WM_NOZZLE_CLEAN` | clean the nozzles by hand with a brush at 240 C (all tools or the ones you pick); each nozzle is then cooled with the part fan to 140 C |
+  | `WM_NOZZLE_CHANGE` | releases the tool heads so you can change nozzles; Done turns the tool change check back on and offers the nozzle type window |
+  | `WM_BED_SOAK_MENU` | bed warp wait on or off, and the bed measurement (section 4.8) |
+  | `WM_PROBE_CALIBRATE` | warms the bed, then WonderMaker's PROBE_CALIBRATE; you finish with `TESTZ` / `ACCEPT` |
+  | `WM_SCREWS_CAL` | heats, wipes, then probes the four bed screws and says how far to turn each one; run it again until every screw says 00:00 |
+  | `ACE_WM_STOP` | ACE Pro: stops any feed or pull that the ACE macros started |
 - **Start purge (2.23.0, F-190, F-206):** every toolhead the print uses draws its own purge line at the start. The Fluidd switch `Purge_Line_Every_Toolhead` (ON = every used head, OFF = only the first tool) chooses. Since 2.47.3 (F-333) every toolhead the print uses is heated to 140 C at the same moment (no wait) just before the purge lines, so the heads are half ready when their line comes; each head except the last is turned off after its own purge, and a head with no filament is turned off too.
 - **Purge line beside the real first layer (2.40.0, F-300):** the start purge line is placed beside the first layer that the G-code file really prints (parts, brim, skirt, prime tower), not beside the object outlines, so a wide brim is never printed over it. Order of sides: in front, left, right, behind, each `purge_margin` clear of the first layer and inside the bed mesh area. A part that fills the bed leaves no room: with every head drawing its own line, each head pushes the same purge amount at the purge location and retracts; otherwise the line is skipped. The reader is the Klipper driver `wm_print_info.py` (copied to Klipper's extras by the installer and the update).
 - **Start-up safety check:** if an interrupted filament insert left the grip check off, it is switched on again 8 s after Klipper starts, with a message.
@@ -631,7 +643,7 @@ Leave the Z offset in the slicer at 0, so only the printer adjusts Z. Saved in `
 - **It needs a calibrated input shaper.** Without one the tool head shakes more and loses steps much earlier (tested: speed 390 without, 700 with the shaper). Without a shaper the window **Input shaper first** offers **Calibrate input shaper** (`WM_VIBRATION_COMP`, then Klipper restarts) and the speed test window opens again by itself afterwards.
 - It takes about 5 to 20 minutes, is loud, and only the emergency stop ends it. The bed must be empty and all heaters off. T0 is taken when the carriage is empty.
 - At the end the **Speed test result** window shows what was found, the 80 percent values, the limit of your input shaper for clean prints, and your values now:
-  - **Check first** runs a fast pattern 50 times with the values to be saved and checks for lost steps (`WM_AUTO_SPEED_VALIDATE`, about 5 min). The window comes back with passed or FAILED.
+  - **Check first** runs a fast pattern 50 times with the values to be saved and checks for lost steps (`_WM_AUTO_SPEED_VALIDATE`, about 5 min). The window comes back with passed or FAILED.
   - **Save** writes `max_accel` and `max_velocity` into `[printer]` of `printer.cfg` (a copy is kept as `printer.cfg.wm-before-autospeed-<time>`, only those two lines change, above the SAVE_CONFIG block), then offers **Restart Klipper now**. The acceleration saved is never higher than your input shaper allows (Klipper's own `find_shaper_max_accel`). Refused while a print runs.
   - **Do not save** changes nothing. `_WM_AUTO_SPEED_RESULT` opens the window again later.
 - A result measured without input shaper cannot be saved.
@@ -696,20 +708,22 @@ The Fluidd build in `panel/fluidd/` (since 2.48.0 part of this repository) adds 
 - the **Endless spool** section (panel 1.12.0): on/off, **Swap automatically**, **Swap on a tangle**, the ACE spools (filament or empty), a circle of the four toolheads and who takes over for whom when one runs out or tangles (same material and colour, sets of 2 to 4); a **Fixed** button under a toolhead that tangled;
 - switches: **ACE Pro**, **Bed warp wait** (section 4.8), **Nozzle heat growth** (section 4.3), each shown only when the printer has it;
 - **Tool changes** in total and per toolhead, with the print time of each toolhead on the carriage;
-- a **Touchscreen** line: the screen board's version, an "update" chip when a newer version is on GitHub, its CPU and free memory (sent by the board every minute);
+- a **versions line**: the installed Pi, Screen and Panel versions (from Moonraker), **Update now** (runs the one installer update, `wm_ultra_vanilla_klipper`) and **Check update** next to it (asks GitHub again, F-336). The old Touchscreen line (board CPU and free memory) is gone since panel 1.24;
 - **Print with colours**.
 
 **Macro categories in Fluidd** (set by the Fluidd panel's installer; every category has its own colour, every macro in it the same colour; a macro you moved or recoloured yourself is left alone):
 
 | Category | What is in it |
 |---|---|
-| RPI Calibration | every calibration of this installer (real macro names): Full Offset Calibration, Offsets Rapid / Accurate, Z Offsets Hot, Probe Calibrate, Nozzle Growth, Z Trim, Live Z, Bed Leveling, Bed Screws, Bed / Nozzle PID, Input Shaper, Bed Warp Wait, Measure Bed Warp, Speed Test / Check, Extruder Setup, First Run Calibration, Calibration Help |
+| RPI Calibration | every calibration of this installer (real macro names): First Run Calibration, Extruder Setup, Full Offset Calibration, Offsets Rapid, Tool Setter Position, Z Offsets Hot, Probe Calibrate, Nozzle Growth, Z Trim menu, Live Z menu, Bed Leveling, Bed Screws, Bed PID, **Chamber PID** (Ultra-S, 2.49.0), Nozzle PID, Input Shaper, Bed Warp Wait, Measure Bed Warp, Speed Test, Calibration Help |
 | WM Factory Calibration | WonderMaker's own calibration macros (`G29`, `RAPID_MODE`, `CALIBRATE_*`, `SAVE_T_*` ...) |
 | WM Ultra Tool Change | `T0`..`T3`, `LOCK`, `UNLOCK`, `PARK_CURRENT_TOOL` ... |
 | WM Ultra Filament | `LOAD_FILAMENT`, `UNLOAD_FILAMENT`, `WIPE_NOZZLE` ..., Unload Menu, Unload Stop |
 | ZR Tools | `ZR_*`, Nozzle Change, Chamber Light |
 | WM Ultra Print | `START_PRINT`, `PRINT_END`, `PAUSE`, `RESUME`, `CANCEL_PRINT` ... |
 | AcePro | `ACE_*`, endless spool, tool map, counters (with the ACE Pro add-on) |
+| Shake&Tune | the Klippain Shake&Tune macros (`AXES_SHAPER_CALIBRATION`, `COMPARE_BELTS_RESPONSES` ...) |
+| WM Ultra Tests | WonderMaker's `TEST_*` macros |
 | Timelapse | the timelapse macros |
 
 Fans in Fluidd: the main board fan is called **MCU Fan** (`[controller_fan MCU_fan]`, 2.11.0; before: Motherboard Fan).
@@ -728,12 +742,12 @@ Without an Anycubic ACE Pro the ACE parts stay hidden. If you add one later, run
 
 > **The plugin has its own repository now:** [ducati1198/wm-orca-slicer-plugin](https://github.com/ducati1198/wm-orca-slicer-plugin). It is one file, `wm_device.py`, and needs OrcaSlicer **2.5.2 or newer** (the first version with the plugin system). The old `orca_plugin/` folder of the Fluidd panel repository is gone.
 
-It adds two things to OrcaSlicer:
+It adds two things to OrcaSlicer (checked on macOS; on Windows connecting and the saved printer address were checked; Linux is not tried):
 
-- **A WM Device tab** next to Prepare and Preview: live status of the printer (camera, progress, the four toolheads with colour and material, temperatures, fans, move and control buttons), the printer's files, the last 25 prints and its messages. It talks to Moonraker, so it works with this Pi and with a factory printer.
+- **A WM Device tab** next to Prepare and Preview: live status of the printer (camera, progress, the four toolheads with colour and material, temperatures, fans, move and control buttons), temperature trends, the endless spool switches, start / pause / resume / cancel, the printer's files, the last 25 prints with totals, and its messages. It can also be installed from **Orca Cloud** (see the plugin README). It talks to Moonraker, so it works with this Pi and with a factory printer.
 - **WM Tool Map**, a step of the slicing pipeline: after you slice, a window asks which toolhead (T0 to T3) prints each filament, and the choice is written at the top of the G-code, so the print needs no popup at start. **Cancel** there stops the export, so a cancelled job cannot start by mistake.
 
-**On the Pi (once):** the plugin calls macros of the ZR Tools (`WM_SET_TOOL_MAP`, `_ZR_SET_TOOL_INFO`, `WM_CHAMBER_LIGHT`, `WM_UNLOAD_MENU`), so a normal install or update is enough. Moonraker must answer on port 7125 (the default).
+**On the Pi (once):** the plugin calls macros of the ZR Tools (`WM_SET_TOOL_MAP`, `_ZR_SET_TOOL_INFO`, `WM_CHAMBER_LIGHT`, `WM_UNLOAD_MENU`), the endless spool macros (`_WM_ENDLESS_SET`, `_WM_ENDLESS_CONTINUE`) and, with an ACE Pro, `ACE_SET_TOOL_MAP`; all of them come with this installer, so a normal install or update is enough. Moonraker must answer on port 7125 (the default).
 
 **In OrcaSlicer (once):**
 
@@ -777,7 +791,15 @@ Other sizes are scaled from the real pixel size: buttons, text and colour dots s
 Auto uses Compact when the short side is 520 px or less, or the long side is 900 px or less. On a tall screen the four toolhead cards sit 2 x 2 instead of in a row, the toolhead page puts the spool card on top as a strip, the tool mapping uses short labels (`T0 ->`, `1` to `4`), and the bottom tabs use short names (Heads, Calib.) when the width is tight. Tall or wide is read from the screen size, so it follows the rotation you set in the operating system (see **Rotation** below). `--screen-test` shows the size, Auto's pick and whether the screen is wide or tall.
 
 
-**ZR Tools pages:** Toolheads (select, heat, load, unload, purge, colour, material; tap a toolhead card to open its filament page), **Move** (Home all, Home XY, Home Z, Motors off, X/Y arrows, Z up and down, step 0.1 / 1 / 10 / 50 mm, live coordinates, and **Go to position** with a number pad for X, Y and Z), Climate (chamber, air filter), Calibrate (only the macros that exist on your printer: Z and XY offsets, bed mesh, PID, wipe position, input shaper via the accelerometer), **ACE Pro** (only when an ACE Pro is present: slots, load/unload, feed assist, dryer presets, endless spool), More (collision detection settings, **read-only**; timelapse; restart; system page with Pi temperature, power flags, can0, Klipper state, the Fluidd address (the one entered under Pi address) and a backup button) and Settings. Fan, Z offset, pressure advance and camera use KlipperScreen's own pages. The emergency stop is KlipperScreen's own button, shown while printing.
+**ZR Tools pages:** Toolheads (select, heat, load, unload, purge, colour, material; tap a toolhead card to open its filament page), **Move** (Home all, Home XY, Home Z, Motors off, X/Y arrows, Z up and down, step 0.1 / 1 / 10 / 50 mm, live coordinates, and **Go to position** with a number pad for X, Y and Z), Climate (chamber, air filter), **Calibration & Tools** (the Calibrate tab; only the macros that exist on your printer are shown, in six groups: **First run & setup** (First Run Calibration, Extruder Setup), **Tool offsets** (Offsets rapid, tool setter position, Offsets accurate, full offset calibration, Z offsets hot, Z trim, Live Z, nozzle heat growth, E-step), **Bed** (bed leveling, probe calibrate, bed screws, bed warp wait, Bed PID), **Nozzle** (nozzle PID, nozzle type, nozzle change, wipe, nozzle clean), **Machine** (Home all, park tool, motors off, input shaper, and on an Ultra-S **Chamber PID**, 2.49.0) and **Grippers** (unlock, lock)), **ACE Pro** (only when an ACE Pro is present: slots, load/unload, feed assist, dryer presets, endless spool), More (collision detection settings, **read-only**; timelapse; restart; system page with Pi temperature, power flags, can0, Klipper state, the Fluidd address (the one entered under Pi address) and a backup button) and Settings. Fan, Z offset, pressure advance and camera use KlipperScreen's own pages. The emergency stop is KlipperScreen's own button, shown while printing.
+
+**Since 2.49.0 (screen S1.5.9):** Calibration & Tools > Machine has a **Chamber PID** tile on an Ultra-S (`WM_CHAMBER_PID`, windows like Bed PID), and the chamber's PID result can be saved (F-338, F-339).
+
+**Since 2.48.0:** the Fluidd panel and the ACE Pro driver are part of this repository (`panel/`); one Update entry updates the Pi, the screen and the panel.
+
+**Since 2.47.x (screen S1.5.4 to S1.5.8):** the screen boards update again with the Pi (B-111, B-112, B-113), and a pause or tangle no longer opens KlipperScreen's own Extrude page (`auto_open_extrude: False`, F-337).
+
+**Since 2.46.0:** macro windows show red and green lines on the touchscreen too (First Run Calibration warning, F-331).
 
 **Since 2.39.8:** the Spoolman add-on installs its own service (before, without a terminal the service question was skipped and Moonraker could not connect). The backup of `saved_variables.cfg` looks again, 3 times 2 seconds apart, before it skips an unfinished file. The Z and extruder stall sensor still shuts Klipper down on a stall but no longer writes a Python error after it.
 
@@ -791,7 +813,7 @@ Auto uses Compact when the short side is 520 px or less, or the long side is 900
 
 **Since 2.39.3:** `git pull && ./installer.sh --update` no longer updates twice: when Fluidd's automatic update has just installed the same version, your update says so and stops instead of restarting Klipper a second time.
 
-**Since 2.39.2:** the update tells you why the Fluidd panel was not updated (for example you changed files in `~/wm-ultra-fluidd-acepro-panel`: it names them and says to run `git stash` there, then `./installer.sh --update` again), ends with a warning instead of a plain "Update finished" when something needs your attention, and no longer lists a screen board as "not the Pi release" before it has been updated.
+**Since 2.39.2:** the update tells you why the Fluidd panel was not updated (for example you changed files in the panel folder, `~/wm-ultra-fluidd-acepro-panel` before 2.48.0 and `~/wm_ultra_vanilla_klipper/panel` since: it names them and says to run `git stash` there, then `./installer.sh --update` again), ends with a warning instead of a plain "Update finished" when something needs your attention, and no longer lists a screen board as "not the Pi release" before it has been updated.
 
 **Since 2.40.0:** the touchscreen shows the ZR Tools Print view while a print runs (Pause switches to Resume, Resume tool while paused, ZR Z tune page, the Klipper menu one tap away) and every button lights up when pressed; the ABS unload tip soaks the nozzle first; the start purge line is placed beside the real first layer, brim included (see the [changelog](CHANGELOG.md#2400)).
 
@@ -904,7 +926,7 @@ Your gcode files, settings, KlipperScreen and the factory software are never in 
 
 - **Clock.** A wrong date makes HTTPS downloads and apt fail. The install starts by checking whether the board's clock is synchronised. If not, it asks once and turns on automatic time sync (NTP, `systemd-timesyncd`). If no time server answers (some networks block it), it sets the clock once from GitHub's reply. apt's expired-date check is switched off as before. Run it alone with `bash scripts/screen_board.sh --fix-clock` or Settings > Fix the clock.
 - **Time zone.** WonderMaker screen boards come set to China time (Asia/Shanghai), so the clock on the screen is wrong even when it is synchronised. The install asks for your time zone while the board is still on China time (`--tz America/Toronto` answers it ahead, Enter keeps it). The Pi sets every board it knows to its own time zone by itself: at `./installer.sh --board add`, and at every `--update-boards` / `--update-all`. The Pi's doctor reports a board on another time zone. Set it by hand with `bash scripts/screen_board.sh --set-tz America/Toronto`.
-- **ZR Tools on the Pi.** The ZR Tools page on the board sends macros such as `ZR_LOAD` to Klipper on the Pi, so the Pi needs `zr_tools.cfg` too. During the install the board asks *Also check and set up the ZR Tools macros on the Pi now?* (default **no**). If you say yes it asks the Pi user name (default `t13dp`) and password. The password is used for this run only and is never saved. The board logs in over ssh (it installs `sshpass` for that), then:
+- **ZR Tools on the Pi.** The ZR Tools page on the board sends macros such as `_ZR_LOAD` to Klipper on the Pi, so the Pi needs `zr_tools.cfg` too. During the install the board asks *Also check and set up the ZR Tools macros on the Pi now?* (default **no**). If you say yes it asks the Pi user name (default `t13dp`) and password. The password is used for this run only and is never saved. The board logs in over ssh (it installs `sshpass` for that), then:
   1. checks `zr_tools.cfg`, the `[include zr_tools.cfg]` line in `printer.cfg` and `[save_variables]`;
   2. if all three are fine it says **already installed** and changes nothing;
   3. if something is missing it installs it (your old files are kept as `.zrbak_<date>`), then restarts Klipper on the Pi (never during a print).
@@ -915,7 +937,7 @@ Your gcode files, settings, KlipperScreen and the factory software are never in 
 
 > The board's kernel has no virtual console (`/dev/tty0`), so the installer runs X on its own seat (display, framebuffer and touch assigned to `seat1`) with a custom service.
 
-Instead of buying a screen for the Pi, the original screen board can run KlipperScreen and talk to the Pi's Klipper/Moonraker over the network. The Pi is never checked or contacted by the install; KlipperScreen connects once the Pi is running. The screen board only shows the screen: every button on the ZR Tools page (Save filament, Load, Unload, Purge, Chamber, Mapping) sends a command to a helper macro such as `ZR_SET_TOOL_INFO` or `ZR_LOAD`, and those macros must exist on the **Pi**, in `zr_tools.cfg`, which `printer.cfg` has to include. Without them those buttons do nothing (heating and moving still work). On the Pi, run `./installer.sh --screen macros` to add only the macros, which is all you need when the screen board is your only screen (the installer also offers this when you answer no to "Add a touchscreen?"). `./installer.sh --screen on` adds the macros too, but also installs a KlipperScreen on the Pi itself, which is only useful if you plug a screen into the Pi; you can remove that one later with `./installer.sh --screen-remove` (the macros stay).
+Instead of buying a screen for the Pi, the original screen board can run KlipperScreen and talk to the Pi's Klipper/Moonraker over the network. The Pi is never checked or contacted by the install; KlipperScreen connects once the Pi is running. The screen board only shows the screen: every button on the ZR Tools page (Save filament, Load, Unload, Purge, Chamber, Mapping) sends a command to a helper macro such as `_ZR_SET_TOOL_INFO` or `_ZR_LOAD` (hidden in Fluidd by the leading `_`), and those macros must exist on the **Pi**, in `zr_tools.cfg`, which `printer.cfg` has to include. Without them those buttons do nothing (heating and moving still work). On the Pi, `./installer.sh --screen macros` (or `--screen on`, which means the same since 2.27.0) adds only the macros; an install and `--update` do this by themselves. The Pi never installs KlipperScreen any more, and a KlipperScreen an older install put on the Pi is removed by the update (its settings file is copied first). The old `--screen-remove` option and the "Add a touchscreen?" question are gone (F-234).
 
 **Before you start: fix the board's clock and apt (other users need this).** On a factory screen board `sudo apt-get update` fails (Debian 11 was moved to an archive and the clock is often wrong), so even `sudo apt-get install -y git` fails. The script repairs apt itself, but if you want to do it by hand, or the script says apt fails, run this on the board:
 
