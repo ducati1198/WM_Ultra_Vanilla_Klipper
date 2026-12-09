@@ -612,6 +612,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
             self._screen.show_popup_message("An unload is already running. Stop it with _WM_UNLOAD_STOP.")
             return
         self.__dict__["unload_sel"] = set()
+        self.__dict__["unload_change"] = False      # 2026-12-09 filament change in one go: the page opens on "Unload only"
         self.show_unload()
 
     def _unload_label(self, i):
@@ -627,7 +628,8 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         sel = self.__dict__.setdefault("unload_sel", set())
         self.root.pack_start(self._header("Unload filament"), False, False, 0)
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        body.pack_start(self._hint("Tap the tools to unload, then press Unload selected tools. A tool marked Not in its dock cannot be chosen."), False, False, 0)
+        # 2026-12-09: one page, no scroll (user): one short hint line, the 4 tool cards, one bottom row (choice + start)
+        body.pack_start(self._hint("Tap the tools, pick how, then press the blue button."), False, False, 0)
         grid = Gtk.Grid()
         grid.set_row_spacing(8)
         grid.set_column_spacing(8)
@@ -643,12 +645,36 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
                 extra = "Selected \u00b7 " + extra
             grid.attach(self._tool_card_row(i, extra, self._unload_toggle, i in sel, 78), i % 2, i // 2, 1, 1)
         body.pack_start(grid, False, False, 0)
-        go = self._button(None, "Unload selected tools", "color3", self._unload_sel_go)
-        go.get_style_context().add_class("zr_btn_primary")
+        # 2026-12-09 filament change in one go: Unload only / Unload, then load new (the picked one is green, same as the Fluidd
+        # window) and the start button share one row: 4 columns, the two choices 1 each, the start button 2
+        chg = bool(self.__dict__.get("unload_change"))
+        row = Gtk.Grid()
+        row.set_column_spacing(8)
+        row.set_column_homogeneous(True)
+        for col, (val, lab) in enumerate(((False, "Unload\nonly"), (True, "Unload, then\nload new"))):
+            try:
+                b = self._gtk.Button(None, lab, "color3", lines=2)
+            except TypeError:
+                b = self._gtk.Button(None, lab, "color3")
+            b.set_vexpand(False)
+            b.get_style_context().add_class("zr_btn")
+            if chg == val:
+                b.get_style_context().add_class("zr_btn_green")
+            b.connect("clicked", lambda _w, v=val: self._unload_mode(v))
+            self._fb(b)
+            b.set_size_request(-1, BIG_H)
+            row.attach(b, col, 0, 1, 1)
+        go = self._button(None, "Change selected tools" if chg else "Unload selected tools", "color3", self._unload_sel_go)
+        go.get_style_context().add_class("zr_btn_blue")      # 2026-12-09 user: the start button is blue (the picked choice is green)
         go.set_size_request(-1, BIG_H)
-        body.pack_start(go, False, False, 0)
-        self.root.pack_start(self._scrolled(body), True, True, 0)
+        row.attach(go, 2, 0, 2, 1)
+        body.pack_start(row, False, False, 0)
+        self.root.pack_start(body, True, True, 0)
         self.root.show_all()
+
+    def _unload_mode(self, val):
+        self.__dict__["unload_change"] = bool(val)
+        self.show_unload()
 
     def _unload_ok(self, i):
         """A tool can be unloaded when it hangs in its dock or sits on the carriage (same gate as the Fluidd window)."""
@@ -672,7 +698,10 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
             self._screen.show_popup_message("Tap at least one tool first.")
             return
         names = ", ".join("T%d" % (i + 1) for i in sel)
-        self._gcode("_WM_UNLOAD_GO T=%s" % ",".join(str(i) for i in sel), "Unloading %s..." % names)
+        if self.__dict__.get("unload_change"):
+            self._gcode("_WM_UNLOAD_GO T=%s CHANGE=1" % ",".join(str(i) for i in sel), "Changing the filament of %s..." % names)
+        else:
+            self._gcode("_WM_UNLOAD_GO T=%s" % ",".join(str(i) for i in sel), "Unloading %s..." % names)
         self.back()
 
     def show_unload_ask(self, which):

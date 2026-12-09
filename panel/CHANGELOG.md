@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.30.3
+
+Release number 2.50.0. `config/rpi_ace.cfg`: during a filament change in one go (F-341) the ACE unload of the tool being changed does not park it and keeps its heater on (`_WM_ACE_UNLOAD_FULL`, `_wm_ace_tick`), so the new spool can be loaded right after.
+
 ## 1.30.2
 
 Release number 2.49.1. B-114: `WM_ESTEP_CAL` goes into **RPI Calibration** and `WM_NOZZLE_CLEAN` into **WM Ultra Filament** (`scripts/wm_fluidd_categories.py`); both had no category before.

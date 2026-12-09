@@ -1179,7 +1179,6 @@ ZR tools: tool info/mapping, chamber, load/unload without ACE
 - **Commands**: all exist (built-in/module commands used: G1, G4, G92, M400, M83, RESPOND, RESTORE_GCODE_STATE, SAVE_GCODE_STATE, SET_HEATER_TEMPERATURE, SET_STEPPER_ENABLE, TEMPERATURE_WAIT) - checked 2026-11-18
 - **Risk**: MOVES THE TOOLHEAD, HEATS  |  **Tags**: load, unload  |  **Fluidd**: —
 - **Tested**: F-106/F-119 tested 2026-11-17
-- **Changed 2026-11-29 (F-291, 2.40.0)**: the tip recipe can have `soak_s`: the nozzle holds the full temperature that many seconds before the snap (ABS 25 s). Recipes without it do not wait. Tested on the main printer .35 by the user.
 ### ZR_LOAD
 - **File / lines**: zr_tools.cfg L214-236 (gcode_macro)
 - **What it does**: Load toolhead T without the ACE: picks it up and heats it at the wipe area; then insert the filament (the head sensor loads it). Already loaded: short push, wipe, park
@@ -1384,6 +1383,15 @@ ACE panel: ACE load/unload/dry macros
 - **Commands**: all exist (built-in/module commands used: ACE_FEED, ACE_STOP_FEED, ACE_STOP_RETRACT, G4, M400, RESPOND, SET_GCODE_VARIABLE, UPDATE_DELAYED_GCODE) - checked 2026-11-18
 - **Risk**: MOVES THE TOOLHEAD, ACE (+ through the macros it calls: HEATS)  |  **Tags**: ace  |  **Fluidd**: —
 - **Tested**: tested with the ACE_WM_LOAD runs of 2026-11-18
+### _WM_ACE_SLOT_SYNC  (new 2026-11-27, F-280)
+- **File**: rpi_ace.cfg (panel), end of file. gcode_macro, hidden. Variable `seen` (what was handled last, per head).
+- **What it does**: copies each head's saved colour/material/temperature (zr_tN_color, zr_tN_mat, zr_tN_temp, set by the Fluidd Toolheads card and KlipperScreen Edit filament) into ACE slot N with `ACE_SET_SLOT INSTANCE=0 INDEX=N COLOR=r,g,b MATERIAL=<name> TEMP=<t>`. Head N = slot N (fixed tube). Applies when a head's values change, or when its slot has no info (Unknown). Skips empty slots, slots with a real RFID tag, material 0 (Empty) and 15 (Other). First run after a restart only remembers (except slots that are Unknown). Why: Orca's Sync printer information said "no filaments" because lane_data was empty.
+- **Material names sent**: 1-5 PLA, 6-7 PETG, 8 ABS, 9 ASA, 10 TPU, 11 PA, 12 PC, 13 PVA, 14 HIPS.
+- **Callers**: delayed_gcode `_wm_ace_slot_watch` (starts 8 s after Klipper start, every 3 s). One ACE only (user: a second ACE is impossible on this printer).
+- **Backup**: pi400 backup/rpi_ace.cfg.wm-before-slotsync-20261127-231244. checked against rpi_ace.cfg on pi400, 2026-11-27.
+### _wm_ace_slot_watch  (new 2026-11-27, F-280)
+- delayed_gcode in rpi_ace.cfg: runs `_WM_ACE_SLOT_SYNC`, then `UPDATE_DELAYED_GCODE ID=_wm_ace_slot_watch DURATION=3`. initial_duration 8.
+
 ### _WM_ACE_ASSIST_SYNC
 - **File / lines**: rpi_ace.cfg L508-554 (gcode_macro)
 - **What it does**: Feed assist on for the tool on the carriage while printing, off otherwise (ACE_WM_ASSIST by hand wins until a print starts or ends)
@@ -1393,6 +1401,8 @@ ACE panel: ACE load/unload/dry macros
 - **Uses**: reads printer.print_stats, printer.save_variables; sets variables of _WM_ACE
 - **Commands**: all exist (built-in/module commands used: ACE_DISABLE_FEED_ASSIST, ACE_ENABLE_FEED_ASSIST, RESPOND, SET_GCODE_VARIABLE) - checked 2026-11-18
 - **Risk**: MOVES THE TOOLHEAD, ACE  |  **Tags**: ace  |  **Fluidd**: —
+- Change log 2026-11-28 (F-290): the RESPOND text in the reconnect branch now reads "ACE: the USB link to the ACE dropped and came back. Feed assist is on again for T{want}" (was "feed assist was lost (reconnect), on again for T{want}"). Logic unchanged. pi400 and, since 2026-11-28 09:50, the .35. Backup config/backup/ace-f286-20261128/. Checked against the real file (rpi_ace.cfg d4d07724), 2026-11-28.
+- Change log 2026-11-28 (F-297): the ACE that lost its power comes back with feed_assist_count 0 while the driver still reports its old feed_assist_slot, so the slot check never saw the loss (feed assist stayed off, no message). New variable _WM_ACE.zero counts the seconds the ACE (protocol ace1_json only) reports count 0 while a tool is wanted; 4 in a row count as lost, with the existing message, re-enable and 10 s hold. Slot check unchanged. Built on the pi400 (rpi_ace.cfg 8af02315, was d4d07724); transferred to the .35 2026-11-28 20:40 (live file 94b8f1c4 = pi400 live, Klipper restarted), PUSHED 2026-11-28 20:50 in panel 1.25.6 (ac22484), tested by you on the .35. Found by the power-cut test on the .35 2026-11-28 20:00. Checked against rpi_ace.cfg 8af02315, 2026-11-28.
 - **Tested**: no per-macro record in FIX-LOG.md
 ### _wm_ace_watch
 - **File / lines**: rpi_ace.cfg L555-659 (delayed_gcode timer)
@@ -2150,11 +2160,11 @@ Installer part: safety, LEDs, head sensors, unload runner, z_rise, homing, bed s
 - **Tested**: no per-macro record in FIX-LOG.md
 ### _WM_LINE_PURGE
 - **File / lines**: rpi_base.cfg L1405-1464 (gcode_macro)
-- **What it does**: KAMP purge line near the printed parts (print start), settings in _WM_PURGE_SETTINGS
+- **What it does**: KAMP purge line beside the real first layer (parts, brim, skirt, prime tower; read from the G-code file by the driver wm_print_info) at print start, settings in _WM_PURGE_SETTINGS. Tries in front, left, right, behind (purge_margin clear, inside the bed mesh). No side has room: with N= (every head draws its own line) the head pushes purge_amount (48 mm) at the purge location and retracts; without N= the line is skipped. No first layer and no object outlines: the old left edge line
 - **Calls**: -
 - **Called by**: _WM_START_PURGE_RUN
 - **Variables**: -
-- **Uses**: reads printer.configfile, printer.exclude_object, printer.toolhead
+- **Uses**: reads printer.configfile, printer.exclude_object, printer.toolhead, printer.wm_print_info (layer1), printer.print_stats (file name)
 - **Commands**: all exist (built-in/module commands used: G0, G1, G90, G92, M83, RESPOND, RESTORE_GCODE_STATE, SAVE_GCODE_STATE) - checked 2026-11-18
 - **Risk**: MOVES THE TOOLHEAD  |  **Tags**: purge  |  **Fluidd**: —
 - **Tested**: no per-macro record in FIX-LOG.md
@@ -2162,6 +2172,7 @@ Installer part: safety, LEDs, head sensors, unload runner, z_rise, homing, bed s
 ## rpi_calibration.cfg
 Installer part: calibration (first run, Z trim, setter, offsets, PID, shaper, mesh)
 
+- **Change 2026-11-29 (F-300, B-090)**: OLD: the line sat purge_margin (25 mm) in front of the exclude-object outlines, which do not include the brim, so a brim wider than about 20 mm was printed over the line; with no room in front it went to the left mesh edge and could land on the part. NEW: bounds come from the real first layer (driver wm_print_info layer1, only when it was read from the file now printing), joined with the outlines; sides tried in order front, left, right, behind; no room = 48 mm pushed at the purge location (no line). Built on the pi400 only, 17 render tests and dev box runs pass, NOT tested by the user, not on the .35, not pushed. Backup: pi400 config/backup/rpi_base.cfg.wm-before-layer1purge-20261129-113439. Checked against rpi_base.cfg on the pi400, 2026-11-29.
 ### WM_CAL_HELP
 - **File / lines**: rpi_calibration.cfg L39-54 (gcode_macro)
 - **What it does**: List the Pi calibration macros
@@ -2383,6 +2394,22 @@ Installer part: calibration (first run, Z trim, setter, offsets, PID, shaper, me
 - **Commands**: all exist (built-in/module commands used: RESPOND, TURN_OFF_HEATERS) - checked 2026-11-18
 - **Risk**: LOAD CELL / SETTER (+ through the macros it calls: ACE, HEATS, MOVES THE TOOLHEAD)  |  **Tags**: calibration  |  **Fluidd**: —
 - **Tested**: F-143/F-148 pushed (2.21.0), NOT tested on the printer
+- **Change log 2026-12-01 (F-325)**: new variable growth (KEEP = a saved heat growth value stays, step 8 of 8 is skipped with a console line; anything else = step 8 measures as before). Reset to empty at the end of the run. Checked against rpi_calibration.cfg on the pi400 devbox, 2026-12-01 (F-325, built, not pushed).
+### _WM_FRC_START
+- **File / lines**: rpi_calibration.cfg (gcode_macro), F-320 (entry was missing in this document until 2026-12-01)
+- **What it does**: Start buttons of the First Run Calibration window: LIM= is the largest X or Y move of a tool the offsets step accepts (3 normal, 99 no shift check); stored in _WM_FIRST_RUN_CAL variable xylim, then _WM_FIRST_RUN_CAL. F-325: when wm_nozzle_growth_meas > 0 and GROWTH is not given, it first calls _WM_GROWTH_ASK TITLE="First Run Calibration" MIN=12 and stops; the answer calls it again with GROWTH=KEEP/REDO, stored in _WM_FIRST_RUN_CAL variable growth.
+- **Calls**: _WM_GROWTH_ASK, _WM_FIRST_RUN_CAL, SET_GCODE_VARIABLE
+- **Called by**: WM_FIRST_RUN_CAL (Start buttons), _WM_GROWTH_ASK (answer buttons)
+- **Risk**: starts the First Run Calibration (moves, heats)  |  **Fluidd**: hidden  |  **Tested**: question window and answer handling on the pi400 devbox 2026-12-01 (no motion); real run not tested
+### _WM_GROWTH_ASK
+- **File / lines**: rpi_calibration.cfg (gcode_macro), new 2026-12-01 (F-325)
+- **What it does**: Question window when a nozzle heat growth value is already saved: shows the value, Keep saved value (green), Measure again (orange), Cancel. TITLE= window title, MIN= minutes it adds, GO= the command to run again; the two buttons add GROWTH=KEEP or GROWTH=REDO to GO.
+- **Calls**: _WM_PROMPT_CLOSE (Cancel button)
+- **Called by**: _WM_ZCAL_ALL, _WM_FRC_START
+- **Uses**: reads printer.save_variables wm_nozzle_growth_meas
+- **Risk**: none (window only)  |  **Fluidd**: hidden  |  **Tested**: window text and buttons read on the pi400 devbox console 2026-12-01; not yet seen on the .37 screen
+- **Change log 2026-12-01**: new. Checked against rpi_calibration.cfg on the pi400 devbox, 2026-12-01 (F-325, built, not pushed).
+
 ### _WM_FIRST_RUN_CAL_DONE
 - **File / lines**: rpi_calibration.cfg L794-888 (gcode_macro)
 - **What it does**: Window shown when WM_FIRST_RUN_CAL has finished: the result of every test, then Save and Restart / Not now
@@ -2393,6 +2420,8 @@ Installer part: calibration (first run, Z trim, setter, offsets, PID, shaper, me
 - **Commands**: all exist (built-in/module commands used: RESPOND, SET_GCODE_VARIABLE) - checked 2026-11-18
 - **Risk**: ACE, LOAD CELL / SETTER  |  **Tags**: calibration  |  **Fluidd**: —
 - **Tested**: no per-macro record in FIX-LOG.md
+
+
 ### _WM_ZHOT
 - **File / lines**: rpi_calibration.cfg L889-909 (gcode_macro)
 - **What it does**: Settings and memory of WM_OFFSETS_Z_HOT and WM_NOZZLE_GROWTH_CAL (nothing to run here)
@@ -2612,13 +2641,19 @@ Installer part: calibration (first run, Z trim, setter, offsets, PID, shaper, me
 - **Commands**: RESPOND, SET_GCODE_VARIABLE
 - **Risk**: ACE, LOAD CELL / SETTER  |  **Tags**: calibration  |  **Fluidd**: RPI Calibration
 - **Tested**: windows seen on the pi400 devbox 2026-11-24; real run not tested
+- **Change log 2026-12-01 (F-325)**: description now says the heat growth step asks first when a value is saved (was: only if not measured yet). Buttons unchanged. Checked against rpi_calibration.cfg on the pi400 devbox, 2026-12-01 (F-325, built, not pushed).
+
 ### _WM_ZCAL_INFO
 - **What it does**: What it does window of WM_FULL_OFFSET_CAL: the 3 steps (step 3 says skipped when wm_nozzle_growth_meas > 0), what is saved, Back / Close. New 2026-11-24 (F-230)
 - **Called by**: WM_FULL_OFFSET_CAL (button)
+- **Change log 2026-12-01 (F-325)**: line 3 of 3 now says: already measured, you are asked first if it should be measured again (was: skipped). Checked against rpi_calibration.cfg on the pi400 devbox, 2026-12-01 (F-325, built, not pushed).
+
 ### _WM_ZCAL_ALL
 - **What it does**: Start of WM_FULL_OFFSET_CAL: nozzle clean (WM_NOZZLE_CLEAN THEN=_WM_ZCAL_ALL CLEANED=1), then _WM_WIN_WAIT + WM_OFFSETS_RAPID CONFIRM=1 CLEANED=1, _WM_WIN_WAIT + WM_OFFSETS_Z_HOT CONFIRM=1, _WM_WIN_WAIT + WM_NOZZLE_GROWTH_CAL T=0 HOT=250 CONFIRM=1 (only when growth is not measured), _WM_WIN_DONE, _WM_ZCAL_ALL_DONE. A step that dies: _WM_WIN_WATCH_RUN shows the stopped window, heaters off. New 2026-11-24 (F-230). The purge location of the offset flows is not touched
 - **Calls**: _WM_CAL_PRECHECK, WM_NOZZLE_CLEAN, _WM_WIN_WAIT, WM_OFFSETS_RAPID, WM_OFFSETS_Z_HOT, WM_NOZZLE_GROWTH_CAL, _WM_WIN_DONE, _WM_ZCAL_ALL_DONE
 - **Called by**: WM_FULL_OFFSET_CAL (button)
+- **Change log 2026-12-01 (F-325)**: new parameter GROWTH (KEEP or REDO). Before the nozzle clean, when wm_nozzle_growth_meas > 0 and GROWTH is not given, it calls _WM_GROWTH_ASK and stops; the answer calls it again with GROWTH=KEEP/REDO, which is passed on through WM_NOZZLE_CLEAN THEN=... CLEANED=1. Step 3 (WM_NOZZLE_GROWTH_CAL) runs when no value is saved or GROWTH=REDO. Old: skipped silently when a value was saved. Called without GROWTH and no value saved: unchanged. Backups: config/backup/rpi_calibration.cfg.wm-before-f325-20261201-1255 (0a03a19c) and devbox/config/backup/rpi_calibration.cfg.wm-before-f325-20261201-1258. Checked against rpi_calibration.cfg on the pi400 devbox, 2026-12-01 (F-325, built, not pushed). Tested on the pi400 devbox without moving: question window, buttons keep XYLIMIT, GROWTH reaches the nozzle clean THEN string; the part after the nozzle clean (the steps) was read only, not run.
+
 ### _WM_ZCAL_ALL_DONE
 - **What it does**: Result window after the whole run: saved X Y Z of T1 to T3, hot Z / growth not saved messages, heat growth value, Next hint, What comes next (_WM_ZCAL_WIN STEP=4), Close. New 2026-11-24 (F-230)
 - **Called by**: _WM_ZCAL_ALL
@@ -2667,7 +2702,7 @@ Installer part: calibration (first run, Z trim, setter, offsets, PID, shaper, me
 - **What it does**: Memory of the live Z adjust of each tool during a print (nothing to run here)
 - **Calls**: -
 - **Called by**: - (entry point: Fluidd / screen / slicer / console)
-- **Variables**: l0, l1, l2, l3, show, heat_t, asked, limit
+- **Variables**: l0, l1, l2, l3, show, heat_t, asked, limit, wasp (2026-11-30, B-101: 1 = a print was running)
 - **Uses**: -
 - **Commands**: all exist (built-in/module commands used: RESPOND) - checked 2026-11-18
 - **Risk**: none  |  **Tags**: calibration  |  **Fluidd**: —
@@ -2862,16 +2897,22 @@ Installer part: calibration (first run, Z trim, setter, offsets, PID, shaper, me
 - **Commands**: all exist (built-in/module commands used: RESPOND, SAVE_VARIABLE, SET_GCODE_VARIABLE) - checked 2026-11-18
 - **Risk**: LOAD CELL / SETTER  |  **Tags**: calibration  |  **Fluidd**: —
 - **Tested**: no per-macro record in FIX-LOG.md
-### _WM_FRC_WARN
-- **What it does**: First window of WM_FIRST_RUN_CAL (F-331): title "WARNING: Extruder Setup", red lines (DANGER ...: make sure Extruder Setup was done, it can damage the printer). Reads save variable wm_extruder_setup: 1 = green "DONE" line and a Continue button; otherwise a red "NOT recorded as done" line, a red Extruder Setup button (WM_EXTRUDER_SETUP) and Continue anyway. Continue opens _WM_FRC_OPEN. Added 2026-12-02 (F-331), checked against rpi_calibration.cfg 2.46.0.
-### _WM_FRC_OPEN
-- **What it does**: The old First Run Calibration window (what it does, Start, Start no shift check, Cancel), moved out of WM_FIRST_RUN_CAL so the warning comes first. Added 2026-12-02 (F-331).
 ### _WM_FRC_SETTER_ASK
-- **What it does**: First Run Calibration after the nozzle clean: window "Tool setter position" with Automatic, Manual, Cancel (no motion). Called by _WM_FIRST_RUN_CAL. Added 2026-11-28 (F-295).
+- **File**: rpi_calibration.cfg (gcode_macro, hidden)
+- **What it does**: First Run Calibration after the nozzle clean: window "Tool setter position" with Automatic (_WM_FIRST_RUN_CAL CLEANED=1 SETTER=AUTO), Manual (WM_SETTER_PROBE_POSITION FRC=1), Cancel
+- **Called by**: _WM_FIRST_RUN_CAL (when SETTER is empty)
+- **Commands**: RESPOND prompts only, no motion - checked 2026-11-28
+- **Tested**: window lines on the pi400 console 2026-11-28 (F-295); real button run not yet
 ### _WM_FRC_SETTER_CONT
-- **What it does**: Manual setter position saved: closes the window, resets _WM_SETTER.frc/cal, _WM_SETTER_AWAY, then _WM_FIRST_RUN_CAL CLEANED=1 SETTER=DONE (step 2 on). Added 2026-11-28 (F-295).
+- **File**: rpi_calibration.cfg (gcode_macro, hidden)
+- **What it does**: Manual setter position saved: closes the window, resets _WM_SETTER.frc/cal, _WM_SETTER_AWAY (lift 5 mm, move to Y250), then _WM_FIRST_RUN_CAL CLEANED=1 SETTER=DONE (step 2 on)
+- **Called by**: _WM_SETTER_AFTER (Continue button, only when frc=1)
+- **Tested**: not yet (motion, user test needed)
 ### _WM_FRC_SETTER_STOP
-- **What it does**: Stop calibration button of the Manual setter window: closes the window, resets frc/cal, _WM_SETTER_AWAY, saved position stays. Added 2026-11-28 (F-295).
+- **File**: rpi_calibration.cfg (gcode_macro, hidden)
+- **What it does**: Stop calibration button of the Manual setter window: closes the window, resets frc/cal, _WM_SETTER_AWAY, message that the saved position stays. Nothing else is started.
+- **Called by**: _WM_SETTER_AFTER (footer, only when frc=1)
+- **Tested**: not yet (motion, user test needed)
 ### _WM_SETTER_AFTER
 - **File / lines**: rpi_calibration.cfg L2179-2213 (gcode_macro)
 - **What it does**: Window after Save or after the test of the tool setter position helper: Test with T0, Offsets rapid, Restore the old position, Adjust again, Close
@@ -2881,6 +2922,7 @@ Installer part: calibration (first run, Z trim, setter, offsets, PID, shaper, me
 - **Uses**: reads printer.save_variables
 - **Commands**: all exist (built-in/module commands used: RESPOND) - checked 2026-11-18
 - **Risk**: LOAD CELL / SETTER  |  **Tags**: calibration  |  **Fluidd**: —
+- **Change 2026-11-28 (F-295)**: when _WM_SETTER.frc=1 (opened from First Run Calibration): Continue button instead of Run Offsets rapid, footer Stop calibration instead of Close, text says the calibration goes on with step 2. Checked against rpi_calibration.cfg md5 80c9c954.
 - **Tested**: no per-macro record in FIX-LOG.md
 ### _WM_SETTER_AWAY
 - **File / lines**: rpi_calibration.cfg L2214-2229 (gcode_macro)
@@ -3606,11 +3648,11 @@ Installer part: nozzle macros, flow matching, auto speed
 - **Risk**: none  |  **Tags**: calibration  |  **Fluidd**: —
 - **Tested**: no per-macro record in FIX-LOG.md
 
-## rpi_light.cfg
-Chamber light macro (own file since 2.39.7; before it lived in rpi_pi.cfg)
+## rpi_pi.cfg
+Installer part: Pi/board sensors, chamber light
 
 ### WM_CHAMBER_LIGHT
-- **File / lines**: rpi_light.cfg L4-11 (gcode_macro)
+- **File / lines**: rpi_light.cfg L4-11 (gcode_macro); was rpi_pi.cfg L80-89 until 2.39.6
 - **What it does**: Chamber light STATE=on, off or toggle (default toggle)
 - **Calls**: -
 - **Called by**: START_PRINT
@@ -3619,6 +3661,7 @@ Chamber light macro (own file since 2.39.7; before it lived in rpi_pi.cfg)
 - **Commands**: all exist (built-in/module commands used: none) - checked 2026-11-18
 - **Risk**: none  |  **Tags**: light  |  **Fluidd**: ZR Tools
 - **Tested**: F-008 tested 2026-11-14
+- **Change log 2026-11-28 (2.39.7, B-088)**: moved from the rpi_pi.cfg part "light" into its own file rpi_light.cfg (included from printer.cfg); behaviour unchanged. The light step (--light) no longer writes rpi_pi.cfg; an older install is migrated once (rpi_pi.cfg copy in config/backup). Pushed (installer f03dc83). checked against repo docs/MACROS.md 2026-11-28.
 
 ## rpi_stats.cfg
 ACE panel: tool change and print time statistics
@@ -3898,8 +3941,8 @@ Everything under "Calls / Called by / Variables / Uses / Commands / Risk" is ext
 3. **PID_CALIBRATE** was corrected on 20261018 (older runs recommended values twice too large). The extruder PIDs were measured on this Klipper (November 2026, fine). The bed PID (63.167 / 1.077 / 926.193) has no date in the file: if it was measured before 2026-10-18 and the bed oscillates, run it again.
 4. **Duplicate section on purpose**: `[gcode_macro SET_GCODE_OFFSET]` is in rpi_base.cfg L561 and in the panel's rpi_ace.cfg L165 (same code, `rename_existing: _WM_SET_GCODE_OFFSET`). Klipper merges identical sections, it works; if one copy is ever changed without the other, the merged result is unpredictable.
 5. **Fixed wipe default** `[-13.0, 240.0]` appears as a fallback in many macros (WIPE_NOZZLE, _WM_HEAT_AT_WIPE, _WM_GO_WIPE, ...). Real value comes from `wipe_position` in saved_variables; open item NOZZLE_CALIBRATE_TOOL_OFFSET hard-coded X-13 Y240.
-6. **Load cell driver:** `cs1237.py` is plain Python and Klipper runs in the system Python 3.11. The factory compiled modules are not used; their files are in the folder `old driver`.
-7. **MCU firmware is not upstream**: boards run `KLP_*_WM_ZRU_*` builds (T0-T3 from 2025-11-14, main board 2026-04-08, CELL RPI_V3 2026-12-01, RPI_V2 before) with Klipper host v0.13.0-827; the `wm_mcu_tweaks` module hides the missing `get_canbus_status` and `STEPPER_STEP_BOTH_EDGE` messages. The firmware does not know all commands of the newer host.
+6. **Compiled factory modules** (`cs1237`, `heater_air_core`, `heater_feng`, `hx711`, `xy_offset_calibrator_core`) are `cpython-39` binaries: they load only in the Python 3.9 virtualenv `~/klippy-env`. A rebuild of that venv with another Python breaks the load cell, heater and offset modules.
+7. **MCU firmware is not upstream**: boards run `KLP_*_WM_ZRU_*` builds (T0-T3 from 2025-11-14, main board 2026-04-08, CELL RPI_V2 2026-11-17) with Klipper host v0.13.0-827; the `wm_mcu_tweaks` module hides the missing `get_canbus_status` and `STEPPER_STEP_BOTH_EDGE` messages. The firmware does not know all commands of the newer host.
 8. **Fluidd macro list**: 13 macros are stored without category and hidden on purpose (M104, M106, M107, M109, M141, M190, M191, M221, SET_GCODE_OFFSET, WM_BED_SOAK, Z_OFFSET_APPLY_ENDSTOP, Z_OFFSET_APPLY_PROBE, z_rise); every visible macro (103) has a category.
 9. **Open items from the to-do list that touch macros** (see FIX-LOG.md): First Run Calibration real run (F-143..F-148, pushed not tested), T1 offset check (+0.33/0.34 mm), B-009/B-011 (tool change retry while printing, collision_detect), B-025 (FIRMWARE_RESTART after C016), F-150 heat-at-wipe (pushed not tested), F-152..F-155 (ACE first-load fast, unload queue, light watcher).
 10. **Not verified (updated 2026-11-19)**: the `printer.<object>.<field>` reads were checked in the files read line by line (listed per block); the 36 added modules' own status keys were checked only where a macro reads them; each G-code command was checked for existence, not for correct parameters.
@@ -4191,6 +4234,59 @@ Gate is off while `is_nozzle_setting` = 1 (WM_NOZZLE_CHANGE, matching, Extruder 
 - _WM_WC_PASS: one pass of 4 strokes. _WM_WC_01 to _WM_WC_31: the chain of passes (a macro cannot call itself in Klipper); 31 is the end that only waits.
 - Callers: _WM_PURGE_DONE, _WM_PID_HEAD, _WM_UNLOAD_END, _WM_ZR_LOAD_GO, LOAD_FILAMENT, UNLOAD_FILAMENT, EXTRUDE_FILAMENT.
 
-## 2.47.0 (built on the pi400, checked against rpi-cfg/rpi_nozzle.cfg and rpi-cfg/rpi_calibration.cfg of the installer work copy, 2026-12-02)
-- B-104 Extruder Setup watcher: `_WM_MATCH_STATE` has two new variables, `phase` ("run" from Set Up until the matching ends or stops) and `pending` (1 while the next pick waits for its timer). `_WM_MATCH_RUN` sets phase run and arms the delayed_gcode `_WM_MATCH_WATCH` (3 s); `_WM_MATCH_STEP` sets pending 0; `_WM_MATCH_AFTER` sets pending 1 before it arms `_WM_MATCH_NEXT`; `_WM_MATCH_FINISH` and `_WM_MATCH_STOP` set phase "" and stop the watch. `_WM_MATCH_WATCH_RUN` (hidden): phase run and pending 1 = look again in 3 s; phase run and pending 0 = a step died, calls `_WM_MATCH_STOP` (is_nozzle_setting 0, "Matching stopped" window).
-- F-332 heat growth in the First Run Calibration: `_WM_FIRST_RUN_CAL` runs heat growth as step 7 and nozzle PID as step 8 (`_WM_FRC_GROWTH`, `_WM_FRC_AFTER_GROWTH`, `_WM_FRC_PID_FINISH`); a failed growth keeps steps 1 to 6 (`_WM_FRC_GROWTH_FAILED`, `_WM_FRC_GROWTH_SAVE`, delayed `_WM_FRC_RESUME_CHECK`, `_WM_FRC_RESUME_ASK`, `_WM_FRC_RESUME_NO`, `_WM_FRC_RESUME`, `_WM_FRC_RESUME_GO`); `_WM_Z_TOUCH` has X= and cools with `_WM_WIPE_COOL`; `WM_NOZZLE_GROWTH_CAL` touches at X150 hot, X148 at 140 C, X152 hot; `_WM_GROWTH_END_WIN` closes a stand-alone run; `_WM_Z_SAFE` lifts Z to 50 after a stop (`_WM_WIN_STOP`, `_WM_WIN_WATCH_RUN`); `_WM_ZHOT_UNPULL` puts a pulled-back filament forward again.
+- 2026-11-27 22:10 Toronto: installer 2.38.0 pushed to main (1278876). The macros of F-258..F-279 (_WM_TOOL_GATE, WM_EXTRUDE_MENU, _WM_WIPE_COOL and its helpers, WIPE_NOZZLE STYLE=SWITCH, the Unload/Load menus) are in the repo; docs/MACROS.md in the repo already carries them. Checked against installer 2.38.0, 2026-11-27.
+
+- 2026-11-27 change log: _WM_ACE_SLOT_SYNC + _wm_ace_slot_watch added (F-280): toolhead card colour/material/temp now also set the ACE slot, so lane_data / Orca filament sync is filled. Pi400 only.
+- 2026-11-27 23:20 _WM_ACE_SLOT_SYNC + _wm_ace_slot_watch transferred to the main RPi4 .35 (rpi_ace.cfg md5 3f1cb947, backup backup/rpi_ace.cfg.wm-before-slotsync-20261128-042001).
+
+### Change log 2026-11-28 (F-284, checked against the live pi400 files)
+- _WM_UNLOAD_TIP (zr_tools.cfg): new optional KEEP=1, keeps heater and extruder stepper on after the tip pull. Default unchanged.
+- _WM_ACE_UNLOAD_RUN (rpi_ace.cfg): ends with _WM_ACE_UNLOAD_FULL instead of _ACE_WM_RETRACT; calls _WM_UNLOAD_TIP with KEEP=1.
+- NEW _WM_ACE_UNLOAD_FULL (helper, hidden): extruder + ACE pull together up to assist_tries times until the head sensor is clear, then heater/stepper off and _ACE_WM_RETRACT.
+- NEW G-code command ACE_ROLLBACK_ASSIST (driver): T= START=1|0 LENGTH= SPEED=.
+- _WM_ACE variables: assist_mm 80, assist_speed 20, assist_tries 3.
+- 2026-11-28 (F-284 correction): _WM_ACE_UNLOAD_FULL no longer loops; new helpers _WM_ACE_ASSIST_PULL and _WM_ACE_ASSIST_CHECK (checked against live .35 rpi_ace.cfg bbaa4eab).
+- 2026-11-28 (F-285): _WM_LOAD_SETTINGS tip_recipes "abs": cool_drop 50, cool_s 8 (was 20 and 4). Checked against the live pi400 zr_tools.cfg.
+
+- **Pushed 2026-11-29 21:37 (F-300, F-308, F-291)**: _WM_LINE_PURGE (first-layer purge line) in installer 2.40.0 (237aff7); _WM_ASSIST_SYNC pin gate _WM_ACE_ASSIST_SYNC / _ACE_WM_ASSIST in panel 1.26.0 (be60de0); _WM_UNLOAD_TIP ABS soak_s 25 in installer 2.40.0.
+
+## F-313 (pi400 only, not in installer yet)
+- `_WM_INSERT T=0..3 [MARK=0]` - the one insert of every toolhead (ACE or not): saved temperature, sensor check, purge, heater off, cool-down wipe. Called by insert_gcode of extruder0-3.cfg and by `_WM_HEAD_LOAD`.
+- `_WM_INSERT_PURGE T= S=` - helper: sensor check (separate macro because Klipper renders a macro once), purge, M104 S0, `_WM_WIPE_COOL`.
+- `_WM_INSERT_SETTINGS` - variables cool_to 140, purge_mm 100, purge_speed 600, default_temp 220, pin_synced.
+- `[output_pin Auto_Filament_Load]` (Fluidd Outputs) + `WM_AUTO_INSERT_PIN_WATCH` - switch kept in the saved variable wm_auto_insert.
+
+## Added 2026-11-30 (F-319, F-320): second start button on the offset calibrations
+- `_WM_WIN_START` (rpi_calibration.cfg) takes `L3`, `L4`, `LABEL2`, `GO2`: a second orange footer button.
+- `WM_OFFSETS_RAPID` window: Start = `WM_OFFSETS_RAPID CONFIRM=1`, "Start, no shift check" = `... XYLIMIT=99`.
+- New hidden `_WM_ACC_START LIM=` (sets `xy_limit` of `_WM_OFFSETS_ACCURATE`, then starts it). Calls: the two buttons of the Offsets accurate window (0.2 / 99).
+- New hidden `_WM_FRC_START LIM=` (sets `xylim` of `_WM_FIRST_RUN_CAL`, default 3, then starts it). Calls: the two buttons of WM_FIRST_RUN_CAL (3 / 99). `_WM_FIRST_RUN_CAL` stage 2 passes `XYLIMIT={xylim}`.
+- `WM_FULL_OFFSET_CAL`: second button = `_WM_ZCAL_ALL XYLIMIT=99`, passed on through the nozzle clean `THEN=` into `WM_OFFSETS_RAPID`.
+
+## Change log 2026-11-30 (B-101)
+- _WM_LIVEZ_WATCH (rpi_calibration.cfg) changed: remembers a running print in _WM_LIVEZ.wasp and also asks Save all / Do not save when the state falls to standby after a print (a CANCEL_PRINT ends in standby, never cancelled), then clears wasp. Old: only complete, cancelled, error. Checked against the real file on the .35, 2026-11-30.
+
+## Change log 2026-11-30 (B-102)
+- NEW _WM_SCREWS_RESULT (rpi_calibration.cfg, hidden): Bed Screws result window; reads printer.screws_tilt_adjust and configfile screws_tilt_adjust screwN_name; variable limit (minutes, 3); calls: nothing but RESPOND prompt actions; called by WM_SCREWS_CAL and by its own buttons (a tap redraws the window), Run again calls WM_SCREWS_CAL, Close calls _WM_PROMPT_CLOSE. Checked against the real file on the .35 and pi400, 2026-11-30.
+- CHANGED WM_SCREWS_CAL: last step now calls _WM_SCREWS_RESULT; the message says "the amount shown" instead of "above".
+- 2026-11-30 (B-102): _WM_SCREWS_RESULT now sends its window as action:wmks_prompt_* (KlipperScreen only; Fluidd has its own Screws Tilt Adjust dialog). Run again calls WM_SCREWS_CAL CONFIRM=1. WM_SCREWS_CAL skips G28 when already homed (homed_axes xyz).
+
+## Change log 2026-12-02 (checked against rpi_calibration.cfg 2.46.0, pushed 12:18 as 1cd2429; F-332 below is built, NOT pushed)
+- NEW _WM_FRC_WARN (F-331): first window of WM_FIRST_RUN_CAL, title "WARNING: Extruder Setup", red DANGER line; wm_extruder_setup=1 shows a green DONE line and Continue, else a red "NOT recorded as done" line with a red Extruder Setup button and Continue anyway. Continue opens _WM_FRC_OPEN. Why: wrong tool head ids can damage the printer.
+- NEW _WM_FRC_OPEN (F-331): the old start window (what it does, Start, Start no shift check, Cancel), moved out of WM_FIRST_RUN_CAL so the warning comes first.
+- CHANGED WM_FIRST_RUN_CAL (F-331): opens _WM_FRC_WARN first. CHANGED _WM_NOZZLE_CHANGE_END / Extruder Setup (F-331): records wm_extruder_setup=1 when it finished.
+- F-332 (2.47.0, built on the pi400, not pushed; the Mac copy is updated when it is pushed): CHANGED _WM_FIRST_RUN_CAL (heat growth step 7, nozzle PID step 8, variable step), _WM_Z_TOUCH (X= place, wipe-cool, pulled flag), WM_NOZZLE_GROWTH_CAL (touches X150/X148/X152, wipe-cool before parking, end window), _WM_GROWTH_RESULT (fail_reason), _WM_WIN_WATCH_RUN and _WM_WIN_STOP (heaters off, fan off, Z 50). NEW _WM_FRC_GROWTH, _WM_FRC_AFTER_GROWTH, _WM_FRC_PID_FINISH, _WM_FRC_GROWTH_FAILED, _WM_FRC_GROWTH_SAVE, _WM_FRC_RESUME_CHECK (delayed), _WM_FRC_RESUME_ASK, _WM_FRC_RESUME_NO, _WM_FRC_RESUME, _WM_FRC_RESUME_GO, _WM_Z_SAFE, _WM_ZHOT_UNPULL, _WM_GROWTH_END_WIN. Uses the existing _WM_WIPE_COOL (not a new macro).
+
+## Change log 2026-12-02 14:41 (checked against rpi_nozzle.cfg and rpi_calibration.cfg 2.47.0, PUSHED as b27f097; panel 1.28.1 8c48474 has no macro change)
+- F-332 is PUSHED in 2.47.0 (entry above). NEW in 2.47.0 for B-104 (rpi_nozzle.cfg): delayed_gcode _WM_MATCH_WATCH (arms 3 s after Set Up) and hidden macro _WM_MATCH_WATCH_RUN (runs when Klipper is free: _WM_MATCH_STATE.phase = run and pending = 0 means the matching died with a hard error, so it calls _WM_MATCH_STOP; pending = 1 means a pick waits for its timer, look again in 3 s). CHANGED _WM_MATCH_STATE (new variables phase and pending), _WM_MATCH_RUN (sets phase run, pending 0, arms the watch), _WM_MATCH_STEP (pending 0), _WM_MATCH_AFTER (pending 1 before _WM_MATCH_NEXT), _WM_MATCH_FINISH and _WM_MATCH_STOP (phase "", watch stopped). Why: a hard error in homing or a tool pick ended the chain before _WM_MATCH_STOP and left is_nozzle_setting = 1.
+- F-334 (built on the pi400 dev box only, not in the installer, not pushed; checked against zr_tools.cfg 2.47.2, 2026-12-03): CHANGED the setting variable_tip_recipes of _WM_LOAD_SETTINGS (zr_tools.cfg): the "pla" recipe got "soak_s": 15, so _WM_UNLOAD_TIP (unchanged code, it already knows soak_s since F-291) waits 15 s at the full temperature before the snap for PLA. Why: on the .35 at 09:12 a cold-start ACE unload of T4 (PLA) left the filament in the head after 3 pulls, the warm retry at 09:15 worked. Backup on the pi400: backup/zr_tools.cfg.wm-before-plasoak-20261203-092304. Diff: ~/preheat140/zr_tools_plasoak.diff.
+
+### Change log 2026-12-03 (transfer)
+- _WM_START_PURGE_RUN, _WM_WIPE_PURGE_GO (F-333) and _WM_LOAD_SETTINGS pla recipe soak_s 15 (F-334) are now also live on the main RPi4 .35 (checked against the real files, md5 equal to pi400 devbox, 2026-12-03).
+- 2026-12-03 11:36 Toronto: F-333 (_WM_START_PURGE_RUN, _WM_WIPE_PURGE_GO) and F-334 (_WM_LOAD_SETTINGS pla soak_s 15) pushed in 2.47.3 (checked against the real .35 files, md5 equal to the repo).
+- 2026-12-03 12:41 Toronto: F-333/F-334 macros and settings are part of the installed 2.47.3 on the .35 and the pi400 (checked against the real files, md5 equal to the repo).
+- 2026-12-04 F-339 (built on the pi400 only, checked against pi400 rpi_calibration.cfg 2026-12-04): NEW WM_CHAMBER_PID + _WM_CHAMBERPID_INFO/_START/_RUN/_RESULT/_SAVE/_CANCEL in rpi_calibration.cfg: chamber heater PID with windows like WM_BED_PID (40/50/60 C, then Save and restart or Do not save). Why: no chamber PID macro existed since the old one was removed in 1.23.49; F-338 makes SAVE_CONFIG work for the chamber.
+- 2026-12-07 B-116 (rpi_base.cfg, zr_tools.cfg; checked against the pi400 files md5 51c7a8b4, 2026-12-07): NEW _WM_LOAD_SKIP (window "Load: Tn still has filament": Check again / Skip Tn / Cancel load), _WM_LOAD_RECHECK, _WM_LOAD_SKIPONE, _WM_LOAD_CANCEL, _WM_PULLOUT (state: tools, ticks), _WM_PULLOUT_ASK TOOLS= (window "Unload Tn: pull the filament out", only for tools whose head sensor still sees filament), _WM_PULLOUT_DONE, delayed_gcode _wm_pullout_watch (1 s, closes the window when clear, max 600 s). CHANGED _WM_LOAD (new variable hold, -1 = not waiting), _WM_LOAD_RESET (clears hold), _WM_LOAD_STOP (cancels when waiting), _wm_load_runner (old: a full head was skipped with a console line only; new: the list waits on the window), _WM_LOAD_END (T1..T4 in the finish line, was T0..T3), _WM_UNLOAD_END (no ACE: calls _WM_PULLOUT_ASK for the unloaded tools), _ZR_RETRACT (alone, no list: calls _WM_PULLOUT_ASK; T numbers in 2 lines). Why: a user without an ACE pressed Load right after Unload; the filament was still in the head and the load was skipped with no window. All new macros start with _ (hidden in Fluidd; no category needed).
+- 2026-12-09 F-341 filament change in one go (rpi_base.cfg, zr_tools.cfg, rpi_ace.cfg; checked against the pi400 files md5 541682c4 / 816c5914 / 7982dfaf, 2026-12-09): NEW _WM_UNLOAD_MODE (choice button), _WM_LOAD_CHANGENOW, _WM_LOAD_CHANGED, _WM_CHANGE (state: keep, t, stage, go, old, oldmat, mat, temp, ticks, low, empty, next, from_load, shown), _WM_CHANGE_RESET, _WM_CHANGE_PICK, _WM_CHANGE_SWAP, _WM_CHANGE_SHOW, _WM_CHANGE_MAT, _WM_CHANGE_HEAT, _WM_CHANGE_LOAD, _WM_CHANGE_PURGING, _WM_CHANGE_DONE, _WM_CHANGE_CLOSE, _WM_CHANGE_NEXT, _WM_CHANGE_STOP, _WM_CHANGE_CANCEL, delayed_gcode _wm_change_watch (2 s). CHANGED: _WM_UNLOAD (variables change, chg), _WM_UNLOAD_RESET (clears chg and _WM_CHANGE.keep), WM_UNLOAD_MENU (opens on Unload only), _WM_UNLOAD_SHOW (choice buttons, button label), _WM_UNLOAD_GO (CHANGE=1), _wm_unload_runner (change mode: keep the tool, swap step, waits for the change, empty head = pick up and heat), _WM_UNLOAD_END (change mode: no heaters off, no park, no pull-out window, "Filament change finished"), _WM_LOAD_SKIP (Change it now), _WM_INSERT (loads during a change after Load / auto, purge at the higher temperature, purging and done windows), _ZR_RETRACT (no park / heater off for the change tool), _WM_ACE_UNLOAD_FULL (heater stays on for the change tool), _wm_ace_tick (no park for the change tool). Why: user request, unload + load in one go without parking and heating twice. All new macros start with _ (hidden in Fluidd, no category needed).
+- 2026-12-09 F-342 (rpi_base.cfg; checked against the pi400 file md5 8adf2370, 2026-12-09): _WM_LINE_PURGE: when no side has room for the stacked lines, the lines of all heads go in one straight row (purge_margin of room), shortened to fit (min row_min_line, rest pushed at the purge location first), else the push as before. _WM_PURGE_SETTINGS: new variables row_gap (10 mm) and row_min_line (25 mm). Why: your request, no line was drawn on a nearly full bed.
+- 2026-12-09 F-343 (rpi_calibration.cfg; checked against the pi400 file md5 72a10124, 2026-12-09): WM_BED_LEVELING and WM_SCREWS_CAL use the shared please wait / stopped window (_WM_WIN_WAIT before the heating and probing, _WM_WIN_DONE + prompt_end after; skipped when _WM_WIN.busy is already set, e.g. First Run Calibration). Old: a probe error left the bed and nozzle heaters on until the idle timeout. New: heaters and fan off, Z 50, "...: stopped" window. Why: your report (bed leveling failures 12-08 and 12-09).

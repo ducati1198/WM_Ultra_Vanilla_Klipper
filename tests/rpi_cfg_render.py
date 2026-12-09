@@ -470,5 +470,41 @@ if os.path.exists(os.path.join(ROOT, "../wm-ultra-fluidd-acepro-panel/config/rpi
     want("ACE_WM_UNLOAD with the ACE free runs and marks the start (F-153)", run_gw("ACE_WM_UNLOAD", {"T": "1"}, _ap, ms=acem, ev=_ace("idle")), "VARIABLE=unloading_since VALUE=1000", "_CHANGE_TOOL T=1", "_WM_ACE_UNLOAD_RUN T=1", none=("RAISE", "unload_queue"))
     want("ACE_WM_UNLOAD with an old unfinished start (over 10 minutes) runs again (F-153)", run_gw("ACE_WM_UNLOAD", {"T": "1"}, _ap, ms=acem, ev=_ace("idle", since=100)), "_CHANGE_TOOL T=1", none=("RAISE", "unload_queue"))
 
+# 2.50.0: B-116 (load/unload windows), F-341 (filament change in one go), F-342 (purge line row), F-343 (bed leveling / screws stopped window)
+_b = "rpi-cfg/rpi_base.cfg"; bm = macros_of(_b); _z = "zr_tools/zr_tools.cfg"; zm = macros_of(_z)
+_fil = lambda d0, d1=False: {'filament_switch_sensor filament0': {'filament_detected': d0}, 'filament_switch_sensor filament1': {'filament_detected': d1}}
+want("B-116 load window: Change it now (green) and Check again (blue)", run_gw("_WM_LOAD_SKIP", {"T": "0"}, _b, ms=bm, extra=["_WM_CHANGE"]), "Load: T1 still has filament", "Change it now|_WM_LOAD_CHANGENOW|primary", "Check again|_WM_LOAD_RECHECK|info", "Skip T1|_WM_LOAD_SKIPONE", "Cancel load|_WM_LOAD_CANCEL")
+po = run_gw("_WM_PULLOUT_ASK", {"TOOLS": "0,1"}, _b, ms=bm, ev=_fil(True, False))
+want("B-116 pull-out window only for the tool whose head still sees filament", po, "Unload T1: pull the filament out", none=("Unload T2",))
+want("B-116 no pull-out window when every head is clear", run_gw("_WM_PULLOUT_ASK", {"TOOLS": "0,1"}, _b, ms=bm, ev=_fil(False, False)), none=("prompt_begin",))
+_ush = {'gcode_macro _WM_UNLOAD': {'sel': '1', 'change': 1, 'active': 0}, 'gcode_macro _WM_INSERT_SETTINGS': {'purge_mm': 100}, 'custom_hall': {'Raw': 5000}}
+for _i in range(4): _ush['filament_switch_sensor docked%d' % _i] = {'filament_detected': True}; _ush['filament_switch_sensor filament%d' % _i] = {'filament_detected': True}
+us = run_gw("_WM_UNLOAD_SHOW", {}, _b, ms=bm, ev=_ush)
+want("F-341 unload window: the change choice is green and the button starts a change", us, "Unload, then load new|_WM_UNLOAD_MODE CHANGE=1|success", "Unload only|_WM_UNLOAD_MODE CHANGE=0|secondary", "Change selected tools|_WM_UNLOAD_GO T=1 CHANGE=1|success")
+_ls = {'gcode_macro _WM_LOAD_SETTINGS': {'min_saved_temp': 150, 'default_temp': 220}}
+_rk = dict(_ls); _rk['gcode_macro _WM_CHANGE'] = {'keep': 1}
+rk = run_gw("_ZR_RETRACT", {"T": "1"}, _z, ms=zm, ev=_rk)
+want("F-341 unload of the changed tool: no park, heater stays on (KEEP=1)", rk, "_WM_UNLOAD_TIP T=1 S=220.0 KEEP=1", "stays picked up and hot", none=("PARK_CURRENT_TOOL", "_WM_PULLOUT_ASK"))
+_rn = dict(_ls); _rn['gcode_macro _WM_CHANGE'] = {'keep': -1}
+want("F-341 a normal unload still parks", run_gw("_ZR_RETRACT", {"T": "1"}, _z, ms=zm, ev=_rn), "PARK_CURRENT_TOOL", none=("KEEP=1",))
+_cs = {'gcode_macro _WM_CHANGE': {'t': 0, 'temp': 240, 'mat': 6}, 'output_pin Auto_Filament_Load': {'value': 0}}
+cs = run_gw("_WM_CHANGE_SHOW", {"HEAD": "1", "SLOT": "none", "EMPTY": "1", "LOW": "0"}, _b, ms=bm, ev=_cs)
+want("F-341 swap window, no ACE, auto load off: PETG green, Load green", cs, "T1: swap the filament", "1. Done, the old filament is out.", "then press Load", "PETG 240|_WM_CHANGE_MAT M=6|success", "Load|_WM_CHANGE_LOAD|primary", "Cancel|_WM_CHANGE_CANCEL")
+_cs2 = {'gcode_macro _WM_CHANGE': {'t': 0, 'temp': 220, 'mat': 0}, 'output_pin Auto_Filament_Load': {'value': 1}}
+want("F-341 swap window, auto load on: no Load button, waited 5 min = Heat again", run_gw("_WM_CHANGE_SHOW", {"HEAD": "0", "SLOT": "none", "EMPTY": "0", "LOW": "1"}, _b, ms=bm, ev=_cs2), "1. Pull the old filament out", "It loads by itself", "Heat again|_WM_CHANGE_HEAT|info", none=("_WM_CHANGE_LOAD",))
+_lp = {'gcode_macro _WM_PURGE_SETTINGS': {'line_spacing': 6, 'purge_height': 0.8, 'tip_distance': 0, 'purge_margin': 25, 'purge_amount': 48, 'line_purge_retract': 0.5, 'line_purge_retract_speed': 35, 'flow_rate': 12, 'line_purge_z_hop': 10, 'smart_park_height': 10, 'row_gap': 10, 'row_min_line': 25, 'wipe_purge_speed': 300},
+       'configfile': {'settings': {'bed_mesh': {'mesh_min': [10, 10], 'mesh_max': [290, 260]}}}, 'toolhead': {'max_velocity': 500, 'homed_axes': 'xyz', 'position': {'x': 0, 'y': 0, 'z': 0}, 'extruder': 'extruder'},
+       'exclude_object': {'objects': [{'polygon': [[37, 39], [263, 231]]}]}, 'wm_print_info': {'layer1': {'found': True, 'file': 'f.gcode', 'x_min': 37.4, 'y_min': 39.4, 'x_max': 262.6, 'y_max': 263.5}}, 'print_stats': {'filename': 'f.gcode', 'state': 'printing'}}
+lp = run_gw("_WM_LINE_PURGE", {"N": "1", "TOTAL": "3"}, _b, ms=bm, ev=_lp)
+want("F-342 no room for stacked lines: one straight row, line 2 of 3 at X126 Y14", lp, "one straight row instead", "G0 X126.0 Y14.0", "G1 X174.0 E48.0", none=("pushing",))
+_lp2 = dict(_lp); _lp2['wm_print_info'] = {'layer1': {'found': True, 'file': 'f.gcode', 'x_min': 60, 'y_min': 90, 'x_max': 240, 'y_max': 200}}; _lp2['exclude_object'] = {'objects': [{'polygon': [[60, 90], [240, 200]]}]}
+want("F-342 room in front: stacked lines as before", run_gw("_WM_LINE_PURGE", {"N": "1", "TOTAL": "3"}, _b, ms=bm, ev=_lp2), "G0 X126.0 Y59.0", none=("one straight row",))
+_c = "rpi-cfg/rpi_calibration.cfg"; cm = macros_of(_c)
+_bl = {'gcode_macro _WM_WIN': {'busy': ''}, 'configfile': {'settings': {'bed_mesh': {'probe_count': [9, 9]}}}}
+bl = run_gw("WM_BED_LEVELING", {"CONFIRM": "1"}, _c, ms=cm, ev=_bl)
+want("F-343 bed leveling: please wait window around G29, closed after", bl, '_WM_WIN_WAIT TITLE="Bed Leveling"', "G29", "_WM_WIN_DONE", "TURN_OFF_HEATERS")
+_bl2 = {'gcode_macro _WM_WIN': {'busy': 'First Run Calibration'}, 'configfile': {'settings': {'bed_mesh': {'probe_count': [9, 9]}}}}
+want("F-343 bed leveling inside First Run Calibration keeps that window", run_gw("WM_BED_LEVELING", {"CONFIRM": "1", "SAVE": "0"}, _c, ms=cm, ev=_bl2), "G29", none=("_WM_WIN_WAIT", "_WM_WIN_DONE"))
+
 if bad: print("\n".join(bad)); sys.exit(1)
 print("all %d macros render and behave" % len(macros))
