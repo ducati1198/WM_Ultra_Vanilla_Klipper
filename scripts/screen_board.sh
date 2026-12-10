@@ -23,11 +23,15 @@
 # bash scripts/screen_board.sh --uninstall-klipperscreen     same as --factory-restore (KlipperScreen is never removed without turning the factory services back on)
 # bash scripts/screen_board.sh --factory-restore             remove KlipperScreen, turn the factory services back on, reboot
 #                                                            (also the "Factory mode" button on the screen: ZR Tools > More > System)
+#                                                            it also puts the factory boot picture back when a factory copy was saved (F-344)
+# bash scripts/screen_board.sh --boot-picture status|restore|install  check the boot picture / write the saved factory one back / save the factory one and write the nozzles picture
+#        the install writes the nozzles boot picture too (the factory one is saved first); --no-boot-picture leaves the boot picture alone
 # Options: --no-reboot (install and restore reboot the board at the end), --force (ignore a running print), --yes, --no-sudo-rule (do not give the board user sudo without a password), --no-rescue (skip the rescue window and the USB flag, see screen_rescue/)
 #
 # What it does: stops and DISABLES the factory screen app and the services that now run on the Pi (nothing is deleted, the list
 # is saved in ~/wm-screen-backup), installs KlipperScreen (the pinned commit) + ZR Tools, and points it at the Pi's Moonraker.
-# What it never does: flash anything, run "apt upgrade", touch the factory printer_data or the printer's MCUs.
+# What it never does: flash a microcontroller, run "apt upgrade", touch the factory printer_data or the printer's MCUs.
+# The one partition it writes is the boot picture (F-344): the factory one is saved first and Factory mode puts it back.
 # =============================================================================
 set -u
 export PIP_DISABLE_PIP_VERSION_CHECK=1   # pip must not ask PyPI for a newer pip (slow links print a warning)
@@ -45,7 +49,7 @@ CFG_DIR="$HOME_DIR/printer_data/config"
 # it finds the folder through the path saved at install time.
 if [ ! -f "$REPO_DIR/zr_tools/zr_tools.py" ] && [ -s "$BK/installer_dir" ] && [ -f "$(cat "$BK/installer_dir")/zr_tools/zr_tools.py" ]; then REPO_DIR="$(cat "$BK/installer_dir")"; fi
 NOARGS=0; [ $# -eq 0 ] && NOARGS=1
-FIXALL=0; ARG1=""; ARG_BACKUP=""; MODE=install; RESCUE=1; DRY=0; PI_HOST=""; DRIVER=modesetting; REBOOT=1; FORCE=0; DETACH=0; NO_SUDO_RULE=0; TZ_WANT=""
+BOOTPIC=1; FIXALL=0; ARG1=""; ARG_BACKUP=""; MODE=install; RESCUE=1; DRY=0; PI_HOST=""; DRIVER=modesetting; REBOOT=1; FORCE=0; DETACH=0; NO_SUDO_RULE=0; TZ_WANT=""
 STAMP="$(date +%Y%m%d-%H%M%S)"
 # Services stopped and disabled, in this order (restore starts them in reverse order). Only those that exist are touched.
 SERVICES=(makerbase-client klipper moonraker nginx crowsnest makerbase-webcam janus klipper-mcu hostapd moonraker-obico octoapp)
@@ -208,9 +212,11 @@ while [ $# -gt 0 ]; do
         --status) MODE=status ;;
         --uninstall-klipperscreen) MODE=uninstall ;;
         --factory-restore) MODE=restore ;;
+        --boot-picture) MODE=bootpic; ARG1="${2:-status}"; [ $# -gt 1 ] && shift ;;
         --no-rescue) RESCUE=0 ;;
         --no-sudo-rule) NO_SUDO_RULE=1 ;;
         --no-reboot) REBOOT=0 ;;
+        --no-boot-picture) BOOTPIC=0 ;;
         --force) FORCE=1 ;;
         --detach) DETACH=1 ;;
         --dry-run) DRY=1 ;;
@@ -918,6 +924,7 @@ do_install() {
     echo "  Installs: X11 + KlipperScreen packages, KlipperScreen (pinned) in ~/KlipperScreen, ZR Tools, a Factory-mode button$([ "$RESCUE" = 1 ] && echo ', a rescue window and USB-stick flag')"
     echo "  Connects to: $(pi_url)   Graphics driver: $DRIVER (falls back to fbdev if X does not start)"
     echo "  Go back any time: bash $BK/screen_board.sh --factory-restore"
+    [ "$BOOTPIC" = 1 ] && echo "  Boot picture: the nozzles picture while the board starts (the factory picture is saved first and comes back with Factory mode)"
     if [ "$DRY" = 1 ]; then echo "  Optional: set up the ZR Tools macros on the Pi $PI_HOST too (asks for the Pi user name and password, default no)"
     else
         echo "  The ZR Tools page needs its macros on the Pi. If they are not there yet, this script can install them for you."
@@ -936,6 +943,7 @@ do_install() {
     step_chamber_light
     step_screen_camera
     step_rescue
+    [ "$BOOTPIC" = 1 ] && install_boot_picture
     step_start
     print_header "Done"; progress_bar 100 100 "All 7 steps finished"
     if [ ${#WARNINGS[@]} -gt 0 ]; then local w; for w in "${WARNINGS[@]}"; do print_warning "$w"; done; fi
@@ -1046,12 +1054,103 @@ remove_klipperscreen() {
     print_success "KlipperScreen removed. Your factory files are left alone."
 }
 
+# ---------------------------------------------------------------- boot picture (F-344)
+# The picture shown while the board starts lives in the boot partition (Android boot image: kernel + Rockchip resource with
+# logo.bmp and logo_kernel.bmp). The factory partition is saved as $BOOT_SAVE (or by hand as ~/boot-backup/boot_p5_factory_*.img);
+# Uninstall KlipperScreen / Factory mode writes it back. Only a copy with this board's own kernel is ever written.
+BOOT_PART="${WM_BOOT_PART:-/dev/disk/by-partlabel/boot}"
+[ "$TESTING" = 1 ] && [ -z "${WM_BOOT_PART:-}" ] && BOOT_PART="/nonexistent/wm-test-boot"   # tests never read or write a real boot partition
+BOOT_SAVE="$BK/boot-picture/boot_factory.img"
+boot_read() { if [ "$TESTING" = 1 ] || [ "$(id -u)" = 0 ]; then cat "$BOOT_PART"; else sudo cat "$BOOT_PART"; fi; }
+boot_factory_copy() {
+    if [ -s "$BOOT_SAVE" ]; then echo "$BOOT_SAVE"; return; fi
+    ls -1t "$HOME_DIR"/boot-backup/boot_p5_factory_*.img 2>/dev/null | head -1
+}
+boot_kernel() { local ps ks; ps="$(od -An -t u4 -j 36 -N 4 "$1" | tr -d ' ')"; ks="$(od -An -t u4 -j 8 -N 4 "$1" | tr -d ' ')"; echo "$ps $ks"; }   # kernel = bytes after the header page
+boot_md5() { md5sum | cut -c1-32; }
+do_bootpic() {
+    case "$ARG1" in
+        status)
+            print_header "Boot picture (read-only)"
+            [ -e "$BOOT_PART" ] || { echo "  No boot partition found ($BOOT_PART)."; return 0; }
+            local f cur; f="$(boot_factory_copy)"; cur="$(boot_read | boot_md5)"
+            echo "  Boot partition: $BOOT_PART (md5 $cur)"
+            if [ -z "$f" ]; then echo "  Saved factory copy: none (Uninstall cannot put the factory picture back)"
+            elif [ "$(boot_md5 < "$f")" = "$cur" ]; then echo "  Saved factory copy: $f (the board shows the factory picture now)"
+            else echo "  Saved factory copy: $f (the board shows another picture now; Uninstall puts the factory one back)"; fi ;;
+        restore) restore_boot_picture ;;
+        install) install_boot_picture ;;
+        *) print_error "--boot-picture needs status, restore or install"; exit 1 ;;
+    esac
+}
+install_boot_picture() {   # save the board's own boot partition once, then write it back with the nozzles picture; never fatal
+    local tool="$REPO_DIR/zr_tools/wm_bootlogo.py" logo="$REPO_DIR/zr_tools/boot_logo_nozzles.bmp.gz" t st want i
+    print_header "Boot picture"
+    [ -e "$BOOT_PART" ] || { echo "  No boot partition found: the boot picture stays as it is."; return 0; }
+    [ -f "$tool" ] && [ -f "$logo" ] || { print_info "The boot picture files are not in $REPO_DIR/zr_tools: the boot picture stays as it is."; return 0; }
+    command -v python3 >/dev/null || { print_info "No python3 on this board: the boot picture stays as it is."; return 0; }
+    t="$(mktemp -d)"
+    boot_read > "$t/cur.img" || { rm -rf "$t"; print_warning "Could not read the boot partition: the boot picture stays as it is."; return 0; }
+    st="$(python3 "$tool" check "$t/cur.img" "$logo" 2>&1)"
+    case "$st" in
+        ours|other) ;;
+        *) rm -rf "$t"; print_warning "Boot picture not changed: ${st#bad: }"; return 0 ;;
+    esac
+    if [ "$st" = other ] && [ ! -s "$BOOT_SAVE" ]; then     # the picture it has now is the one Factory mode puts back
+        if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would save the current boot partition as $BOOT_SAVE${NC}"
+        else mkdir -p "$(dirname "$BOOT_SAVE")"; cp "$t/cur.img" "$BOOT_SAVE"; md5sum < "$BOOT_SAVE" | cut -c1-32 > "$BOOT_SAVE.md5"
+             echo "  Factory boot picture saved: $BOOT_SAVE"; fi
+    fi
+    if [ "$st" = ours ]; then
+        rm -rf "$t"; echo "  The board already shows the nozzles boot picture."
+        [ -n "$(boot_factory_copy)" ] || print_warning "No saved factory boot picture on this board: Factory mode cannot put the factory picture back."
+        return 0
+    fi
+    st="$(python3 "$tool" build "$t/cur.img" "$logo" "$t/new.img" 2>&1)"
+    [ "$st" = built ] || { rm -rf "$t"; print_warning "Boot picture not changed: ${st#bad: }"; return 0; }
+    if [ "$DRY" = 1 ]; then rm -rf "$t"; echo -e "  ${DIM}would write the nozzles boot picture to $BOOT_PART${NC}"; return 0; fi
+    want="$(boot_md5 < "$t/new.img")"
+    for i in 1 2; do
+        if [ "$TESTING" = 1 ]; then dd if="$t/new.img" of="$BOOT_PART" bs=1M conv=fsync,notrunc status=none
+        else SUDO dd if="$t/new.img" of="$BOOT_PART" bs=1M conv=fsync status=none; SUDO sh -c 'echo 3 > /proc/sys/vm/drop_caches' 2>/dev/null; fi
+        [ "$(boot_read | boot_md5)" = "$want" ] && { rm -rf "$t"; print_success "Nozzles boot picture written (you see it at the next start)."; return 0; }
+    done
+    print_error "The boot picture could not be written. Putting the previous boot partition back."   # never leave a half-written partition
+    if [ "$TESTING" = 1 ]; then dd if="$t/cur.img" of="$BOOT_PART" bs=1M conv=fsync,notrunc status=none
+    else SUDO dd if="$t/cur.img" of="$BOOT_PART" bs=1M conv=fsync status=none; fi
+    [ "$(boot_read | boot_md5)" = "$(boot_md5 < "$t/cur.img")" ] && echo "  Previous boot partition is back." || print_error "Previous boot partition NOT back. Do not reboot; write it by hand: sudo dd if=$BOOT_SAVE of=$BOOT_PART bs=1M conv=fsync"
+    rm -rf "$t"; return 0
+}
+restore_boot_picture() {   # write the saved factory boot partition back; never fatal, the restore goes on whatever happens here
+    local f want cur n ps ks i
+    print_header "Boot picture"
+    [ -e "$BOOT_PART" ] || { echo "  No boot partition found, nothing to put back."; return 0; }
+    f="$(boot_factory_copy)"
+    [ -n "$f" ] || { print_info "No saved factory boot picture on this board: the boot picture stays as it is."; return 0; }
+    [ "$(head -c 8 "$f")" = "ANDROID!" ] || { print_warning "$f is not a boot image: not used, the boot picture stays as it is."; return 0; }
+    want="$(boot_md5 < "$f")"; cur="$(boot_read | boot_md5)"
+    [ "$cur" = "$want" ] && { echo "  The factory boot picture is already in place."; return 0; }
+    n="$(boot_read | wc -c)"
+    [ "$(stat -c %s "$f")" = "$n" ] || { print_warning "The saved boot copy ($f) is not the size of this board's boot partition: not written."; return 0; }
+    read -r ps ks <<<"$(boot_kernel "$f")"
+    cmp -s <(tail -c +$(( ps + 1 )) "$f" | head -c "$ks") <(boot_read | tail -c +$(( ps + 1 )) | head -c "$ks") || { print_warning "The saved boot copy has another system kernel than this board: not written, the boot picture stays as it is."; return 0; }
+    if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would write the factory boot picture $f to $BOOT_PART${NC}"; return 0; fi
+    for i in 1 2; do
+        if [ "$TESTING" = 1 ]; then dd if="$f" of="$BOOT_PART" bs=1M conv=fsync,notrunc status=none
+        else SUDO dd if="$f" of="$BOOT_PART" bs=1M conv=fsync status=none; SUDO sh -c 'echo 3 > /proc/sys/vm/drop_caches' 2>/dev/null; fi
+        [ "$(boot_read | boot_md5)" = "$want" ] && { print_success "Factory boot picture put back."; return 0; }
+    done
+    print_error "The factory boot picture could not be written back. By hand: sudo dd if=$f of=$BOOT_PART bs=1M conv=fsync"
+    return 0
+}
+
 do_uninstall() {   # removing KlipperScreen must never leave the screen black: the factory services come back too
     if [ -f "$BK/disabled.list" ]; then do_restore; return; fi
     if [ -d "$KS_DIR" ] || [ -f /etc/systemd/system/KlipperScreen.service ]; then do_restore; return; fi   # no saved list: the built-in factory list is used
     [ -d "$KS_DIR" ] || [ -f /etc/systemd/system/KlipperScreen.service ] || [ "$TESTING" = 1 ] || die_with_fix "KlipperScreen is not installed here." "nothing to remove."
     print_warning "No saved service list found: only KlipperScreen is removed. Enable the factory services by hand if the screen stays black."
     ask_yn "Continue?" n || exit 0
+    restore_boot_picture
     remove_klipperscreen
 }
 
@@ -1067,6 +1166,7 @@ do_restore() {
         if [ "$DRY" != 1 ]; then mkdir -p "$BK"; printf '%s\n' "$FACTORY_DEFAULT" > "$BK/disabled.list"; fi
     fi
     ask_yn "Remove KlipperScreen, turn the factory services back on and reboot?" y || exit 0
+    restore_boot_picture   # first, while the board user still has its sudo rule
     remove_klipperscreen
     print_header "Turning the factory services back on"
     local lines=() u e a i
@@ -1665,4 +1765,5 @@ case "$MODE" in
     setpi) do_setpi ;;
     uninstall) do_uninstall ;;
     restore) do_restore ;;
+    bootpic) do_bootpic ;;
 esac

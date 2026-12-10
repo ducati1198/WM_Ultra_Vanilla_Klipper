@@ -797,6 +797,8 @@ Auto uses Compact when the short side is 520 px or less, or the long side is 900
 
 **ZR Tools pages:** Toolheads (select, heat, load, unload, purge, colour, material; tap a toolhead card to open its filament page), **Move** (Home all, Home XY, Home Z, Motors off, X/Y arrows, Z up and down, step 0.1 / 1 / 10 / 50 mm, live coordinates, and **Go to position** with a number pad for X, Y and Z), Climate (chamber, air filter), **Calibration & Tools** (the Calibrate tab; only the macros that exist on your printer are shown, in six groups: **First run & setup** (First Run Calibration, Extruder Setup), **Tool offsets** (Offsets rapid, tool setter position, Offsets accurate, full offset calibration, Z offsets hot, Z trim, Live Z, nozzle heat growth, E-step), **Bed** (bed leveling, probe calibrate, bed screws, bed warp wait, Bed PID), **Nozzle** (nozzle PID, nozzle type, nozzle change, wipe, nozzle clean), **Machine** (Home all, park tool, motors off, input shaper, and on an Ultra-S **Chamber PID**, 2.49.0) and **Grippers** (unlock, lock)), **ACE Pro** (only when an ACE Pro is present: slots, load/unload, feed assist, dryer presets, endless spool), More (collision detection settings, **read-only**; timelapse; restart; system page with Pi temperature, power flags, can0, Klipper state, the Fluidd address (the one entered under Pi address) and a backup button) and Settings. Fan, Z offset, pressure advance and camera use KlipperScreen's own pages. The emergency stop is KlipperScreen's own button, shown while printing.
 
+**Since 2.50.1 (screen S1.5.11):** while the screen board starts it shows the Vanilla Klipper nozzles picture instead of the WonderMaker logo; the install saves the factory picture first and **Uninstall KlipperScreen** puts it back (F-344, [The boot picture](#the-boot-picture-2501)).
+
 **Since 2.50.0 (screen S1.5.10):** the Unload page fits on one screen: four tool cards, then **Unload only** / **Unload, then load new** (picked = green) and the blue **Unload selected tools** / **Change selected tools** button (F-341, filament change in one go, section 4.4).
 
 **Since 2.49.0 (screen S1.5.9):** Calibration & Tools > Machine has a **Chamber PID** tile on an Ultra-S (`WM_CHAMBER_PID`, windows like Bed PID), and the chamber's PID result can be saved (F-338, F-339).
@@ -1001,6 +1003,14 @@ bash scripts/screen_board.sh --install     # skips the menu and goes straight to
 ### sudo on the screen board (2.19.0)
 
 The screen board install makes sure the board user (default `t13dp`) is in the `sudo` group. This is done automatically, with no question, the same way the load cell V2 installer does it; it takes effect at the next login of that user. Then, as before, the installer asks once (default yes) whether the user may use `sudo` **without a password**, so the install, the **Update** button and every later update never stop at a password prompt. `--no-sudo-rule` skips that question; **Factory mode** / `--factory-restore` removes the rule again. The ACE panel installer (`panel/installer.sh`, 1.16.0) puts the user that runs it into the `sudo` group in the same way.
+
+### The boot picture (2.50.1)
+
+The picture the screen board shows while it starts (before KlipperScreen) is the **Vanilla Klipper nozzles picture** (four coloured nozzles, "VANILLA KLIPPER · ZR ULTRA") instead of the WonderMaker W logo.
+
+- **Install:** before it writes the new picture, the install saves the board's own boot partition once as `~/wm-screen-backup/boot-picture/boot_factory.img` (with its `.md5`). The new picture is built from that same partition: only the two pictures inside it change (`logo.bmp` for the boot loader, `logo_kernel.bmp` for the system), the board's own system kernel stays exactly as it was (`zr_tools/wm_bootlogo.py`). The written partition is read back and checked; if that fails, the old partition is written back. A board whose boot partition does not look like the factory one is left alone. `--no-boot-picture` skips the picture.
+- **Uninstall KlipperScreen / Factory mode:** the saved factory partition is written back first, then KlipperScreen is removed. Only a copy with this board's own system kernel is ever written.
+- **By hand:** `bash scripts/screen_board.sh --boot-picture status` (read-only), `--boot-picture install`, `--boot-picture restore` (`--dry-run` shows what it would do). You see the picture at the next start of the board.
 
 ### The screen board menu
 

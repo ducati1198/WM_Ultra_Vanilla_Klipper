@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.50.1
+
+The screen board shows the Vanilla Klipper nozzles picture while it starts, and gives the factory picture back when KlipperScreen is uninstalled. Tested on the user's test screen board (.37): picture, install and uninstall.
+
+- **F-344: boot picture (screen S1.5.11, `scripts/screen_board.sh`, new `zr_tools/wm_bootlogo.py` and `zr_tools/boot_logo_nozzles.bmp.gz`).** The boot partition of the screen board (partlabel `boot`) holds the kernel and a Rockchip resource image with `logo.bmp` (boot loader) and `logo_kernel.bmp` (kernel). The install (new step after the rescue tool, `install_boot_picture`) saves the board's own partition once as `~/wm-screen-backup/boot-picture/boot_factory.img`, swaps the two pictures for the nozzles picture (same size, so nothing moves), recomputes the boot image id, writes it and reads it back (on a mismatch it writes the old partition back). The kernel and device tree stay byte-identical. `--no-boot-picture` skips it.
+- **F-344b: Uninstall KlipperScreen / Factory mode puts the factory boot picture back (`restore_boot_picture`).** It runs first, while the board user still has its sudo rule. It writes only a saved copy that is a boot image of the exact partition size and has the board's own kernel; it skips when the factory picture is already there and never stops the restore.
+- **New command:** `screen_board.sh --boot-picture status|install|restore` (with `--dry-run`).
+- **Tests:** `tests/test_bootlogo.py` (a made-up boot image: pictures swapped, kernel untouched, broken images and other picture sizes refused) and suite checks for the install, a second install, the dry run, the factory restore order, a copy with another kernel and `--no-boot-picture`. In test mode the script never sees a real boot partition.
+
 ## 2.50.0
 
 Filament change in one go, clearer load and unload windows, purge lines that fit a full bed, and a safe stop when the bed probing fails. All tested on the user's ZR Ultra-S (main Pi and screen board) and on the pi400 test pair.

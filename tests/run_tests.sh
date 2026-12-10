@@ -1428,6 +1428,23 @@ check "board install: rescue tool installed (defaults saved, program copy, units
 check "board --status shows the rescue tool" "WM_HOME=$BR WM_INSTALLER_TEST=1 bash $SB --status | grep -q 'Rescue tool: installed'"
 sb "$BR" --factory-restore >/dev/null
 check "board restore removes the rescue tool and its copies (only the backup list stays archived)" "grep -q 'remove rescue tool' $BR/.sudo.log && [ ! -d $BR/wm-screen-backup/known-good ] && [ ! -e $BR/wm-screen-backup/ks-program.tar.gz ]"
+# F-344 boot picture: a made-up boot partition, never a real one
+BPD="$T/bootpic"; mkdir -p "$BPD"; python3 -I $ROOT/tests/test_bootlogo.py --make "$BPD/factory.img"; python3 -I $ROOT/tests/test_bootlogo.py --make "$BPD/otherk.img" --kernel-byte 34
+BLT="$ROOT/zr_tools/wm_bootlogo.py"; BLG="$ROOT/zr_tools/boot_logo_nozzles.bmp.gz"
+bp() { local h="$1"; shift; WM_BOOT_PART="$BPD/part.img" sb "$h" "$@"; }
+check "F-344: wm_bootlogo.py python tests (made-up boot image: picture swapped, kernel untouched, bad images refused)" "python3 -I $ROOT/tests/test_bootlogo.py | tail -1 | grep -q '^0 failed'"
+check "F-344: in test mode without WM_BOOT_PART there is no boot partition (a test never touches the machine's own)" "sb $T/bp0 --boot-picture status | grep -q 'No boot partition found'"
+cp "$BPD/factory.img" "$BPD/part.img"; BI="$T/bp1"; mkdir -p "$BI/printer_data/config"
+bp "$BI" --pi wmpi.local --dry-run > "$T/bp1d.out"
+check "F-344: a dry-run board install shows the boot picture in the plan and writes nothing" "grep -q 'Boot picture: the nozzles picture' $T/bp1d.out && grep -q 'would write the nozzles boot picture' $T/bp1d.out && cmp -s $BPD/part.img $BPD/factory.img"
+bp "$BI" --pi wmpi.local --no-reboot > "$T/bp1.out"
+check "F-344c: the board install saves the factory boot partition, then writes the nozzles picture" "grep -q 'Factory boot picture saved' $T/bp1.out && grep -q 'Nozzles boot picture written' $T/bp1.out && cmp -s $BI/wm-screen-backup/boot-picture/boot_factory.img $BPD/factory.img && python3 -I $BLT check $BPD/part.img $BLG | grep -q '^ours'"
+check "F-344: --boot-picture install again changes nothing" "bp $BI --boot-picture install | grep -q 'already shows the nozzles boot picture'"
+bp "$BI" --factory-restore > "$T/bp2.out"
+check "F-344b: the factory restore puts the factory boot picture back, before KlipperScreen is removed" "cmp -s $BPD/part.img $BPD/factory.img && grep -E 'Factory boot picture put back|Removing KlipperScreen' $T/bp2.out | head -1 | grep -q 'put back'"
+check "F-344b: a saved copy with another system kernel is never written" "cp $BPD/otherk.img $BI/wm-screen-backup/boot-picture/boot_factory.img && python3 -I $BLT build $BPD/factory.img $BLG $BPD/part.img >/dev/null && S=\$(md5sum < $BPD/part.img) && bp $BI --boot-picture restore | grep -q 'another system kernel' && [ \"\$(md5sum < $BPD/part.img)\" = \"\$S\" ]"
+cp "$BPD/factory.img" "$BPD/part.img"; BN="$T/bp3"; mkdir -p "$BN/printer_data/config"
+check "F-344c: --no-boot-picture leaves the boot partition alone" "bp $BN --pi wmpi.local --no-reboot --no-boot-picture >/dev/null; cmp -s $BPD/part.img $BPD/factory.img && [ ! -e $BN/wm-screen-backup/boot-picture ]"
 BN="$T/bn"; mkdir -p "$BN/printer_data/config"; sb "$BN" --pi wmpi.local --no-rescue > "$T/bn.out"
 check "board install --no-rescue: no rescue tool" "! grep -q 'rescue tool' $BN/.sudo.log && [ ! -d $BN/wm-screen-backup/known-good ]"
 check "screen mode (F-238): the board install puts the switch next to the rescue tool and the rescue files carry the USB flag and the window button" "grep -q 'screen mode switch' $BR/.sudo.log && grep -q 'WM-KLIPPERSCREEN' $ROOT/screen_rescue/wm-screen-rescue && grep -q 'Use the factory software' $ROOT/screen_rescue/wm-rescue-window.py && [ -x $ROOT/screen_rescue/wm-screen-mode ] && [ -x $ROOT/screen_rescue/wm-screen-mode-web.py ]"
