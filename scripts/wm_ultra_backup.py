@@ -88,6 +88,8 @@ def is_git(path):
 
 
 def free_bytes(home):
+    if os.environ.get("WM_INSTALLER_TEST") == "1" and os.environ.get("WM_TEST_FREE_MB"):   # installer suite only: a full card during the run must not change what a check sees
+        return int(os.environ["WM_TEST_FREE_MB"]) * MB
     try:
         st = os.statvfs(home)
         return st.f_bavail * st.f_frsize

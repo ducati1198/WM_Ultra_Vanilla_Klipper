@@ -1149,6 +1149,7 @@ ZR tools: tool info/mapping, chamber, load/unload without ACE
 - **Commands**: all exist (built-in/module commands used: RESPOND) - checked 2026-11-18
 - **Risk**: none  |  **Tags**: load  |  **Fluidd**: —
 - **Tested**: no per-macro record in FIX-LOG.md
+- **Change log 2026-12-10 (F-346, main RPi4 .35)**: new variable tip_ace_speed 45; tip_recipes pla/petg/abs now snap 29, cool_moves 0, pull 50, ace_follow 1 (pla cool_s 4->2). Backup backup/zr_tools.cfg.before-tipsave-20261210-1258. Checked against the .35 files, 2026-12-10.
 ### _WM_LOAD_TEMP
 - **File / lines**: zr_tools.cfg L151-159 (gcode_macro)
 - **What it does**: Helper: RESPOND the temperature ZR_LOAD / unload uses for toolhead T (saved filament temperature or default)
@@ -1179,6 +1180,7 @@ ZR tools: tool info/mapping, chamber, load/unload without ACE
 - **Commands**: all exist (built-in/module commands used: G1, G4, G92, M400, M83, RESPOND, RESTORE_GCODE_STATE, SAVE_GCODE_STATE, SET_HEATER_TEMPERATURE, SET_STEPPER_ENABLE, TEMPERATURE_WAIT) - checked 2026-11-18
 - **Risk**: MOVES THE TOOLHEAD, HEATS  |  **Tags**: load, unload  |  **Fluidd**: —
 - **Tested**: F-106/F-119 tested 2026-11-17
+- **Change log 2026-12-10 (F-346, main RPi4 .35)**: old: snap 28, 3 back and forth cooling moves, pull 45, the ACE held the filament. New: ACE=1 (from ACE_WM_UNLOAD) + recipe ace_follow 1 wraps the snap and the final pull in ACE_ROLLBACK_ASSIST (ACE pulls back with the extruder, max tip_ace_speed 45 mm/s); cooling moves can ramp speed (cool_speed_last); all recipes now cool_moves 0 (moves made a blob at the gears). Why: tips stuck with the ACE. PLA tested by the user 12:58; PETG/ABS not tested. Checked against the .35 files, 2026-12-10. Reverse sync to the pi400 owed.
 ### ZR_LOAD
 - **File / lines**: zr_tools.cfg L214-236 (gcode_macro)
 - **What it does**: Load toolhead T without the ACE: picks it up and heats it at the wipe area; then insert the filament (the head sensor loads it). Already loaded: short push, wipe, park

@@ -29,11 +29,14 @@ env = jinja2.Environment(variable_start_string="{", variable_end_string="}")
 tpl = env.from_string(macro("_WM_UNLOAD_TIP")["gcode"])
 
 
-def render(mat, temp, minx=175):
+def render(mat, temp, minx=175, ace=None, vv=None):
     sv = {} if mat is None else {"zr_t1_mat": mat}
-    printer = {"gcode_macro _WM_LOAD_SETTINGS": v, "configfile": {"settings": {"extruder1": {"min_extrude_temp": minx}}},
+    printer = {"gcode_macro _WM_LOAD_SETTINGS": vv or v, "configfile": {"settings": {"extruder1": {"min_extrude_temp": minx}}},
                "save_variables": {"variables": sv}}
-    out = tpl.render(printer=printer, params={"T": "1", "S": str(temp)})
+    pa = {"T": "1", "S": str(temp)}
+    if ace is not None:
+        pa["ACE"] = str(ace)
+    out = tpl.render(printer=printer, params=pa)
     return [l.strip() for l in out.split("\n") if l.strip()]
 
 
@@ -65,5 +68,22 @@ o = render(1, 185)
 targets = [float(l.split("TARGET=")[1]) for l in o if "TARGET=" in l and not l.endswith("TARGET=0")]
 check("no cooling target goes below min_extrude_temp + 5 (PLA at 185 C, limit 175)", all(t >= 180 for t in targets))
 check("prompt-safe console text: no ; # * in the RESPOND lines", all(not any(c in l for c in ";#*") for l in o if l.startswith("RESPOND")))
-print("\n%d checks, %d failed" % (10, len(fails)))
+# F-346: on an ACE unload (ACE=1) a recipe with ace_follow 1 wraps the snap and the final pull in ACE_ROLLBACK_ASSIST
+o = render(1, 220, ace=1)
+r = v["tip_recipes"]["pla"]
+snap = "G1 E-%s F%s" % (r["snap_mm"], float(r["snap_speed"]) * 60)
+pull = "G1 E-%s F%s" % (r["pull_mm"], float(r["pull_speed"]) * 60)
+starts = [i for i, l in enumerate(o) if l.startswith("ACE_ROLLBACK_ASSIST T=1 START=1")]
+stops = [i for i, l in enumerate(o) if l == "ACE_ROLLBACK_ASSIST T=1 START=0"]
+check("F-346 ACE unload: the ACE starts before the snap and the pull and stops after each (speed never above tip_ace_speed)",
+      len(starts) == 2 and len(stops) == 2 and starts[0] < o.index(snap) < stops[0] < starts[1] < o.index(pull) < stops[1]
+      and all(float(o[i].split("SPEED=")[1]) <= float(v["tip_ace_speed"]) for i in starts))
+check("F-346 unload without the ACE (no ACE=1): no ACE_ROLLBACK_ASSIST line", not any("ACE_ROLLBACK_ASSIST" in l for l in render(1, 220)))
+check("F-346 every saved recipe has no back and forth cooling moves and ace_follow 1",
+      all(x["cool_moves"] == 0 and x.get("ace_follow") == 1 for x in v["tip_recipes"].values()))
+vv = dict(v); vv["tip_recipes"] = {k: dict(x) for k, x in v["tip_recipes"].items()}
+vv["tip_recipes"]["pla"].update({"cool_moves": 3, "cool_move_mm": 8, "cool_move_speed": 30, "cool_speed_last": 10})
+sp = [l.split(" F")[1] for l in render(1, 220, vv=vv) if l.startswith("G1 E-8 ")]
+check("F-346 cool_speed_last: 3 moves slow down from 30 to 10 mm/s (F1800, F1200, F600)", sp == ["1800.0", "1200.0", "600.0"])
+print("\n%d checks, %d failed" % (14, len(fails)))
 sys.exit(1 if fails else 0)

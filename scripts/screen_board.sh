@@ -1121,6 +1121,11 @@ install_boot_picture() {   # save the board's own boot partition once, then writ
     [ "$(boot_read | boot_md5)" = "$(boot_md5 < "$t/cur.img")" ] && echo "  Previous boot partition is back." || print_error "Previous boot partition NOT back. Do not reboot; write it by hand: sudo dd if=$BOOT_SAVE of=$BOOT_PART bs=1M conv=fsync"
     rm -rf "$t"; return 0
 }
+update_boot_picture() {   # F-344d: an update writes the nozzles picture ONCE, on a board that never had it (no saved factory copy yet); --no-boot-picture skips it
+    [ "$BOOTPIC" = 1 ] || return 0
+    [ -s "$BOOT_SAVE" ] && return 0      # done before (by the install or an earlier update): the update never writes it again
+    REPO_DIR="$1" install_boot_picture
+}
 restore_boot_picture() {   # write the saved factory boot partition back; never fatal, the restore goes on whatever happens here
     local f want cur n ps ks i
     print_header "Boot picture"
@@ -1431,6 +1436,7 @@ do_update_board_core() {
         fi
         ks_splash_zr_menu                     # 2.19.0: ZR Tools in the menu of the "Connecting" screen
         ks_no_auto_extrude                    # 2.47.5 (F-337): a pause or tangle stays on the ZR Tools print view
+        update_boot_picture "$w"              # 2.50.2 (F-344d): a board installed before 2.50.1 gets the nozzles boot picture once
         if [ "$TESTING" != 1 ] && [ -f "$w/zr_tools/wm-chamber-light" ]; then
             if [ -f "$CL_BIN" ] && [ -f "$CL_HTTP_UNIT" ]; then sudo install -o root -g root -m 755 "$w/zr_tools/wm-chamber-light" "$CL_BIN"; sudo install -o root -g root -m 755 "$w/zr_tools/wm-chamber-light-http" "$CL_HTTP"; sudo systemctl restart wm-chamber-light-http.service
             else REPO_DIR="$w" step_chamber_light; fi

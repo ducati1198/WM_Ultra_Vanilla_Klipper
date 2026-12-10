@@ -29,6 +29,7 @@ class Home(unittest.TestCase):
         os.makedirs(self.c)
         self.u = os.path.join(self.h, "ultra-backup")
         self._limits = dict(U.LIMITS); self._total = U.TOTAL_LIMIT; self._free = U.free_bytes
+        U.free_bytes = lambda home: 100 * 1024 * U.MB   # the disk guard is tested on its own below; the real card may be nearly full during a long suite run
 
     def tearDown(self):
         U.LIMITS.clear(); U.LIMITS.update(self._limits); U.TOTAL_LIMIT = self._total; U.free_bytes = self._free
