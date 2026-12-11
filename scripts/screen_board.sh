@@ -1746,6 +1746,11 @@ menu_main() {
     done
 }
 
+# B-119: the whole dispatch is ONE brace group that ends in exit. Bash reads a script while it runs; an update replaces
+# this very file (refresh of the installer folder), so after the update bash would go on reading the NEW file at the old
+# offset ("syntax error near unexpected token done"). A brace group is read completely before it runs, and the exit stops
+# bash before it reads anything more.
+{
 case "$MODE" in
     menu) menu_main ;;
     freespace) do_free_space ;;
@@ -1773,3 +1778,5 @@ case "$MODE" in
     restore) do_restore ;;
     bootpic) do_bootpic ;;
 esac
+exit $?
+}

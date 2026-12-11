@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.50.3
+
+- **B-119: a screen board update no longer ends with a syntax error (`scripts/screen_board.sh`, screen S1.5.13).** Seen on the user's test screen board: `screen_board.sh --update` printed *Updated to S1.5.12*, then *syntax error near unexpected token `done'* and exit code 2. Bash reads a script while it runs; the update copies the new installer folder over the old one (a folder that is not a git clone), which rewrites the running script, and after the update bash went on reading the new file at the old place. The update itself was complete. Now the whole option dispatch at the end of the script is one brace group that ends in `exit`: bash reads it completely before it runs and stops before reading more. The Update button (which runs its own copy) was not affected. Test: an update that copies a longer `screen_board.sh` over the running one ends with exit 0 and no syntax error (fails on 2.50.2).
+
 ## 2.50.2
 
 Clean filament tips with the ACE Pro. Tested on the user's ZR Ultra-S (main Pi): PLA tip clean, no blob, out of the head on the first pull; PETG and ABS use the same method (accepted by the user without a separate test).
