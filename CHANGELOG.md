@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.50.6
+
+- **B-127: no false "not all on the same release" warning at the end of an update (`installer.sh`, `do_update_boards`, `release_report`).** Seen on the .35 on 2026-12-11: the update started the .36's own update in the background (about a minute), then the Release check read the .36 at once and found the old release, so the update ended with "1 thing(s) need your attention" although the .36 was on 2.50.5 a minute later. The boards whose update this run started are now read again every 5 s, up to 2 minutes, before they count as behind. A board that does not finish in time is still reported.
+- **Tests:** `tests/b127_release_wait.sh` (a started board is waited for, a board not started is read once, a board that never finishes is still reported).
+
 ## 2.50.5
 
 Fixes from the fresh install test on the test pair (pi400 new drive + test screen board .37, 2026-12-10).

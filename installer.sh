@@ -3371,6 +3371,7 @@ board_send_new_files() {   # 2.40.1: a board's update runs the screen_board.sh i
         fi
     done
 }
+BOARDS_STARTED=()   # B-127: boards whose update was started in the background by this run
 do_update_boards() {   # runs the board's own Update (the same root copy the Update button on its screen runs), only for boards whose SCREEN version is behind
     print_header "Update the screen boards"
     local t n=0 bad=0
@@ -3403,6 +3404,7 @@ do_update_boards() {   # runs the board's own Update (the same root copy the Upd
         board_send_new_files "$t"
         if wm_ssh "$t" 'sudo -n /usr/local/sbin/wm-factory-restore --update --yes --detach' 2>&1 | tail -n 3; [ "${PIPESTATUS[0]}" = 0 ]; then
             print_success "Board $t: update started (screen $(screen_show "$bv") -> $newv). Its screen restarts by itself in about a minute."; n=$((n+1))
+            BOARDS_STARTED+=("$t")   # B-127: the release check below waits for this board to finish
         else print_warning "Board $t: the update did not start. On the board run once: bash ~/wm_ultra_vanilla_klipper/scripts/screen_board.sh --post-update"; bad=$((bad+1)); fi
     done < <(boards_list)
     [ "$bad" = 0 ]
@@ -3592,6 +3594,15 @@ release_report() {   # 2.34.0: one release number for the Pi installer, the Flui
     while read -r t; do
         [ -n "$t" ] || continue
         br="$(wm_ssh "$t" 'head -n1 ~/wm-screen-backup/release 2>/dev/null' 2>/dev/null | tr -d '[:space:]')"
+        # B-127: a board whose update this run started in the background (about a minute) is read again until it is done, up to 2 minutes, before it counts as behind
+        if [ "$br" != "$pi" ] && [[ " ${BOARDS_STARTED[*]} " == *" $t "* ]]; then
+            local waited=0 max="${WM_BOARD_WAIT:-120}"
+            while [ "$waited" -lt "$max" ] && [ "$br" != "$pi" ]; do
+                [ $((waited % 30)) = 0 ] && echo "    ... waiting for board $t to finish its update ($waited s of $max)"
+                sleep 5; waited=$((waited + 5))
+                br="$(wm_ssh "$t" 'head -n1 ~/wm-screen-backup/release 2>/dev/null' 2>/dev/null | tr -d '[:space:]')"
+            done
+        fi
         if [ -z "$br" ]; then line="no release mark (an older board, or it does not answer)"; bad=1
         elif [ "$br" != "$pi" ]; then line="$br   <-- not the Pi release"; bad=1
         else line="$br"; fi
