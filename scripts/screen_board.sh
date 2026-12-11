@@ -1348,6 +1348,10 @@ do_post_update() {   # optional argument: the folder that holds the newest files
             [ "${WM_ASSUME_YES:-0}" = 1 ] || [ "$TESTING" = 1 ] || ks_restart   # inside an update the restart of step 4 follows
         fi
     fi
+    # 2.50.4 (B-120): the boot picture step here too. An update started by an OLDER script (2.50.1 and earlier) does its copy step with that
+    # script, which has no boot picture step, so F-344d never ran on the first update after 2.50.1 (the .36). This step always runs with the
+    # new script; the picture is still written only once (skipped when a factory copy is saved, --no-boot-picture skips it).
+    update_boot_picture "$src"
     local idir="${WM_INSTALLER_DIR:-$REPO_DIR}"
     case "$(basename "$idir")" in wm_ultra_vanilla_klipper*|WM_Ultra_Vanilla_Klipper*) echo "$idir" > "$BK/installer_dir" ;; esac
     step_sudo_group
@@ -1452,7 +1456,7 @@ PYE
         [ "$TESTING" = 1 ] || { [ -f /usr/local/sbin/wm-factory-restore ] && sudo install -o root -g root -m 755 "$w/scripts/screen_board.sh" /usr/local/sbin/wm-factory-restore && sudo install -o root -g root -m 644 "$w/scripts/lib_free_space.sh" /usr/local/sbin/lib_free_space.sh && write_restore_sudoers; }   # the sudoers line also gets the --update command (boards installed before the Update button)
     fi
     refresh_installer_folder "$w"
-    [ "$TESTING" = 1 ] || [ "$DRY" = 1 ] || WM_INSTALLER_DIR="$REPO_DIR" WM_ASSUME_YES=1 bash "$w/scripts/screen_board.sh" --post-update --yes 2>&1 | sed 's/^/  /'   # with the NEW script: sudoers, root copy, version marks
+    [ "$TESTING" = 1 ] || [ "$DRY" = 1 ] || WM_INSTALLER_DIR="$REPO_DIR" WM_ASSUME_YES=1 bash "$w/scripts/screen_board.sh" --post-update --yes $([ "$BOOTPIC" = 0 ] && echo --no-boot-picture) 2>&1 | sed 's/^/  /'   # with the NEW script: sudoers, root copy, version marks
     if [ "$TESTING" != 1 ] && [ "$(id -u)" = 0 ]; then   # started by the Update button (root): the files must stay the board user's own
         chown -R "$WM_USER": "$BK" "$KS_DIR" "${BKDIR:-$BK}" 2>/dev/null; chown "$WM_USER": "$CFG_DIR/KlipperScreen.conf" 2>/dev/null
         case "$(basename "$REPO_DIR")" in wm_ultra_vanilla_klipper*|WM_Ultra_Vanilla_Klipper*) chown -R "$WM_USER": "$REPO_DIR" 2>/dev/null ;; esac
