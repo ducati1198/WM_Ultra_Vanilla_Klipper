@@ -189,16 +189,17 @@ def prune_config_backup(home, ult, dry):
     by_base = {}
     for it in items:
         by_base.setdefault(it[3], []).append(it)
+    first = set(lst[0][1] for lst in by_base.values())   # B-124: the oldest copy of each file is the file as it was before our changes: it is never deleted
     for lst in by_base.values():
-        for it in lst[:-CONFIG_BACKUP_COPIES]:
+        for it in lst[1:-CONFIG_BACKUP_COPIES]:
             if dry:
                 print("would delete (more than %d copies)  %s" % (CONFIG_BACKUP_COPIES, it[1]))
             else:
                 remove(it[1]); log_index(ult, "deleted %s (more than %d copies)" % (it[1].replace(home, "~"), CONFIG_BACKUP_COPIES))
             items = [x for x in items if x[1] != it[1]]; removed += 1
     total = sum(i[2] for i in items)
-    while total > CONFIG_BACKUP_CAP and len(items) > 1:
-        it = items.pop(0)
+    while total > CONFIG_BACKUP_CAP and any(x[1] not in first for x in items):
+        it = next(x for x in items if x[1] not in first); items.remove(it)
         if dry:
             print("would delete (config/backup over %d MB)  %s" % (CONFIG_BACKUP_CAP // MB, it[1]))
         else:
@@ -355,8 +356,9 @@ def prune(home, ult, dry):
                 nm = os.path.basename(it[1])
                 m = COPY_RE.match(nm)
                 by_base.setdefault(m.group("base") if m else re.sub(r"[-_.]?\d{8}[-_]?\d{6}.*$", "", nm), []).append(it)
+            first = set(lst[0][1] for lst in by_base.values())   # B-124: the oldest copy of each name stays (the original before our changes)
             for lst in by_base.values():
-                for it in lst[:-copies]:
+                for it in lst[1:-copies]:
                     if dry:
                         print("would delete (more than %d copies)  %s" % (copies, it[1]))
                     else:
@@ -365,8 +367,12 @@ def prune(home, ult, dry):
                     removed += 1
                     items = [x for x in items if x[1] != it[1]]
         total = sum(i[2] for i in items)
-        while total > cap and len(items) > 1:
-            it = items.pop(0)
+        keep_first = first if copies else set()
+        while total > cap and any(x[1] not in keep_first for x in items[:-1] or items):
+            cand = [x for x in items[:-1] if x[1] not in keep_first]
+            if not cand:
+                break
+            it = cand[0]; items.remove(it)
             if dry:
                 print("would delete (%s over %d MB)  %s" % (cat, cap // MB, it[1]))
             else:

@@ -13,6 +13,7 @@ if [ -z "${ACE_TESTS_IN_COPY:-}" ]; then   # always test a throwaway copy of the
     ACE_TESTS_IN_COPY=1 bash "$CP/tests/run_tests.sh" "$@"; rc=$?; rm -rf "$CP"; exit $rc
 fi
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+[ -n "${WM_PY_J:-}" ] || { WM_PY_J=python3; python3 -c "import jinja2" 2>/dev/null || { [ -x "$HOME/klippy-env/bin/python" ] && WM_PY_J="$HOME/klippy-env/bin/python"; }; }; export WM_PY_J   # the macro render tests need jinja2: a fresh install has it only in Klipper's own python
 INST="$REPO/installer.sh"
 PASS=0; FAIL=0
 ROOT="$(mktemp -d)"; trap 'rm -rf "$ROOT"' EXIT
@@ -350,13 +351,16 @@ check "uninstall: the hook lines are gone and the cfgs are as before" bash -c 'f
 
 echo "Fluidd macro categories"
 check "categories: rules, never-touch-user-changes and fake Moonraker tests pass" bash -c 'python3 -I "$0/tests/test_fluidd_categories.py" | tail -1 | grep -q "failed: 0"' "$REPO"
-check "macros: counters, print time per toolhead, feed assist (B-040) and the other new macros render right" bash -c 'python3 -I "$0/tests/test_macros.py" | tail -1 | grep -q "failed: 0"' "$REPO"
+check "macros: counters, print time per toolhead, feed assist (B-040) and the other new macros render right" bash -c '$WM_PY_J -I "$0/tests/test_macros.py" | tail -1 | grep -q "failed: 0"' "$REPO"
 check "Fluidd zip: Unload Menu button, Dock and Tool lock lights, print time" bash -c 'j="$(unzip -p "$0/fluidd/fluidd-v1.38.0-zr-ace.zip" "assets/*.js")"; for t in "Unload Menu" "WM_UNLOAD_MENU" "Lock motor home" "wm_stat_time" "_WM_STATS_TICK"; do echo "$j" | grep -q "$t" || exit 1; done' "$REPO"
 check "Fluidd patch: the new Toolheads card commit is in the series" grep -q "Subject: \[PATCH 26/39\] feat(zr): unload menu, sensor lights, board line" "$REPO/fluidd/fluidd-v1.38.0-zr-ace.patch" && grep -q "Subject: \[PATCH 27/39\] feat(zr): endless spool section" "$REPO/fluidd/fluidd-v1.38.0-zr-ace.patch"
 FCH="$(new_home fcat)"
 ACE_MOONRAKER_URL=http://127.0.0.1:1 inst "$FCH" "$A_ALL"
 check "install: with Moonraker unreachable the install still finishes and says how to run it later" bash -c 'echo "$0" | grep -q "Fluidd macro categories" && echo "$0" | grep -q "fluidd-categories" && echo "$0" | grep -q "installed"' "$OUT"
 check "install plan mentions the Fluidd macro categories" bash -c 'echo "$0" | grep -q "Fluidd macros: at the end, sorted into categories"' "$OUT"
+FCM="$(new_home fcatmain)"; WF="$ROOT/fcatmain.warn"; rm -f "$WF"
+OUT="$(printf '%b' "$A_ALL" | ACE_FROM_MAIN=1 ACE_WARN_FILE="$WF" ACE_MOONRAKER_URL=http://127.0.0.1:1 ACE_INSTALL_HOME="$FCM" ACE_INSTALLER_TEST=1 bash "$INST" 2>&1)"
+check "B-125: run by the main installer (ACE_FROM_MAIN=1) the panel prints no own end report (Next, Undo, Things to look at) and no Fluidd categories step, and hands its warnings over in ACE_WARN_FILE" bash -c 'echo "$0" | grep -q "installed" && ! echo "$0" | grep -q "Undo everything" && ! echo "$0" | grep -q "^Next:" && ! echo "$0" | grep -q "Things to look at" && ! echo "$0" | grep -q "Fluidd macros: not done" && [ -f "$1" ]' "$OUT" "$WF"
 OUT="$(ACE_MOONRAKER_URL=http://127.0.0.1:1 ACE_INSTALL_HOME="$FCH" ACE_INSTALLER_TEST=1 bash "$INST" --fluidd-categories 2>&1)"; RC=$?
 check "--fluidd-categories on its own says it could not reach Moonraker, and the install files are not touched" bash -c 'echo "$0" | grep -q "not done"' "$OUT"
 H2="$(new_home fcat2)"; inst "$H2" "$A_ALL"

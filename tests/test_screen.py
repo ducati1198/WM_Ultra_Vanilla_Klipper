@@ -331,6 +331,10 @@ class ScreenPanel:
     repo.GLib.idle_add.side_effect = lambda f, *a: f(*a)
     gi.repository = repo
     sys.modules["gi"] = gi; sys.modules["gi.repository"] = repo
+    try:   # the real one when the machine has it (the old test card had python3-cairo); a stand-in otherwise (a fresh install has none)
+        import cairo  # noqa: F401
+    except ImportError:
+        sys.modules["cairo"] = mock.MagicMock(name="cairo")
     sys.path.insert(0, tmp)
 
 

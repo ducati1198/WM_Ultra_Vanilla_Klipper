@@ -70,8 +70,9 @@ class Home(unittest.TestCase):
         put(os.path.join(self.c, "backup", "printer.cfg.wm-before-x-20261101-100000"), when=1700000000)
         self.run_cli("prune")
         left = [n for n in self.files() if "backup/rpi_base" in n]
-        self.assertEqual(len(left), 5)
+        self.assertEqual(len(left), 6)   # the newest 5 + the oldest (B-124: the file as it was before our changes is never deleted)
         self.assertIn("printer_data/config/backup/rpi_base.cfg.wm-before-x-20261111-100000", left)
+        self.assertIn("printer_data/config/backup/rpi_base.cfg.wm-before-x-20261101-100000", left)
         self.assertTrue(any("backup/printer.cfg" in n for n in self.files()))
 
     def test_second_run_changes_nothing_and_dry_run_changes_nothing(self):
@@ -124,8 +125,19 @@ class Home(unittest.TestCase):
             put(os.path.join(self.u, "config", "2026-11-1%d" % i, "rpi_base.cfg.wm-before-f%d-2026111%d-100000" % (i, i)), when=1700000000 + i * 100)
         self.run_cli("prune")
         left = [n for n in self.files() if "rpi_base" in n]
-        self.assertEqual(len(left), 3)
-        self.assertTrue(all(("f3" in n or "f4" in n or "f5" in n) for n in left))   # the newest 3 stay
+        self.assertEqual(len(left), 4)
+        self.assertTrue(all(("f0" in n or "f3" in n or "f4" in n or "f5" in n) for n in left))   # the newest 3 stay, and the oldest (B-124)
+
+    def test_b124_one_install_with_seven_copies_keeps_the_original(self):
+        # one fresh install makes 7 printer.cfg copies within a minute; the very first one is the printer.cfg from before the install
+        names = ["rpicfg", "rpipi", "shaketune", "board-temps", "host-mcu", "light", "acepro"]
+        for i, n in enumerate(names):
+            put(os.path.join(self.c, "backup", "printer.cfg.wm-before-%s-20261210-2314%02d" % (n, i)), when=1700000000 + i)
+        self.run_cli("prune")
+        left = [n for n in self.files() if "backup/printer.cfg" in n]
+        self.assertEqual(len(left), 6)
+        self.assertTrue(any("wm-before-rpicfg" in n for n in left))   # the original stays
+        self.assertFalse(any("wm-before-rpipi" in n for n in left))   # the second oldest goes
 
     def test_size_limit_deletes_the_oldest_first_and_keeps_the_newest(self):
         U.LIMITS["fluidd-page"] = (3 * U.MB, 0)

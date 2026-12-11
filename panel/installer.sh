@@ -95,6 +95,7 @@ print_warning() { echo -e "${YELLOW}⚠ ${1}${NC}"; }
 print_error()   { echo -e "${RED}✗ ${1}${NC}"; }
 why()           { echo -e "  ${DIM}Why: $1${NC}"; }
 warn_later()    { WARNINGS+=("$1"); }
+FROM_MAIN="${ACE_FROM_MAIN:-0}"   # B-125: 1 = run by the main installer (WM_Ultra_Vanilla_Klipper): no own end report, the warnings go to its list (ACE_WARN_FILE)
 prog_repeat()   { local i out=""; for ((i=0;i<$2;i++)); do out+="$1"; done; printf '%s' "$out"; }
 progress_bar() {   # steps-done total label : a bar like [██████░░░░░░]  42%  label
     local n="$1" t="$2" label="${3:-}" w=24 f pct
@@ -518,7 +519,7 @@ save_original_fluidd() { # fluidd_dir
     else # already our panel (installed by an older version): the oldest saved copy that is still the stock Fluidd
         for b in $(fluidd_copies "$fd"); do has_panel "$b" || { src="$b"; break; }; done
     fi
-    if [ -z "$src" ]; then print_info "No untouched copy of the original Fluidd was found, so it could not be saved for good."; return 0; fi
+    if [ -z "$src" ]; then [ "$FROM_MAIN" = 1 ] || print_info "No untouched copy of the original Fluidd was found, so it could not be saved for good."; return 0; fi
     mkdir -p "$BACKUP_ROOT" && cp -a "$src" "$orig" && echo "saved $(date) from $src" > "$BACKUP_ROOT/original-fluidd.info" \
         && print_success "Original Fluidd saved for good → $orig (the installer never deletes it)"
 }
@@ -610,7 +611,7 @@ step_fluidd_categories() {   # SECONDS to wait for Klipper to be ready (the macr
     out="$(python3 -I "$(fluidd_categories_py)" apply --url "$MOONRAKER_URL" --wait "$wait" --backup "$bk" 2>&1)"; rc=$?
     case "$rc" in
         0) print_success "$out"; [ -f "$bk" ] && echo "  The macro settings Fluidd had before are saved in $bk" ;;
-        *) print_warning "$out"; warn_later "The Fluidd macro categories were not set up. When Klipper is running, run  ./installer.sh --fluidd-categories" ;;
+        *) print_warning "$out"; [ "$FROM_MAIN" = 1 ] || warn_later "The Fluidd macro categories were not set up. When Klipper is running, run  ./installer.sh --fluidd-categories" ;;   # B-122: the main installer words its own warning
     esac
     return 0
 }
@@ -634,6 +635,10 @@ final_steps() {
     local w
     print_header "Done"
     print_success "WonderMaker Ultra panel$([ "$HAVE_ACE" = 1 ] && echo " + ACE Pro") installed (v$VERSION)."
+    if [ "$FROM_MAIN" = 1 ]; then   # B-125: the main installer prints one report at its end; its own commands, not this folder's
+        [ -n "${ACE_WARN_FILE:-}" ] && for w in "${WARNINGS[@]}"; do printf '%s\n' "$w" >> "$ACE_WARN_FILE"; done
+        return 0
+    fi
     if [ "${#WARNINGS[@]}" -gt 0 ]; then
         echo; print_warning "Things to look at:"
         for w in "${WARNINGS[@]}"; do echo "  - $w"; done
@@ -828,7 +833,7 @@ do_install() {
 
     [ "$UPDATING" = 1 ] && [ -n "$OLD_VERSION" ] && [ "$OLD_VERSION" != "$VERSION" ] && print_info "Updated from v$OLD_VERSION to v$VERSION."
     restart_question
-    step_fluidd_categories 90
+    [ "$FROM_MAIN" = 1 ] || step_fluidd_categories 90   # B-122: inside the main install the main installer sets the categories at its end, once Klipper runs
     final_steps
 }
 

@@ -26,6 +26,7 @@
 # ./installer.sh --light               set up the chamber light as a Moonraker power device (Fluidd, touchscreen and WM_CHAMBER_LIGHT then agree); needs an installed screen board
 # ./installer.sh --rpi-cfg             install or refresh the Pi's own config files from rpi-cfg/ (calibration macros WM_BED_LEVELING, WM_FIRST_RUN_CAL, WM_FULL_OFFSET_CAL, WM_Z_TRIM_MENU, WM_UNLOAD_MENU, ...) and their include line in printer.cfg
 # ./installer.sh --first-start         checks with the main board connected; fixes canbus_uuid; then starts Klipper and the other services
+# ./installer.sh --fluidd-categories   put the macros into coloured Fluidd categories (needs Klipper ready; --first-start does it too)
 # ./installer.sh --hw-test             read-only live test: USB bridge, can0, CAN devices, camera, services
 # ./installer.sh --doctor              find problems, explain them, offer a fix for each (asks first)
 # ./installer.sh --repair              put back services, nginx files, can0 rule and groups (data untouched)
@@ -231,6 +232,7 @@ while [ $# -gt 0 ]; do
         --webcam-setup) MODE=webcamsetup ;;
         --timelapse)    case "${2:-}" in on|yes|1) WANT_TIMELAPSE=1 ;; off|no|0) WANT_TIMELAPSE=0 ;; *) print_error "--timelapse needs on or off"; exit 1 ;; esac; CLI_REMOTE="$CLI_REMOTE timelapse"; CLI_TIMELAPSE="$WANT_TIMELAPSE"; shift ;;
         --first-start|--enable-klipper) MODE=firststart ;;
+        --fluidd-categories) MODE=fluiddcat ;;   # B-122: sort the macros into Fluidd categories (waits up to 90 s for Klipper)
         --hw-test)      MODE=hwtest ;;
         --doctor)       MODE=doctor ;;
         --free-space)   MODE=freespace ;;   # list what is safe to erase, erase what you pick and confirm
@@ -2049,8 +2051,11 @@ ACE_REPO_URL="https://github.com/ducati1198/wm-ultra-fluidd-acepro-panel"
 ace_dir() { if [ "$TESTING" = 1 ]; then echo "$HOME_DIR/wm-ultra-fluidd-acepro-panel"; else echo "$REPO_DIR/panel"; fi; }   # 2.48.0: the ACE Pro driver, its config and the panel installer are in this repository (panel/); tests keep a stub project in the test home
 ACE_OLD_DIR_NAME="wm-ultra-fluidd-acepro-panel"   # the folder that older versions downloaded; left in place (unused) after 2.48.0
 ace_cfg_files="rpi_ace_driver.cfg rpi_ace.cfg rpi_endless.cfg rpi_stats.cfg"
-ace_run_installer() {   # MODE [ANSWERS fed to its questions; none = its defaults]
-    ( cd "$(ace_dir)" && printf '%b' "${2:-}" | ACE_INSTALL_HOME="$HOME_DIR" ACE_KLIPPER_DIR="$HOME_DIR/klipper" ACE_CONFIG_DIR="$HOME_DIR/printer_data/config" ACE_INSTALLER_TEST="$TESTING" bash ./installer.sh "$1" )
+ace_run_installer() {   # MODE [ANSWERS fed to its questions; none = its defaults]. B-125: it runs as part of this install (ACE_FROM_MAIN=1): no own end report, its warnings come into this list
+    local wf rc; wf="$(mktemp)"
+    ( cd "$(ace_dir)" && printf '%b' "${2:-}" | ACE_FROM_MAIN=1 ACE_WARN_FILE="$wf" ACE_INSTALL_HOME="$HOME_DIR" ACE_KLIPPER_DIR="$HOME_DIR/klipper" ACE_CONFIG_DIR="$HOME_DIR/printer_data/config" ACE_INSTALLER_TEST="$TESTING" bash ./installer.sh "$1" ); rc=$?
+    local w; while IFS= read -r w; do [ -n "$w" ] && warn_later "ACE Pro / Fluidd panel: $w"; done < "$wf"; rm -f "$wf"
+    return "$rc"
 }
 ace_installed() { [ -f "$HOME_DIR/printer_data/config/rpi_ace.cfg" ] && grep -qE '^[[:space:]]*\[include[[:space:]]+rpi_ace\.cfg\]' "$HOME_DIR/printer_data/config/printer.cfg" 2>/dev/null; }
 step_acepro() {
@@ -2353,16 +2358,20 @@ step_start() {
     fi
 }
 
-step_fluidd_categories() {   # runs once Klipper is up (the macro names are only known after Klipper has loaded them). The ACE Pro project does the work through Moonraker; it creates Fluidd's macro settings itself when Fluidd was never opened.
+step_fluidd_categories() {   # [SECONDS to wait for Klipper]. Runs once Klipper is up (the macro names are only known after Klipper has loaded them). The ACE Pro project does the work through Moonraker; it creates Fluidd's macro settings itself when Fluidd was never opened.
+    local wait="${1:-0}" st i
     { [ "$WANT_ACEPRO" = 1 ] || ace_installed; } && [ "$DRY" != 1 ] && [ "$TESTING" != 1 ] && [ -f "$(ace_dir)/installer.sh" ] || return 0
     print_header "Fluidd macro categories"
-    why "Fluidd lists every macro in one long row. Klipper is running now, so the macros are known and can be put into coloured categories. Nothing needs to be opened in Fluidd first. A macro you moved, recoloured, renamed or hid yourself is never changed."
-    if [ "$(klippy_state)" != ready ]; then
-        warn_later "The Fluidd macro categories are not set up: Klipper is not ready. When it is, run: cd $(ace_dir) && ./installer.sh --fluidd-categories"; return 0
+    why "Fluidd lists every macro in one long row. Once Klipper is ready its macros are known and are put into coloured categories. Nothing needs to be opened in Fluidd first. A macro you moved, recoloured, renamed or hid yourself is never changed."
+    st="$(klippy_state)"; i=0
+    while [ "$st" != ready ] && [ "$i" -lt "$wait" ]; do sleep 5; i=$((i + 5)); st="$(klippy_state)"; done
+    if [ "$st" != ready ]; then   # B-122: one warning, with a command of THIS installer (the categories also follow at the next --first-start)
+        print_info "Klipper is not ready (${st:-not answering}), so the categories wait."
+        warn_later "The Fluidd macro categories are not set up yet: Klipper is not ready (normal before the main board is connected). They are set by ./installer.sh --first-start, or later with ./installer.sh --fluidd-categories"; return 0
     fi
     local out; out="$(ace_run_installer --fluidd-categories 2>&1)"; echo "$out" | tail -4 | sed 's/^/  /'
     if api_get "/server/database/item?namespace=fluidd&key=macros" | grep -q '"stored"'; then print_success "Fluidd macro categories set up"
-    else warn_later "The Fluidd macro categories were not stored. Run: cd $(ace_dir) && ./installer.sh --fluidd-categories"; fi
+    else warn_later "The Fluidd macro categories were not stored. Run: ./installer.sh --fluidd-categories"; fi
 }
 
 questions() {
@@ -2394,7 +2403,8 @@ questions() {
         WANT_SCREEN=macros
         if ask_yn "Set up the touchscreen board now (KlipperScreen with the ZR Tools on the board, over ssh)?" y; then
             local bh bu; read -r -p "  Screen board address (IP): " bh; read -r -p "  Screen board user [t13dp]: " bu; bu="${bu:-t13dp}"
-            [ -n "$bh" ] && { board_install_remote "$bu@$bh" || print_warning "The screen board was not set up. The printer works without a screen. Later: ./installer.sh --screen-board $bu@<board-ip>"; }
+            # B-123: only remembered here; the board is set up at the END of the install (after "Go ahead?", once Klipper and Moonraker run on this Pi)
+            [ -n "$bh" ] && LATER_BOARD="$bu@$bh" && print_info "The screen board $bu@$bh is set up at the end of the install."
         else print_info "Later: ./installer.sh --screen-board t13dp@<board-ip>"; fi
         fi
     fi
@@ -2637,6 +2647,7 @@ show_plan() {
         case "$var:$val" in WANT_OBICO:no|WANT_OCTOAPP:no|WANT_OCTOEVERYWHERE:no|WANT_SHAKETUNE:no|WANT_SPOOLMAN:no|WANT_ACEPRO:no) val="no (add later: menu, Add-ons)" ;; esac
         printf '      %-16s %s\n' "$name" "$val"
     done
+    [ -n "${LATER_BOARD:-}" ] && echo "  Screen board:    $LATER_BOARD gets KlipperScreen with the ZR Tools at the very end (over ssh; its password is asked once)"
     [ "$AUTOSTART" = 1 ] && echo "  At the end:      Klipper, Moonraker, nginx and crowsnest are enabled and started (checks are shown; failures are reported)" \
                          || echo "  At the end:      Klipper stays off (--no-start)"
 }
@@ -2954,7 +2965,7 @@ do_first_start() {
     echo "The main board must be connected (docs/WIRING.md) and powered."
     if hw_checks; then
         print_success "All checks passed."
-        if [ "${1:-ask}" = auto ] || ask_yn "Enable Klipper and the other services and start them now?" y; then start_all_services; fi
+        if [ "${1:-ask}" = auto ] || ask_yn "Enable Klipper and the other services and start them now?" y; then start_all_services; [ "${1:-ask}" = auto ] || step_fluidd_categories 60; fi   # B-122: a first start after the install (board now connected) also sets the Fluidd categories; the install does it itself at its end
     elif [ "${1:-ask}" = auto ]; then
         print_warning "$CHK_FAIL check(s) failed (listed above). The services are enabled anyway, as you asked; Klipper will report the problem until it is fixed."
         warn_later "$CHK_FAIL check(s) failed at the end of the install. Fix them, then run ./installer.sh --first-start or ./installer.sh --doctor."
@@ -3291,6 +3302,7 @@ board_sync_tz() {   # a screen board takes this Pi's time zone (WonderMaker boar
     btz="$(wm_ssh "$t" 'timedatectl show -p Timezone --value 2>/dev/null || cat /etc/timezone' 2>/dev/null | head -n1 | tr -d '[:space:]')"
     [ -n "$btz" ] && [ "$btz" != "$pitz" ] || return 0
     if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would set the time zone of board $t to $pitz (now $btz)${NC}"; return 0; fi
+    [[ "$btz" =~ ^[A-Za-z0-9_+/-]+$ ]] && wm_ssh "$t" "[ -f ~/wm-screen-backup/originals/done ] || [ -f ~/wm-screen-backup/board_mode ] || [ -s ~/wm-screen-backup/tz_before_install ] || { mkdir -p ~/wm-screen-backup && echo $btz > ~/wm-screen-backup/tz_before_install; }" >/dev/null 2>&1   # B-121: the zone the board had, so Back to factory mode can put it back
     if wm_ssh "$t" "sudo -n timedatectl set-timezone $pitz" >/dev/null 2>&1; then print_success "Board $t: time zone set to $pitz (was $btz), the same as this Pi"
     else print_warning "Board $t is on time zone $btz, this Pi on $pitz. On the board run: bash ~/wm_ultra_vanilla_klipper/scripts/screen_board.sh --set-tz $pitz"; fi
 }
@@ -4709,6 +4721,7 @@ case "$MODE" in
     remove)     do_remove_addon; exit $? ;;
     check)      do_check; exit 0 ;;
     firststart) do_first_start ask; exit $? ;;
+    fluiddcat)  WANT_ACEPRO=1; step_fluidd_categories 90; for w in "${WARNINGS[@]}"; do print_warning "$w"; done; exit 0 ;;
     hwtest)     do_hw_test; exit 0 ;;
     zrtools)    do_zr_tools; exit $? ;;
     pisensors)  guard_not_printing; step_pi_sensors; for w in "${WARNINGS[@]}"; do print_warning "$w"; done; exit 0 ;;
@@ -4778,8 +4791,12 @@ publish_versions
 pi_sensors_in_flow
 if [ "$AUTOSTART" = 1 ] && [ "$DRY" != 1 ]; then do_first_start auto || true; fi   # last: enabling and starting the services
 step_load_cell   # after Klipper runs: the load cell board on the newest firmware? (a full install only, never an update)
-step_fluidd_categories   # again, now that Klipper runs: the macro names are only known once Klipper has loaded them (the first try above runs before Klipper starts)
+step_fluidd_categories   # again, now that Klipper was started (the first start already waited for it): the macro names are only known once Klipper has loaded them
 step_ultrabackup   # again: the board matching, the load cell flash and the Wi-Fi step wrote backups after the first sweep
+if [ -n "${LATER_BOARD:-}" ] && [ "$DRY" != 1 ]; then   # B-123: the screen board last, after "Go ahead?" and with Klipper and Moonraker running here
+    print_header "Screen board $LATER_BOARD"
+    board_install_remote "$LATER_BOARD" || warn_later "The screen board was not set up. The printer works without a screen. Later: ./installer.sh --screen-board $LATER_BOARD"
+fi
 [ -f "$(canmatch_pending)" ] && warn_later "Extruder Setup has NOT been done yet, so the tool head ids may be in the wrong order: hang all four tool heads in their docks, then ./installer.sh --extruder-setup (or WM_EXTRUDER_SETUP in Fluidd)"
 
 print_header "Done"

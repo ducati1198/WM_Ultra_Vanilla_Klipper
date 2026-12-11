@@ -966,16 +966,35 @@ record_originals() {   # what the board looked like BEFORE the first install, so
     local o="$BK/originals"; [ -f "$o/done" ] && return 0
     [ -f "$BK/board_mode" ] && return 0     # installed by an older version: the original state is not known
     mkdir -p "$o"
-    if [ "$TESTING" = 1 ]; then echo "${WM_TEST_TZ:-America/Toronto}" > "$o/timezone"; echo "${WM_TEST_NTP:-no}" > "$o/ntp"; printf '%s\n' ${WM_TEST_PKGS_BEFORE:-} | sort > "$o/packages"
+    if [ "$TESTING" = 1 ]; then echo "${WM_TEST_TZ:-America/Toronto}" > "$o/timezone"; [ -s "$BK/tz_before_install" ] && cp "$BK/tz_before_install" "$o/timezone"; echo "${WM_TEST_NTP:-no}" > "$o/ntp"; printf '%s\n' ${WM_TEST_PKGS_BEFORE:-} | sort > "$o/packages"
     else
         timedatectl show -p Timezone --value > "$o/timezone" 2>/dev/null || cat /etc/timezone > "$o/timezone" 2>/dev/null
+        [ -s "$BK/tz_before_install" ] && cp "$BK/tz_before_install" "$o/timezone"   # B-121: the Pi set its own zone on the board just before the install (installer.sh board_sync_tz)
         timedatectl show -p NTP --value > "$o/ntp" 2>/dev/null
         dpkg-query -W -f='${Package}\n' 2>/dev/null | sort > "$o/packages"
     fi
     cp -p /etc/hosts "$o/hosts" 2>/dev/null; cp -p /etc/apt/sources.list "$o/sources.list" 2>/dev/null
     [ -f /etc/apt/apt.conf.d/99no-check-valid-until ] && echo yes > "$o/apt_conf_existed" || echo no > "$o/apt_conf_existed"
     cp -p "$HOME_DIR/.ssh/authorized_keys" "$o/authorized_keys" 2>/dev/null
+    board_files > "$o/files"   # B-121: the board's file list before the install; the uninstall compares with it
     touch "$o/done"
+}
+board_files() {   # B-121: the places this project writes to, one entry per line (names only, sorted): compared before the install and after an uninstall
+    local root="${WM_TEST_ROOT:-}" d sys=1
+    [ "$TESTING" = 1 ] && [ -z "$root" ] && sys=0   # tests without a fake / never look at the test machine's own system folders
+    for d in "$root"/usr/local/sbin "$root"/usr/local/bin "$root"/etc/systemd/system "$root"/etc/sudoers.d "$root"/etc/udev/rules.d "$root"/etc/X11 "$root"/etc/X11/xorg.conf.d "$HOME_DIR" "$CFG_DIR" "$CFG_DIR/backup"; do
+        [ -d "$d" ] || continue
+        [ "$sys" = 1 ] || case "$d" in "$HOME_DIR"*) ;; *) continue ;; esac
+        ls -A "$d" 2>/dev/null | sed "s|^|${d#$root}/|"
+    done | sed "s|^$HOME_DIR/|~/|" | LC_ALL=C sort
+}
+report_leftovers() {   # B-121: after an uninstall, what is on the board that was not there before the first install (a check: it changes nothing)
+    local o="$BK/originals" extra
+    [ -s "$o/files" ] || return 0
+    local idir; idir="$(cat "$BK/installer_dir" 2>/dev/null)"; idir="~/${idir#$HOME_DIR/}"
+    extra="$(LC_ALL=C comm -13 "$o/files" <(board_files) | grep -vxF -- "$idir" | grep -vE '^~/(wm-screen-backup|\.cache|\.local|\.config|\.bash_history|\.wget-hsts|\.Xauthority|\.xsession-errors.*|printer_data/config/[^/]*\.cfg|printer_data/config/backup/printer-.*)$' || true)"
+    if [ -z "$extra" ]; then print_success "Checked: nothing of this project is left on the board (same file list as before the first install)."
+    else print_warning "Still on the board, not there before the first install:"; echo "$extra" | sed 's/^/    /'; warn_later "Files not there before the first install are still on the board (listed above)."; fi
 }
 restore_originals() {   # Uninstall: put back only what the installer recorded as new or changed. Factory Klipper, Moonraker, Fluidd, timelapse, crowsnest and their files are never touched.
     local o="$BK/originals" p new="" bad="" sim line h0 tz0 cur ntp0
@@ -1018,7 +1037,8 @@ restore_originals() {   # Uninstall: put back only what the installer recorded a
     h0="$(grep -m1 '^127\.0\.1\.1' "$o/hosts" 2>/dev/null)"; line="$(grep -m1 '^127\.0\.1\.1' /etc/hosts 2>/dev/null)"
     [ -n "$h0" ] && [ "$h0" != "$line" ] && SUDO sed -i "s|^127\.0\.1\.1.*|$h0|" /etc/hosts
     # 5. the Pi updater key (the installer added it; your own keys stay)
-    if [ -f "$HOME_DIR/.ssh/authorized_keys" ] && ! grep -q ' wm-pi-updater$' "$o/authorized_keys" 2>/dev/null && grep -q ' wm-pi-updater$' "$HOME_DIR/.ssh/authorized_keys"; then
+    # B-121: always, also when an earlier install had already added it before the board was recorded (the .37 kept it). The key name is only ever made by this project's installer.
+    if [ -f "$HOME_DIR/.ssh/authorized_keys" ] && grep -q ' wm-pi-updater$' "$HOME_DIR/.ssh/authorized_keys"; then
         sed -i '/ wm-pi-updater$/d' "$HOME_DIR/.ssh/authorized_keys" && print_success "The Pi updater key was removed from authorized_keys"
     fi
     # 6. leftover files of the installer (copies it made, the downloaded installer folder)
@@ -1027,7 +1047,47 @@ restore_originals() {   # Uninstall: put back only what the installer recorded a
     if [ -n "$d" ] && [ "$d" != "$HOME_DIR" ] && [ -d "$d" ]; then case "$SCRIPT_DIR/" in "$d"/*) ;; *) rm -rf "$d" && print_success "Deleted the downloaded installer folder $d" ;; esac; fi
     rm -f "$HOME_DIR/.wm-ntp-asked" "$HOME_DIR"/wm-screen-support-*.tgz /tmp/screen_board_report.txt "$CFG_DIR"/backup/KlipperScreen.conf.wm-before-* 2>/dev/null
     SUDO rm -f /etc/systemd/system/KlipperScreen.service.wm-before-* "$KS_START".wm-before-*
+    report_leftovers
+    rm -f "$BK/tz_before_install"
     rm -rf "$o"     # a new install records the board again
+}
+
+remove_installer_dir() {   # B-121: last step of the uninstall: the downloaded installer folder (never a git clone: that is someone's work). Bash keeps reading this script from the open file, so removing it is safe.
+    local f; f="$(cat "$BK/installer_dir" 2>/dev/null)"
+    case "$(basename "${f:-x}")" in wm_ultra_vanilla_klipper*|WM_Ultra_Vanilla_Klipper*)
+        [ -d "$f" ] && [ ! -d "$f/.git" ] && rm -rf "$f" && rm -f "$BK/installer_dir" && print_success "Removed the installer folder $f (download it again to install)." ;; esac
+    return 0
+}
+remove_leftovers() {   # B-121: after Uninstall KlipperScreen / Factory mode nothing of this project stays on the board (programs AND every copy of them, units, sudo rules, X and touch files, config copies)
+    local f n=0 root="${WM_TEST_ROOT:-}"   # tests: WM_TEST_ROOT is a fake / with the same folders
+    if [ "$TESTING" != 1 ] || [ -n "$root" ]; then
+        local S=sudo; [ "$TESTING" = 1 ] && S=""
+        [ "$TESTING" = 1 ] || for f in /etc/systemd/system/wm-*.service; do [ -e "$f" ] && sudo systemctl disable --now "$(basename "$f")" >/dev/null 2>&1; done
+        for f in "$root"/usr/local/sbin/wm-* "$root"/usr/local/sbin/lib_free_space.sh* "$root"/usr/local/sbin/__pycache__/wm* "$root"/usr/local/sbin/__pycache__/lib_free_space* \
+                 "$root"/etc/systemd/system/KlipperScreen.service* "$root"/etc/systemd/system/wm-* "$root"/etc/sudoers.d/wm-* \
+                 "$root"/etc/X11/wm-* "$root"/etc/X11/xorg.conf.d/*-wm-* "$root"/etc/udev/rules.d/*-wm-*; do
+            [ -e "$f" ] || [ -L "$f" ] || continue; $S rm -rf "$f" && n=$((n + 1))
+        done
+        $S rmdir "$root/usr/local/sbin/__pycache__" 2>/dev/null
+        $S rm -rf "$root/run/systemd/system/KlipperScreen.service.d"
+        if [ -f "$BK/Xwrapper.config.orig" ] && ! $S cmp -s "$BK/Xwrapper.config.orig" "$root/etc/X11/Xwrapper.config" 2>/dev/null; then $S cp "$BK/Xwrapper.config.orig" "$root/etc/X11/Xwrapper.config" && n=$((n + 1)); fi
+        # the board user's own "sudo without password" line: only when it is exactly ours and the factory rules already give the sudo group the same
+        f="$root/etc/sudoers.d/$WM_USER"
+        if [ -e "$f" ] && $S grep -qxE "$WM_USER[[:space:]]+ALL=\(ALL(:ALL)?\)[[:space:]]+NOPASSWD:[[:space:]]*ALL" "$f" 2>/dev/null \
+           && $S grep -qE '^%sudo[[:space:]].*NOPASSWD:[[:space:]]*ALL' "$root/etc/sudoers" 2>/dev/null && id -nG "$WM_USER" 2>/dev/null | tr ' ' '\n' | grep -qx sudo; then
+            $S rm -f "$f" && n=$((n + 1))
+        fi
+        [ "$TESTING" = 1 ] || { sudo systemctl daemon-reload; sudo udevadm control --reload 2>/dev/null; }
+    fi
+    # copies of KlipperScreen's own files and of KlipperScreen.conf that were saved next to the config (they are never config files)
+    for f in "$CFG_DIR"/backup/KlipperScreen.conf.* "$CFG_DIR"/backup/*.py.* "$CFG_DIR"/KlipperScreen.conf.wm-* "$CFG_DIR"/KlipperScreen.conf.bak*; do
+        [ -e "$f" ] && rm -f "$f" && n=$((n + 1))
+    done
+    rmdir "$CFG_DIR/backup" 2>/dev/null
+    # folders of this project in the home folder (the saved restore data $BK is cleaned at the end of the factory restore)
+    for f in "$HOME_DIR"/ks-backup "$HOME_DIR"/ks-rollback-* "$BKDIR" "$HOME_DIR"/printer_data/logs/KlipperScreen.log*; do [ -e "$f" ] && rm -rf "$f" && n=$((n + 1)); done
+    [ "$n" -gt 0 ] && print_success "Removed $n more file(s) and copies this project had put on the board."
+    return 0
 }
 
 remove_klipperscreen() {
@@ -1046,11 +1106,13 @@ remove_klipperscreen() {
             if [ -f "$BK/screen_camera" ]; then sudo systemctl disable --now crowsnest >/dev/null 2>&1; rm -f "$BK/screen_camera"; fi
             sudo systemctl disable --now wm-chamber-light-http.service >/dev/null 2>&1; sudo systemctl disable wm-chamber-light.service >/dev/null 2>&1; sudo rm -f /etc/sudoers.d/wm-chamber-light "$CL_BIN" "$CL_UNIT" "$CL_HTTP" "$CL_HTTP_UNIT"
         else echo "[test] remove seat rules, X conf, sudoers" >> "$HOME_DIR/.sudo.log"; rm -f "$HOME_DIR/.fbdev" "$BK/udev_rules.created"; fi
+        remove_leftovers   # B-121: every other file and copy this project put on the board
         rm -rf "$KS_DIR" "$KS_ENV"; rm -f "$BK/board_mode"
         [ -f "$BK/KlipperScreen.conf.orig" ] && cp "$BK/KlipperScreen.conf.orig" "$CFG_DIR/KlipperScreen.conf" || rm -f "$CFG_DIR/KlipperScreen.conf"
         rm -f "$CFG_DIR/zr_screen.conf"
     else echo -e "  ${DIM}would delete $KS_DIR and $KS_ENV${NC}"; fi
     restore_originals
+    [ "$DRY" = 1 ] || remove_installer_dir
     print_success "KlipperScreen removed. Your factory files are left alone."
 }
 
@@ -1172,6 +1234,9 @@ do_restore() {
     fi
     ask_yn "Remove KlipperScreen, turn the factory services back on and reboot?" y || exit 0
     restore_boot_picture   # first, while the board user still has its sudo rule
+    # B-126: switch the factory services on for the next start BEFORE anything is removed (nothing is started here). A power cut in the middle
+    # of the restore then still gives the WonderMaker app at the next start, never a screen stuck on the boot logo (seen on the .37, 2026-12-11).
+    local u0 e0 a0; while read -r u0 e0 a0; do [ "$e0" = enabled ] && svc_exists "$u0" && SUDO systemctl enable "$u0" >/dev/null 2>&1; done < "$BK/disabled.list"
     remove_klipperscreen
     print_header "Turning the factory services back on"
     local lines=() u e a i
