@@ -187,7 +187,7 @@ index 0000000..da10926
 +            text
 +            type="info"
 +          >
-+            This file has no colour information. It will print with the toolheads set in the slicer (T0 → Toolhead 1, and so on).
++            This file has no colour information. It will print with the toolheads set in the slicer (file T0 → T0, and so on).
 +          </v-alert>
 +        </div>
 +
@@ -221,7 +221,7 @@ index 0000000..da10926
 +                  'zr-head-btn--empty': head.loaded === false
 +                }"
 +                :aria-pressed="map[row] === head.index ? 'true' : 'false'"
-+                :aria-label="`Print file colour T${c.tool} with toolhead ${head.index + 1}${head.loaded === false ? ' (empty)' : ''}`"
++                :aria-label="`Print file colour T${c.tool} with T${head.index}${head.loaded === false ? ' (empty)' : ''}`"
 +                @click="setMap(row, head.index)"
 +              >
 +                <span
@@ -433,17 +433,17 @@ index 0000000..da10926
 +      const head = heads[h]
 +      const fileTool = this.colours[row]?.tool
 +      if (head?.loaded === false) {
-+        list.push({ type: 'error', text: `File T${fileTool} is set to toolhead ${h + 1}, which has no filament.` })
++        list.push({ type: 'error', text: `File T${fileTool} is set to T${h}, which has no filament.` })
 +      }
 +      const fileMat = (this.colours[row]?.material ?? '').toUpperCase()
 +      const headMat = (head?.materialName ?? '').toUpperCase()
 +      if (fileMat && head?.slot.material != null && !headMat.startsWith(fileMat.split(/[-\s]/)[0])) {
-+        list.push({ type: 'warning', text: `File T${fileTool} is ${this.colours[row].material}, toolhead ${h + 1} is set to ${head.materialName}.` })
++        list.push({ type: 'warning', text: `File T${fileTool} is ${this.colours[row].material}, T${h} is set to ${head.materialName}.` })
 +      }
 +    })
 +
 +    Object.entries(count).forEach(([h, n]) => {
-+      if (n > 1) list.push({ type: 'warning', text: `Toolhead ${+h + 1} will print ${n} file colours with the same filament.` })
++      if (n > 1) list.push({ type: 'warning', text: `T${h} will print ${n} file colours with the same filament.` })
 +    })
 +
 +    if (this.zrBusy) list.unshift({ type: 'error', text: 'The printer is busy. Wait for the current print to finish.' })
@@ -476,7 +476,7 @@ index 0000000..da10926
 +      }
 +
 +      await SocketActions.printerPrintStart(filename)
-+      const summary = this.colours.map((c, row) => `T${c.tool}→Toolhead ${this.map[row] + 1}`).join(', ')
++      const summary = this.colours.map((c, row) => `T${c.tool}→T${this.map[row]}`).join(', ')
 +      EventBus.$emit(`Printing ${filename}${summary ? ` (${summary})` : ''}`, { type: 'success', timeout: 5000 })
 +      this.open = false
 +      if (this.$route.name !== 'home') this.$router.push({ name: 'home' })
@@ -626,7 +626,7 @@ index 0000000..97b34e6
 +<template>
 +  <app-dialog
 +    v-model="open"
-+    :title="`Toolhead ${index + 1} (T${index}) control`"
++    :title="`T${index} control`"
 +    max-width="440"
 +    :save-button-loading="saving"
 +    :save-button-disabled="!zrShared.loaded"
@@ -782,7 +782,7 @@ index 0000000..97b34e6
 +      color: 'primary',
 +      disabled: busy || head.onCarriage || !this.homed,
 +      hint: !this.homed ? 'Home all axes first' : undefined,
-+      run: () => this.run(`_CHANGE_TOOL T=${i}`, `Picking up toolhead ${i + 1}`)
++      run: () => this.run(`_CHANGE_TOOL T=${i}`, `Picking up T${i}`)
 +    })
 +
 +    if (head.onCarriage && this.zrHasMacro('PARK_CURRENT_TOOL')) {
@@ -790,7 +790,7 @@ index 0000000..97b34e6
 +        label: 'Park',
 +        color: 'warning',
 +        disabled: busy || !this.homed,
-+        run: () => this.run('PARK_CURRENT_TOOL', `Parking toolhead ${i + 1}`)
++        run: () => this.run('PARK_CURRENT_TOOL', `Parking T${i}`)
 +      })
 +    }
 +
@@ -801,16 +801,16 @@ index 0000000..97b34e6
 +      color: 'success',
 +      outlined: true,
 +      disabled: busy,
-+      hint: `Heats toolhead ${i + 1} and feeds filament`,
-+      run: () => this.run(`${loadMacro} T=${i}`, `Loading toolhead ${i + 1}`)
++      hint: `Heats T${i} and feeds filament`,
++      run: () => this.run(`${loadMacro} T=${i}`, `Loading T${i}`)
 +    })
 +    list.push({
 +      label: 'Unload',
 +      color: 'error',
 +      outlined: true,
 +      disabled: busy,
-+      hint: `Heats toolhead ${i + 1} and retracts filament`,
-+      run: () => this.run(`${unloadMacro} T=${i}`, `Unloading toolhead ${i + 1}`)
++      hint: `Heats T${i} and retracts filament`,
++      run: () => this.run(`${unloadMacro} T=${i}`, `Unloading T${i}`)
 +    })
 +    list.push({
 +      label: heating ? 'Cool' : 'Heat',
@@ -853,7 +853,7 @@ index 0000000..97b34e6
 +    this.saving = true
 +    try {
 +      await this.zrSaveSlot(this.index, this.color, this.material, this.temp)
-+      EventBus.$emit(`Toolhead ${this.index + 1}: ${zrColorName(this.color)} ${ZR_MATERIALS[this.material].name}, ${this.temp}°C saved`, { type: 'success', timeout: 4000 })
++      EventBus.$emit(`T${this.index}: ${zrColorName(this.color)} ${ZR_MATERIALS[this.material].name}, ${this.temp}°C saved`, { type: 'success', timeout: 4000 })
 +      this.open = false
 +    } catch {
 +      EventBus.$emit('Could not save to the printer (tmt1.ini)', { type: 'error', timeout: 8000 })
@@ -968,10 +968,10 @@ index 0000000..8345082
 +        :key="head.index"
 +        type="button"
 +        class="zr-slot"
-+        :aria-label="`Toolhead ${head.index + 1}: ${status(head).text}. ${head.colorName} ${head.materialName}. Open controls`"
++        :aria-label="`T${head.index}: ${status(head).text}. ${head.colorName} ${head.materialName}. Open controls`"
 +        @click="openTool(head.index)"
 +      >
-+        <span class="zr-slot-name">TOOLHEAD {{ head.index + 1 }}</span>
++        <span class="zr-slot-name">T{{ head.index }}</span>
 +        <span
 +          class="zr-slot-status"
 +          :class="`${status(head).color}--text`"
@@ -1115,7 +1115,7 @@ index 0000000..8345082
 +
 +  get carriageText () {
 +    const t = this.zrActiveTool
-+    return t < 0 ? 'none' : `Toolhead ${t + 1} (T${t})`
++    return t < 0 ? 'none' : `T${t}`
 +  }
 +
 +  get mappingText () {
@@ -1909,7 +1909,7 @@ index da10926..2409bd6 100644
 +      this.addConsoleEntry(lines.join('\n'))
  
        await SocketActions.printerPrintStart(filename)
-       const summary = this.colours.map((c, row) => `T${c.tool}→Toolhead ${this.map[row] + 1}`).join(', ')
+       const summary = this.colours.map((c, row) => `T${c.tool}→T${this.map[row]}`).join(', ')
 diff --git a/src/components/widgets/zr/zrMixin.ts b/src/components/widgets/zr/zrMixin.ts
 index cc15c3d..4693634 100644
 --- a/src/components/widgets/zr/zrMixin.ts
@@ -2203,7 +2203,7 @@ index 97b34e6..34b5bba 100644
  
 +      <template v-if="zrHasAce">
 +        <div class="d-flex align-center mb-1">
-+          <span class="text-overline secondary--text">ACE feeder · slot {{ index + 1 }}</span>
++          <span class="text-overline secondary--text">ACE feeder · slot {{ index }}</span>
 +          <v-spacer />
 +          <span
 +            class="text-caption"
@@ -2222,7 +2222,7 @@ index 97b34e6..34b5bba 100644
 +            color="primary"
 +            :disabled="aceBlocked || zrBusy || aceEmpty"
 +            title="Feeds the ACE slot to the hub, then to the toolhead sensor"
-+            @click="run(`ACE_WM_LOAD T=${index}`, `ACE loading toolhead ${index + 1}`)"
++            @click="run(`ACE_WM_LOAD T=${index}`, `ACE loading T${index}`)"
 +          >
 +            Load from ACE
 +          </app-btn>
@@ -2232,7 +2232,7 @@ index 97b34e6..34b5bba 100644
 +            outlined
 +            :disabled="aceBlocked || zrBusy"
 +            title="Unloads the toolhead, then the ACE pulls the filament back"
-+            @click="run(`ACE_WM_UNLOAD T=${index}`, `ACE unloading toolhead ${index + 1}`)"
++            @click="run(`ACE_WM_UNLOAD T=${index}`, `ACE unloading T${index}`)"
 +          >
 +            Unload to ACE
 +          </app-btn>
@@ -2396,14 +2396,14 @@ index 4300a3e..9890674 100644
 -        :key="head.index"
 -        type="button"
 -        class="zr-slot"
--        :aria-label="`Toolhead ${head.index + 1}: ${status(head).text}. ${head.colorName} ${head.materialName}. Open controls`"
+-        :aria-label="`T${head.index}: ${status(head).text}. ${head.colorName} ${head.materialName}. Open controls`"
 -        @click="openTool(head.index)"
 +    <div class="pa-2">
 +      <div
 +        class="zr-unit rounded pa-2"
 +        :class="$vuetify.theme.dark ? 'grey darken-4' : 'grey lighten-4'"
        >
--        <span class="zr-slot-name">TOOLHEAD {{ head.index + 1 }}</span>
+-        <span class="zr-slot-name">T{{ head.index }}</span>
 -        <span
 -          class="zr-slot-status"
 -          :class="`${status(head).color}--text`"
@@ -2536,11 +2536,11 @@ index 4300a3e..9890674 100644
 +              type="button"
 +              class="zr-slot ace-slot rounded text-center py-1"
 +              :class="{ 'ace-slot--active': head.onCarriage, 'ace-slot--empty': head.loaded === false }"
-+              :aria-label="`Toolhead ${head.index + 1}: ${status(head).text}. ${head.colorName} ${head.materialName}. Open controls`"
++              :aria-label="`T${head.index}: ${status(head).text}. ${head.colorName} ${head.materialName}. Open controls`"
 +              @click="openTool(head.index)"
 +            >
 +              <div class="text-caption font-weight-bold">
-+                Toolhead {{ head.index + 1 }}
++                T{{ head.index }}
 +              </div>
 +              <div
 +                class="text-overline ace-slot__status"
@@ -3188,7 +3188,7 @@ index 9890674..33519dd 100644
 +      @save="runEndless"
 +    >
 +      <v-card-text class="pt-4">
-+        The printer returns to the print position, swaps to Toolhead {{ endlessOffer.to + 1 }}, heats, primes and wipes it, then resumes the print with Toolhead {{ endlessOffer.to + 1 }} in place of Toolhead {{ endlessOffer.from + 1 }}.
++        The printer returns to the print position, swaps to T{{ endlessOffer.to }}, heats, primes and wipes it, then resumes the print with T{{ endlessOffer.to }} in place of T{{ endlessOffer.from }}.
 +        <div class="mt-2 warning--text">
 +          Experimental: stay at the printer the first time.
 +        </div>
@@ -3274,7 +3274,7 @@ index 9890674..33519dd 100644
 +      return Number.isInteger(v) ? v : tool
 +    }
 +    const used = this.endlessMeta ? fileColoursFromMetadata(this.endlessMeta).map(c => c.tool) : []
-+    const name = `Toolhead ${from + 1}`
++    const name = `T${from}`
 +    if (used.length === 0 || !used.some(tool => backup(tool) === from)) {
 +      return { text: `${name} is empty. The print's tool usage is unknown, so no automatic swap is offered. Load filament, then resume.`, from, to: null }
 +    }
@@ -3288,7 +3288,7 @@ index 9890674..33519dd 100644
 +      !used.some(tool => backup(tool) === h.index)
 +    )
 +    if (spare) {
-+      return { text: `${name} is empty. Toolhead ${spare.index + 1} has the same colour and material (${spare.colorName} ${spare.materialName}).`, from, to: spare.index }
++      return { text: `${name} is empty. T${spare.index} has the same colour and material (${spare.colorName} ${spare.materialName}).`, from, to: spare.index }
 +    }
 +    return { text: `${name} is empty and no other free, loaded toolhead has the same colour and material. Load filament, then resume.`, from, to: null }
 +  }
@@ -3400,7 +3400,7 @@ index 7360e73..147cbff 100644
 -                  'zr-head-btn--empty': head.loaded === false
 -                }"
 -                :aria-pressed="map[row] === head.index ? 'true' : 'false'"
--                :aria-label="`Print file colour T${c.tool} with toolhead ${head.index + 1}${head.loaded === false ? ' (empty)' : ''}`"
+-                :aria-label="`Print file colour T${c.tool} with T${head.index}${head.loaded === false ? ' (empty)' : ''}`"
 -                @click="setMap(row, head.index)"
 -              >
 +          <div class="grey darken-4 pa-2 rounded">
@@ -3435,7 +3435,7 @@ index 7360e73..147cbff 100644
 +                    'zr-head-btn--empty': head.loaded === false
 +                  }"
 +                  :aria-pressed="map[row] === head.index ? 'true' : 'false'"
-+                  :aria-label="`Print filament ${c.tool + 1} with toolhead ${head.index + 1}${head.loaded === false ? ' (empty)' : ''}`"
++                  :aria-label="`Print filament ${c.tool + 1} with T${head.index}${head.loaded === false ? ' (empty)' : ''}`"
 +                  @click="setMap(row, head.index)"
 +                >
 +                  <span
@@ -3587,13 +3587,13 @@ index 7360e73..147cbff 100644
        const head = heads[h]
        const fileTool = this.colours[row]?.tool
        if (head?.loaded === false) {
--        list.push({ type: 'error', text: `File T${fileTool} is set to toolhead ${h + 1}, which has no filament.` })
-+        list.push({ type: 'error', text: `Filament ${fileTool + 1} is set to toolhead ${h + 1}, which has no filament.` })
+-        list.push({ type: 'error', text: `File T${fileTool} is set to T${h}, which has no filament.` })
++        list.push({ type: 'error', text: `Filament ${fileTool + 1} is set to T${h}, which has no filament.` })
        }
 -      const fileMat = (this.colours[row]?.material ?? '').toUpperCase()
 -      const headMat = (head?.materialName ?? '').toUpperCase()
 -      if (fileMat && head?.slot.material != null && !headMat.startsWith(fileMat.split(/[-\s]/)[0])) {
--        list.push({ type: 'warning', text: `File T${fileTool} is ${this.colours[row].material}, toolhead ${h + 1} is set to ${head.materialName}.` })
+-        list.push({ type: 'warning', text: `File T${fileTool} is ${this.colours[row].material}, T${h} is set to ${head.materialName}.` })
 +      const c = this.colours[row]
 +      if (head && head.loaded !== false && c) {
 +        const colourOk = head.slot.color == null || head.slot.color === nearestPaletteIndex(c.hex)
@@ -3601,7 +3601,7 @@ index 7360e73..147cbff 100644
 +        if (!colourOk || !materialOk) {
 +          const want = [ZR_PALETTE[nearestPaletteIndex(c.hex)].name, c.material].filter(Boolean).join(' ')
 +          const have = [head.colorName, head.materialName].filter(Boolean).join(' ')
-+          list.push({ type: 'warning', text: `Filament ${fileTool + 1} (${want}) does not match toolhead ${h + 1} (${have}). Pick another toolhead or print anyway.` })
++          list.push({ type: 'warning', text: `Filament ${fileTool + 1} (${want}) does not match T${h} (${have}). Pick another toolhead or print anyway.` })
 +        }
        }
      })
@@ -3767,7 +3767,7 @@ index 34b5bba..00b948f 100644
 +  }
 +
 +  get chainItems () {
-+    return [0, 1, 2, 3].filter(i => i !== this.index).map(i => ({ text: `Toolhead ${i + 1}`, value: i }))
++    return [0, 1, 2, 3].filter(i => i !== this.index).map(i => ({ text: `T${i}`, value: i }))
 +  }
 +
 +  saveChain () {
@@ -3829,8 +3829,8 @@ index 33519dd..5bebf42 100644
 +              v-for="(n, i) in zrStats.heads"
 +              :key="`stat:${i}`"
 +              class="text-caption secondary--text mr-2"
-+              :title="`Toolhead ${i + 1} was picked up ${n} times`"
-+            >T{{ i + 1 }} {{ n }}</span>
++              :title="`T${i} was picked up ${n} times`"
++            >T{{ i }} {{ n }}</span>
 +            <v-spacer />
 +            <app-btn
 +              x-small
@@ -3897,7 +3897,7 @@ index 33519dd..5bebf42 100644
 +  get toolChangeInfo (): { pct: number, text: string, done: boolean } | null {
 +    const tc = this.toolChange
 +    if (!tc || tc.to < 0 || tc.to > 3) return null
-+    if (this.toolChangeDone) return { pct: 100, text: `Toolhead ${tc.to + 1} on the carriage`, done: true }
++    if (this.toolChangeDone) return { pct: 100, text: `T${tc.to} on the carriage`, done: true }
 +    return { ...zrToolChangeStage(tc, this.dockStates), done: false }
 +  }
 +
@@ -3914,7 +3914,7 @@ index 33519dd..5bebf42 100644
 +    const free = (h: ZrHead | undefined) => h != null && h.index !== from && h.loaded === true && !used.some(tool => backup(tool) === h.index)
 +    const chained = this.zrEndlessChain(from).map(i => heads[i]).find(free)
 +    if (chained) {
-+      return { text: `${name} is empty. Your chain says Toolhead ${chained.index + 1} takes over (${chained.colorName} ${chained.materialName}).`, from, to: chained.index }
++      return { text: `${name} is empty. Your chain says T${chained.index} takes over (${chained.colorName} ${chained.materialName}).`, from, to: chained.index }
 +    }
      const src = heads[from].slot
      const spare = heads.find(h =>
@@ -3927,7 +3927,7 @@ index 33519dd..5bebf42 100644
 +      src.material != null && h.slot.material === src.material
      )
      if (spare) {
-       return { text: `${name} is empty. Toolhead ${spare.index + 1} has the same colour and material (${spare.colorName} ${spare.materialName}).`, from, to: spare.index }
+       return { text: `${name} is empty. T${spare.index} has the same colour and material (${spare.colorName} ${spare.materialName}).`, from, to: spare.index }
      }
 -    return { text: `${name} is empty and no other free, loaded toolhead has the same colour and material. Load filament, then resume.`, from, to: null }
 +    return { text: `${name} is empty and no free, loaded toolhead is in your chain or has the same colour and material. Load filament, then resume.`, from, to: null }
@@ -3998,8 +3998,8 @@ index 3bb113c..24c2865 100644
 + */
 +export const zrToolChangeStage = (change: ZrToolChange, now: Array<boolean | null>): { pct: number, text: string } => {
 +  const flipped = (i: number) => i >= 0 && i < ZR_HEADS && change.start[i] != null && now[i] != null && change.start[i] !== now[i]
-+  const from = change.from >= 0 ? `Toolhead ${change.from + 1}` : 'the carriage'
-+  const to = `Toolhead ${change.to + 1}`
++  const from = change.from >= 0 ? `T${change.from}` : 'the carriage'
++  const to = `T${change.to}`
 +  if (flipped(change.to)) return { pct: 80, text: `Locking ${to}` }
 +  if (change.from >= 0 && flipped(change.from)) return { pct: 45, text: `Putting ${from} back` }
 +  return { pct: 10, text: `Changing to ${to}: lifting Z and moving to the dock` }
@@ -4854,8 +4854,8 @@ index a7d3aec..b96c43d 100644
        this.addConsoleEntry(lines.join('\n'))
  
        await SocketActions.printerPrintStart(filename)
--      const summary = this.colours.map((c, row) => `T${c.tool}→Toolhead ${this.map[row] + 1}`).join(', ')
-+      const summary = asSliced ? 'as sliced' : this.colours.map((c, row) => `T${c.tool}→Toolhead ${this.map[row] + 1}`).join(', ')
+-      const summary = this.colours.map((c, row) => `T${c.tool}→T${this.map[row]}`).join(', ')
++      const summary = asSliced ? 'as sliced' : this.colours.map((c, row) => `T${c.tool}→T${this.map[row]}`).join(', ')
        EventBus.$emit(`Printing ${filename}${summary ? ` (${summary})` : ''}`, { type: 'success', timeout: 5000 })
        this.open = false
        if (this.$route.name !== 'home') this.$router.push({ name: 'home' })
@@ -5326,7 +5326,7 @@ index 7111b68..459afbd 100644
 -      hint: !this.homed ? 'Home all axes first' : undefined,
 +      disabled: busy || head.onCarriage,
 +      hint: !this.homed ? 'Not homed: homes X and Y only, then picks up the toolhead' : undefined,
-       run: () => this.run(`_CHANGE_TOOL T=${i}`, `Picking up toolhead ${i + 1}`)
+       run: () => this.run(`_CHANGE_TOOL T=${i}`, `Picking up T${i}`)
      })
  
 @@ -344,29 +359,35 @@ export default class ZrToolDialog extends Mixins(ZrMixin) {
@@ -5334,11 +5334,11 @@ index 7111b68..459afbd 100644
          label: 'Park',
          color: 'warning',
 -        disabled: busy || !this.homed,
--        run: () => this.run('PARK_CURRENT_TOOL', `Parking toolhead ${i + 1}`)
+-        run: () => this.run('PARK_CURRENT_TOOL', `Parking T${i}`)
 +        disabled: busy,
 +        hint: !this.homed ? 'Not homed: homes X and Y only, then parks' : undefined,
 +        // the tool offset is dropped first without a move: parking only moves X and Y (it homes them itself), a Z move would fail while Z is not homed
-+        run: () => this.run(['SET_GCODE_OFFSET X=0 Y=0 Z=0', 'PARK_CURRENT_TOOL'], `Parking toolhead ${i + 1}`)
++        run: () => this.run(['SET_GCODE_OFFSET X=0 Y=0 Z=0', 'PARK_CURRENT_TOOL'], `Parking T${i}`)
 +      })
 +    }
 +
@@ -5351,16 +5351,16 @@ index 7111b68..459afbd 100644
 +        color: 'success',
 +        outlined: true,
 +        disabled: busy,
-+        hint: `Heats toolhead ${i + 1} and feeds filament`,
-+        run: () => this.run(`${loadMacro} T=${i}`, `Loading toolhead ${i + 1}`)
++        hint: `Heats T${i} and feeds filament`,
++        run: () => this.run(`${loadMacro} T=${i}`, `Loading T${i}`)
 +      })
 +      list.push({
 +        label: 'Unload',
 +        color: 'error',
 +        outlined: true,
 +        disabled: busy,
-+        hint: `Heats toolhead ${i + 1} and retracts filament`,
-+        run: () => this.run(`${unloadMacro} T=${i}`, `Unloading toolhead ${i + 1}`)
++        hint: `Heats T${i} and retracts filament`,
++        run: () => this.run(`${unloadMacro} T=${i}`, `Unloading T${i}`)
        })
      }
  
@@ -5371,16 +5371,16 @@ index 7111b68..459afbd 100644
 -      color: 'success',
 -      outlined: true,
 -      disabled: busy,
--      hint: `Heats toolhead ${i + 1} and feeds filament`,
--      run: () => this.run(`${loadMacro} T=${i}`, `Loading toolhead ${i + 1}`)
+-      hint: `Heats T${i} and feeds filament`,
+-      run: () => this.run(`${loadMacro} T=${i}`, `Loading T${i}`)
 -    })
 -    list.push({
 -      label: 'Unload',
 -      color: 'error',
 -      outlined: true,
 -      disabled: busy,
--      hint: `Heats toolhead ${i + 1} and retracts filament`,
--      run: () => this.run(`${unloadMacro} T=${i}`, `Unloading toolhead ${i + 1}`)
+-      hint: `Heats T${i} and retracts filament`,
+-      run: () => this.run(`${unloadMacro} T=${i}`, `Unloading T${i}`)
 -    })
      list.push({
        label: heating ? 'Cool' : 'Heat',
@@ -6338,10 +6338,10 @@ index 36b8bab..73d26a9 100644
                v-for="(n, i) in zrStats.heads"
                :key="`stat:${i}`"
                class="text-caption secondary--text mr-2"
--              :title="`Toolhead ${i + 1} was picked up ${n} times`"
--            >T{{ i + 1 }} {{ n }}</span>
-+              :title="`Toolhead ${i + 1} was picked up ${n} times and printed for ${hoursText(zrStats.seconds[i])}`"
-+            >T{{ i + 1 }} {{ n }}<template v-if="zrStats.hasTime"> · {{ hoursText(zrStats.seconds[i]) }}</template></span>
+-              :title="`T${i} was picked up ${n} times`"
+-            >T{{ i }} {{ n }}</span>
++              :title="`T${i} was picked up ${n} times and printed for ${hoursText(zrStats.seconds[i])}`"
++            >T{{ i }} {{ n }}<template v-if="zrStats.hasTime"> · {{ hoursText(zrStats.seconds[i]) }}</template></span>
              <v-spacer />
              <app-btn
                x-small
@@ -6605,7 +6605,7 @@ index 7648d61..e5ab9e0 100644
 -  }
 -
 -  get chainItems () {
--    return [0, 1, 2, 3].filter(i => i !== this.index).map(i => ({ text: `Toolhead ${i + 1}`, value: i }))
+-    return [0, 1, 2, 3].filter(i => i !== this.index).map(i => ({ text: `T${i}`, value: i }))
 -  }
 -
 -  saveChain () {
@@ -6701,7 +6701,7 @@ index 73d26a9..2720ccf 100644
 +                  :y="seg.ty"
 +                  text-anchor="middle"
 +                  class="zr-endless-label"
-+                >T{{ seg.index + 1 }}</text>
++                >T{{ seg.index }}</text>
 +                <g
 +                  v-for="(link, i) in endlessRing.links"
 +                  :key="`l${i}`"
@@ -6763,11 +6763,11 @@ index 73d26a9..2720ccf 100644
        @save="runEndless"
      >
        <v-card-text class="pt-4">
--        The printer returns to the print position, swaps to Toolhead {{ endlessOffer.to + 1 }}, heats, primes and wipes it, then resumes the print with Toolhead {{ endlessOffer.to + 1 }} in place of Toolhead {{ endlessOffer.from + 1 }}.
+-        The printer returns to the print position, swaps to T{{ endlessOffer.to }}, heats, primes and wipes it, then resumes the print with T{{ endlessOffer.to }} in place of T{{ endlessOffer.from }}.
 -        <div class="mt-2 warning--text">
 -          Experimental: stay at the printer the first time.
 -        </div>
-+        The printer swaps to Toolhead {{ endlessOffer.to + 1 }}, heats it, purges and wipes it at the wipe area, then continues the print with Toolhead {{ endlessOffer.to + 1 }} in place of Toolhead {{ endlessOffer.from + 1 }}.
++        The printer swaps to T{{ endlessOffer.to }}, heats it, purges and wipes it at the wipe area, then continues the print with T{{ endlessOffer.to }} in place of T{{ endlessOffer.from }}.
        </v-card-text>
      </app-dialog>
  
@@ -6845,7 +6845,7 @@ index 73d26a9..2720ccf 100644
 -    }
 -    const used = this.endlessMeta ? fileColoursFromMetadata(this.endlessMeta).map(c => c.tool) : []
 +    if (from < 0 || from > 3 || this.zrEndlessLoaded[from] !== false) return null
-     const name = `Toolhead ${from + 1}`
+     const name = `T${from}`
 -    if (used.length === 0 || !used.some(tool => backup(tool) === from)) {
 -      return { text: `${name} is empty. The print's tool usage is unknown, so no automatic swap is offered. Load filament, then resume.`, from, to: null }
 +    const spare = this.zrEndlessNext(from)[0]
@@ -6854,13 +6854,13 @@ index 73d26a9..2720ccf 100644
      }
 +    if (this.zrEndlessAuto) return null
 +    const head = this.zrHeads[spare]
-+    return { text: `${name} is empty. Toolhead ${spare + 1} has the same material and colour (${head.colorName} ${head.materialName}).`, from, to: spare }
++    return { text: `${name} is empty. T${spare} has the same material and colour (${head.colorName} ${head.materialName}).`, from, to: spare }
 +  }
  
 -    const free = (h: ZrHead | undefined) => h != null && h.index !== from && h.loaded === true && !used.some(tool => backup(tool) === h.index)
 -    const chained = this.zrEndlessChain(from).map(i => heads[i]).find(free)
 -    if (chained) {
--      return { text: `${name} is empty. Your chain says Toolhead ${chained.index + 1} takes over (${chained.colorName} ${chained.materialName}).`, from, to: chained.index }
+-      return { text: `${name} is empty. Your chain says T${chained.index} takes over (${chained.colorName} ${chained.materialName}).`, from, to: chained.index }
 +  /** The circle: one segment per toolhead in its filament colour, a green arc between toolheads that take over for each other. */
 +  get endlessRing () {
 +    const size = 104
@@ -6906,7 +6906,7 @@ index 73d26a9..2720ccf 100644
 -      src.material != null && h.slot.material === src.material
 -    )
 -    if (spare) {
--      return { text: `${name} is empty. Toolhead ${spare.index + 1} has the same colour and material (${spare.colorName} ${spare.materialName}).`, from, to: spare.index }
+-      return { text: `${name} is empty. T${spare.index} has the same colour and material (${spare.colorName} ${spare.materialName}).`, from, to: spare.index }
 +    return { segments, links }
 +  }
 +
@@ -6918,7 +6918,7 @@ index 73d26a9..2720ccf 100644
 +    if (sets.length === 0) return chips
 +    const heads = this.zrHeads
 +    const loaded = this.zrEndlessLoaded
-+    const t = (i: number) => `T${i + 1}`
++    const t = (i: number) => `T${i}`
 +    const active = this.zrBusy ? this.zrActiveTool : -1
 +    const w = this.zrPrinter['gcode_macro _WM_ENDLESS'] ?? {}
 +    const swapped = this.zrBusy && Number(w.from) >= 0 && Number(w.to) === active && w.swap_file === String(this.zrPrinter.print_stats?.filename ?? '')
@@ -7318,11 +7318,11 @@ index 2720ccf..4633a29 100644
 +                    v-for="i in [0, 1, 2, 3]"
 +                    :key="i"
 +                    class="text-caption secondary--text"
-+                    :title="`ACE slot ${i + 1} feeds toolhead ${i + 1}`"
++                    :title="`ACE slot ${i} feeds T${i}`"
 +                  ><i
 +                    class="zr-dot"
 +                    :class="zrAceSlotEmpty(i) ? 'zr-dot--warn' : 'zr-dot--on'"
-+                  />ACE {{ i + 1 }} <b :class="zrAceSlotEmpty(i) ? 'warning--text' : ''">{{ zrAceSlotEmpty(i) ? 'empty' : 'filament' }}</b></span>
++                  />ACE {{ i }} <b :class="zrAceSlotEmpty(i) ? 'warning--text' : ''">{{ zrAceSlotEmpty(i) ? 'empty' : 'filament' }}</b></span>
 +                </template>
 +              </div>
                <svg
@@ -7359,7 +7359,7 @@ index 2720ccf..4633a29 100644
      const heads = this.zrHeads
      const loaded = this.zrEndlessLoaded
 +    const ok = this.zrEndlessReady
-     const t = (i: number) => `T${i + 1}`
+     const t = (i: number) => `T${i}`
      const active = this.zrBusy ? this.zrActiveTool : -1
      const w = this.zrPrinter['gcode_macro _WM_ENDLESS'] ?? {}
 @@ -1079,26 +1128,31 @@ export default class ZrToolheadsCard extends Mixins(ZrMixin) {
@@ -8240,7 +8240,7 @@ index 0000000..6949ef7
 +            :color="tool === i ? 'primary' : undefined"
 +            @click="tool = i"
 +          >
-+            {{ i + 1 }} (T{{ i }})
++            T{{ i }}
 +          </app-btn>
 +        </div>
 +      </div>
@@ -8298,7 +8298,7 @@ index 0000000..6949ef7
 +      </div>
 +
 +      <div class="text-caption secondary--text mt-2">
-+        Filament = the temperature saved for toolhead {{ tool + 1 }} ({{ ownTemp }}°C).
++        Filament = the temperature saved for T{{ tool }} ({{ ownTemp }}°C).
 +        {{ zrHasAce ? 'The ACE feed assist is switched for you. ' : '' }}The toolhead heats at the purge location (X -13, Y 60) and pushes the filament.
 +        You can purge again. Cancel wipes the nozzle, cools it with the part fan at 100% and parks the toolhead.
 +      </div>
@@ -8306,7 +8306,7 @@ index 0000000..6949ef7
 +        v-if="purged"
 +        class="text-caption success--text mt-1"
 +      >
-+        Toolhead {{ purgedTool + 1 }} is hot at the purge location.
++        T{{ purgedTool }} is hot at the purge location.
 +      </div>
 +    </v-card-text>
 +  </app-dialog>
@@ -8372,7 +8372,7 @@ index 0000000..6949ef7
 +  start () {
 +    // FINISH=2: the toolhead stays hot at the purge location, so more can be purged; Cancel finishes it (_WM_PURGE_DONE)
 +    this.zrSend(`_WM_PURGE T=${this.tool} S=${this.temp} SPEED=${this.speed} LEN=${this.length} FINISH=2`)
-+    EventBus.$emit(`Purging toolhead ${this.tool + 1}: ${this.length} mm at ${this.speed} mm/s`, { timeout: 4000 })
++    EventBus.$emit(`Purging T${this.tool}: ${this.length} mm at ${this.speed} mm/s`, { timeout: 4000 })
 +    this.purged = true
 +    this.purgedTool = this.tool
 +  }
@@ -9000,9 +9000,9 @@ index 80433eb..6e59c45 100644
      this.saving = true
      try {
 -      await this.zrSaveSlot(this.index, this.color, this.material, this.temp)
--      EventBus.$emit(`Toolhead ${this.index + 1}: ${zrColorName(this.color)} ${ZR_MATERIALS[this.material].name}, ${this.temp}°C saved`, { type: 'success', timeout: 4000 })
+-      EventBus.$emit(`T${this.index}: ${zrColorName(this.color)} ${ZR_MATERIALS[this.material].name}, ${this.temp}°C saved`, { type: 'success', timeout: 4000 })
 +      await this.zrSaveSlot(this.index, this.color, this.material, this.temp, this.rgb)
-+      EventBus.$emit(`Toolhead ${this.index + 1}: ${this.colorName} ${ZR_MATERIALS[this.material].name}, ${this.temp}°C saved`, { type: 'success', timeout: 4000 })
++      EventBus.$emit(`T${this.index}: ${this.colorName} ${ZR_MATERIALS[this.material].name}, ${this.temp}°C saved`, { type: 'success', timeout: 4000 })
        this.open = false
      } catch {
        EventBus.$emit('Could not save to the printer (tmt1.ini)', { type: 'error', timeout: 8000 })

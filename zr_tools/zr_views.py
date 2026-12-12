@@ -615,7 +615,7 @@ class ViewsMixin:
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             for m in ("top", "bottom", "start", "end"):
                 getattr(box, "set_margin_" + m)(3 if small else 5)
-            c = {"ev": ev, "title": self._label("T%d" % (i + 1), "zr_title"),
+            c = {"ev": ev, "title": self._label("T%d" % (i), "zr_title"),
                  "spool": self._spool(58 if small else 64), "chip": self._pill("", "empty"),
                  "hub": self._label("", "zr_small")}
             for key in ("title", "spool", "chip", "hub"):
@@ -723,7 +723,7 @@ class ViewsMixin:
     def _refresh_feed(self):
         if "feed_len" not in self.w:
             return
-        self.w["feed_slot"].set_text("Toolhead T%d" % (self.ace_slot + 1))
+        self.w["feed_slot"].set_text("T%d" % (self.ace_slot))
         self.w["feed_len"].set_text("%d mm" % self.ace_len)
         self.w["feed_spd"].set_text("%d mm/s" % self.ace_speed)
 
@@ -1540,7 +1540,7 @@ class ViewsMixin:
                 cr.fill()
             mid = (a0 + a1) / 2.0
             tx, ty = c + (R + r) / 2.0 * math.sin(mid), c - (R + r) / 2.0 * math.cos(mid)
-            label = "T%d" % (i + 1)
+            label = "T%d" % (i)
             ext = cr.text_extents(label)
             cr.move_to(tx - ext[2] / 2.0 - ext[0], ty + 4.5)
             cr.text_path(label)
@@ -1572,7 +1572,7 @@ class ViewsMixin:
         sets = L.endless_sets(keys)
         if not sets:
             return []
-        t = lambda i: "T%d" % (i + 1)
+        t = lambda i: "T%d" % (i)
         busy = self._busy()
         active = self._active_tool() if busy else -1
         w = self.st.get("gcode_macro _WM_ENDLESS") or {}

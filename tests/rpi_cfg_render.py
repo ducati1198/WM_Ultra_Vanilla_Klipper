@@ -104,7 +104,7 @@ for x in _order:
     _at = _txt.find(x, _at); _pos.append(_at); _at = _at + 1 if _at >= 0 else _at
 want("pid head: wipe position, tune, heat back, wipe, wipe while cooling to 140, wipe again (in this order)", ["ok" if all(p >= 0 for p in _pos) and _pos == sorted(_pos) and _txt.count("WIPE_NOZZLE") == 2 else "wrong order %s" % _pos], "ok")
 want("pid head: not in the middle of the bed any more", _ph, "PID_CALIBRATE HEATER=extruder1", none=("X150",))
-want("pid skips watermark", run("WM_NOZZLE_FULL_PID", {"CONFIRM": "1"}, control="watermark"), "Hotend PID skipped: T1, T2, T3, T4 do not use control: pid.", none=("_WM_PID_HEAD",))
+want("pid skips watermark", run("WM_NOZZLE_FULL_PID", {"CONFIRM": "1"}, control="watermark"), "Hotend PID skipped: T0, T1, T2, T3 do not use control: pid.", none=("_WM_PID_HEAD",))
 want("pid refuses odd target", run("WM_NOZZLE_FULL_PID", {"TARGET": "400"}), '_WM_FAIL MSG="TARGET=400 is outside 150 to 280 C')
 want("pid refuses unknown heater", run("WM_NOZZLE_FULL_PID", {"T": "7"}), '_WM_FAIL MSG="T must be all or a tool head from 0 to 3.')
 want("bed pid asks first", run("WM_BED_PID"), "_WM_BEDPID_START TARGET=60", none=("PID_CALIBRATE",))
@@ -285,7 +285,7 @@ want("nozzle change: unlock success asks for Done", run("_WM_NCHANGE_AFTER"), "t
 want("nozzle change: unlock failure", run("_WM_NCHANGE_AFTER", sv={"fail_flag": -3, "fail_tool": 1}), "_WM_NCHANGE_FAILED", none=("_WM_NOZZLE_CHANGE_END|primary",))
 want("nozzle change: failed puts the switch back", run("_WM_NCHANGE_FAILED", {"REASON": "x"}), "is_nozzle_setting VALUE=0")
 want("nozzle change end: switch off, docks fine", run("_WM_NOZZLE_CHANGE_END"), "is_nozzle_setting VALUE=0", "Every tool head is seen in its dock")
-want("nozzle change end: names an empty dock", run("_WM_NOZZLE_CHANGE_END", docks={1: False, 3: False}), "is_nozzle_setting VALUE=0", "tool head 2, 4 shows an empty dock")
+want("nozzle change end: names an empty dock", run("_WM_NOZZLE_CHANGE_END", docks={1: False, 3: False}), "is_nozzle_setting VALUE=0", "T1, T3 shows an empty dock")
 want("match: all macros present", sorted(macros), "WM_EXTRUDER_SETUP", "_WM_MATCH_STATE", "_WM_MATCH_CHECK", "_WM_MATCH_RUN", "_WM_MATCH_STEP", "_WM_MATCH_AFTER", "_WM_MATCH_FINISH", "_WM_MATCH_APPLY", "_WM_MATCH_STOP")
 want("match: window shows the ids, nothing moves", run("WM_EXTRUDER_SETUP"), '_WM_WIN_START TITLE="Extruder Setup"', "Tools hung on the rear support", "_WM_MATCH_RUN", "LABEL=\"Set Up\"", none=("T0\n", "SAVE_VARIABLE", "G28", "PARK_CURRENT_TOOL"))
 want("match: the What it does window shows the ids", run("_WM_SETUP_INFO"), "T0 ac8b57e80210", "T3 ac6290884b96")
@@ -301,7 +301,7 @@ want("match: run does not park when no tool is on the carriage", run("_WM_MATCH_
 want("match: step picks the tool and checks", run("_WM_MATCH_STEP", {"N": "2"}), "T2", "M400", "_WM_MATCH_AFTER N=2")
 want("match: step stops on a stale fail_flag", run("_WM_MATCH_STEP", {"N": "1"}, sv={"fail_flag": -1}), "_WM_MATCH_STOP", none=("\nT1\n",))
 want("match: after notes the empty dock and goes on", run("_WM_MATCH_AFTER", {"N": "0"}, docks={0: False}, actual=[]), 'VALUE="[0]"', "VARIABLE=next VALUE=1", "UPDATE_DELAYED_GCODE ID=_WM_MATCH_NEXT DURATION=0.5", none=("_WM_MATCH_STEP N=",))
-want("match: after records a different dock", run("_WM_MATCH_AFTER", {"N": "1"}, docks={3: False}, actual=[0]), 'VALUE="[0, 3]"', "empty dock is tool head 4", "VARIABLE=next VALUE=2", "UPDATE_DELAYED_GCODE ID=_WM_MATCH_NEXT")
+want("match: after records a different dock", run("_WM_MATCH_AFTER", {"N": "1"}, docks={3: False}, actual=[0]), 'VALUE="[0, 3]"', "empty dock is T3", "VARIABLE=next VALUE=2", "UPDATE_DELAYED_GCODE ID=_WM_MATCH_NEXT")
 want("match: after the last tool finishes", run("_WM_MATCH_AFTER", {"N": "3"}, docks={3: False}, actual=[0, 1, 2]), 'VALUE="[0, 1, 2, 3]"', "_WM_MATCH_FINISH", none=("_WM_MATCH_STEP",))
 want("match: after stops when no dock is empty", run("_WM_MATCH_AFTER", {"N": "1"}, actual=[0]), "_WM_MATCH_STOP", "no dock sensor shows an empty dock", none=("_WM_MATCH_STEP",))
 want("match: after stops when the pick failed", run("_WM_MATCH_AFTER", {"N": "1"}, docks={1: False}, actual=[0], sv={"fail_flag": -1, "fail_tool": 1}), "_WM_MATCH_STOP", "T1 could not be picked up", none=("_WM_MATCH_STEP",))
@@ -340,7 +340,7 @@ def fails_before(label, lines, *later):   # the render prints every line, but Kl
     for w in later:
         li = next((i for i, l in enumerate(lines) if l.startswith(w)), None)
         if li is not None and li < fi: bad.append("%s: %r runs before _WM_FAIL in\n%s" % (label, w, "\n".join(lines)))
-want("accurate: an empty tool is named in the error", run("_WM_OFFSETS_ACCURATE", {"CONFIRM": "1"}, fil={2: False}), '_WM_FAIL MSG="No filament in T3')
+want("accurate: an empty tool is named in the error", run("_WM_OFFSETS_ACCURATE", {"CONFIRM": "1"}, fil={2: False}), '_WM_FAIL MSG="No filament in T2')
 fails_before("accurate: an empty tool stops it before G28", run("_WM_OFFSETS_ACCURATE", {"CONFIRM": "1"}, fil={2: False}), "G28", "_WM_NOZZLE_PREPARE", "RESPOND MSG=\"Accurate tool offset calibration started")
 closes_first("accurate: missing filament closes the window before it fails", run("_WM_OFFSETS_ACCURATE", {"CONFIRM": "1"}, fil={1: False}))
 want("accurate: only the tools in use are checked", run("_WM_OFFSETS_ACCURATE", {"CONFIRM": "1"}, sv={"thr_number": 2}, fil={3: False}, homed=""), "G28", none=("_WM_FAIL",))
@@ -473,9 +473,9 @@ if os.path.exists(os.path.join(ROOT, "../wm-ultra-fluidd-acepro-panel/config/rpi
 # 2.50.0: B-116 (load/unload windows), F-341 (filament change in one go), F-342 (purge line row), F-343 (bed leveling / screws stopped window)
 _b = "rpi-cfg/rpi_base.cfg"; bm = macros_of(_b); _z = "zr_tools/zr_tools.cfg"; zm = macros_of(_z)
 _fil = lambda d0, d1=False: {'filament_switch_sensor filament0': {'filament_detected': d0}, 'filament_switch_sensor filament1': {'filament_detected': d1}}
-want("B-116 load window: Change it now (green) and Check again (blue)", run_gw("_WM_LOAD_SKIP", {"T": "0"}, _b, ms=bm, extra=["_WM_CHANGE"]), "Load: T1 still has filament", "Change it now|_WM_LOAD_CHANGENOW|primary", "Check again|_WM_LOAD_RECHECK|info", "Skip T1|_WM_LOAD_SKIPONE", "Cancel load|_WM_LOAD_CANCEL")
+want("B-116 load window: Change it now (green) and Check again (blue)", run_gw("_WM_LOAD_SKIP", {"T": "0"}, _b, ms=bm, extra=["_WM_CHANGE"]), "Load: T0 still has filament", "Change it now|_WM_LOAD_CHANGENOW|primary", "Check again|_WM_LOAD_RECHECK|info", "Skip T0|_WM_LOAD_SKIPONE", "Cancel load|_WM_LOAD_CANCEL")
 po = run_gw("_WM_PULLOUT_ASK", {"TOOLS": "0,1"}, _b, ms=bm, ev=_fil(True, False))
-want("B-116 pull-out window only for the tool whose head still sees filament", po, "Unload T1: pull the filament out", none=("Unload T2",))
+want("B-116 pull-out window only for the tool whose head still sees filament", po, "Unload T0: pull the filament out", none=("Unload T1",))
 want("B-116 no pull-out window when every head is clear", run_gw("_WM_PULLOUT_ASK", {"TOOLS": "0,1"}, _b, ms=bm, ev=_fil(False, False)), none=("prompt_begin",))
 _ush = {'gcode_macro _WM_UNLOAD': {'sel': '1', 'change': 1, 'active': 0}, 'gcode_macro _WM_INSERT_SETTINGS': {'purge_mm': 100}, 'custom_hall': {'Raw': 5000}}
 for _i in range(4): _ush['filament_switch_sensor docked%d' % _i] = {'filament_detected': True}; _ush['filament_switch_sensor filament%d' % _i] = {'filament_detected': True}

@@ -619,7 +619,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         info = self._tool_info(i)
         mat = self._mat_name(i)
         col = _color_name(info["color"])
-        return ("T%d" % (i + 1)), (" ".join(x for x in (mat, col) if x) or "no data")
+        return ("T%d" % (i)), (" ".join(x for x in (mat, col) if x) or "no data")
 
     def show_unload(self):
         # F-269: same page as the Load menu: tap several tools, then Unload selected tools (no All tools, no confirm page)
@@ -687,7 +687,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         elif self._unload_ok(i):
             sel.add(i)
         else:
-            self._screen.show_popup_message("T%d is not in its dock. Put it into its dock first, then tap it again." % (i + 1))
+            self._screen.show_popup_message("T%d is not in its dock. Put it into its dock first, then tap it again." % (i))
         self.show_unload()
 
     def _unload_sel_go(self, *_):
@@ -697,7 +697,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         if not sel:
             self._screen.show_popup_message("Tap at least one tool first.")
             return
-        names = ", ".join("T%d" % (i + 1) for i in sel)
+        names = ", ".join("T%d" % (i) for i in sel)
         if self.__dict__.get("unload_change"):
             self._gcode("_WM_UNLOAD_GO T=%s CHANGE=1" % ",".join(str(i) for i in sel), "Changing the filament of %s..." % names)
         else:
@@ -708,7 +708,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         self.view = "unload_ask"
         self._clear()
         allt = which == "ALL"
-        self.root.pack_start(self._header("Unload all tools?" if allt else "Unload T%d?" % (int(which) + 1)), False, False, 0)
+        self.root.pack_start(self._header("Unload all tools?" if allt else "Unload T%d?" % (int(which))), False, False, 0)
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         card.get_style_context().add_class("zr_card")
@@ -718,7 +718,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
                    "Each nozzle heats to its saved temperature and the tools go back to their docks at the end.")
         else:
             txt = ("The nozzle of T%d heats to its saved temperature and the filament is pulled out. "
-                   "The tool goes back to its dock at the end." % (int(which) + 1))
+                   "The tool goes back to its dock at the end." % (int(which)))
         card.pack_start(self._label(txt, None, wrap=True), False, False, 0)
         body.pack_start(card, False, False, 0)
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
@@ -790,11 +790,11 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
                 row.pack_start(b, True, True, 0)
             body.pack_start(row, False, False, 0)
 
-        chips("Tool", "t", range(4), lambda v: "T%d" % (v + 1))
+        chips("Tool", "t", range(4), lambda v: "T%d" % (v))
         chips("Length", "len", self.EXTRUDE_LENS, lambda v: "%d mm" % v)
         chips("Speed", "speed", self.EXTRUDE_SPEEDS, lambda v: "%d mm/s" % v)
         chips("Nozzle", "temp", self.EXTRUDE_TEMPS, lambda v: "%d C" % v)
-        n = i + 1
+        n = i
         if mode == "car":
             note = "T%d is on the carriage. The head does not move; filament comes out where it stands." % n
         elif mode == "dock":
@@ -821,7 +821,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
 
     def _extrude_cool(self):
         i = self.extrude["t"]
-        self._gcode("_WM_EXTRUDE_COOL T=%d WIN=0" % i, "T%d heater off" % (i + 1))
+        self._gcode("_WM_EXTRUDE_COOL T=%d WIN=0" % i, "T%d heater off" % (i))
 
     def _extrude_go(self, direction):
         if not self._require_not_printing():
@@ -830,10 +830,10 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         i = ex["t"]
         mode = self._extrude_mode(i)
         if direction == "extrude" and mode == "dock":
-            self._screen.show_popup_message("T%d is in its dock. Extrude works only on a tool that is out of its dock. Retract is allowed." % (i + 1))
+            self._screen.show_popup_message("T%d is in its dock. Extrude works only on a tool that is out of its dock. Retract is allowed." % (i))
             return
         self._gcode("_WM_EXTRUDE_GO T=%d DIR=%s LEN=%d SPEED=%d TEMP=%d WIN=0" % (i, direction, ex["len"], ex["speed"], ex["temp"]),
-                    "%s T%d: %d mm at %d mm/s..." % ("Extruding" if direction == "extrude" else "Retracting", i + 1, ex["len"], ex["speed"]))
+                    "%s T%d: %d mm at %d mm/s..." % ("Extruding" if direction == "extrude" else "Retracting", i, ex["len"], ex["speed"]))
         self.show_extrude()
 
     # F-156 (restored 2026-11-19, F-179): the Purge page of a toolhead
@@ -866,7 +866,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
             self.purge = {"temp": 0, "speed": 5, "len": 20}
         own = int(self._tool_info(i)["temp"]) or 210
         self._clear()
-        self.root.pack_start(self._header("Purge T%d" % (i + 1)), False, False, 0)
+        self.root.pack_start(self._header("Purge T%d" % (i)), False, False, 0)
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
 
         def chips(label, key, values, text):
@@ -889,7 +889,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         chips("Amount", "len", self.PURGE_LENS, lambda v: "%d mm" % v)
         note = ("ACE feed assist is automatic. " if self._ace_connected() else "") + "Start purges and stays hot, purge again if you want. Cancel wipes, cools and parks."
         if self.__dict__.get("_purge_hot") is not None:
-            note = "T%d is hot at the purge location. " % (self._purge_hot + 1) + note
+            note = "T%d is hot at the purge location. " % (self._purge_hot) + note
         body.pack_start(self._label(note, "zr_hint", wrap=True), False, False, 0)
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         row.set_homogeneous(True)
@@ -909,7 +909,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         p = self.purge
         # FINISH=2: the tool stays hot at the purge location and this page stays open; Cancel (or Back) wipes, cools and parks it
         self._gcode("_WM_PURGE T=%d S=%d SPEED=%d LEN=%d FINISH=2" % (i, p["temp"], p["speed"], p["len"]),
-                    "Purging T%d: %d mm at %d mm/s..." % (i + 1, p["len"], p["speed"]))
+                    "Purging T%d: %d mm at %d mm/s..." % (i, p["len"], p["speed"]))
         self._purge_hot = i
         self.show_purge(i)
 
@@ -941,7 +941,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         if not self._require_not_printing():
             return
         t = "ALL" if which == "ALL" else str(int(which))
-        self._gcode("_WM_UNLOAD_GO T=%s" % t, "Unloading %s..." % ("all tools" if t == "ALL" else "T%d" % (int(t) + 1)))
+        self._gcode("_WM_UNLOAD_GO T=%s" % t, "Unloading %s..." % ("all tools" if t == "ALL" else "T%d" % (int(t))))
         self.back()      # ask page -> tool list
         self.back()      # tool list -> the page the Unload menu was opened from
 
@@ -1046,7 +1046,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         if not sel:
             self._screen.show_popup_message("Tap at least one tool first.")
             return
-        names = ", ".join("T%d" % (i + 1) for i in sel)
+        names = ", ".join("T%d" % (i) for i in sel)
         self._gcode('SET_GCODE_VARIABLE MACRO=_WM_LOAD VARIABLE=sel VALUE=\'"%s"\'\n_WM_LOAD_GO' % ",".join(str(i) for i in sel),
                     "Loading %s..." % names)
         self.back()
@@ -1087,7 +1087,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         self.root.pack_start(self._header("Resume tool"), False, False, 0)
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         red = self._label("", "zr_title")      # F-173: the pause tool on its own line, big and red
-        red.set_markup("<span foreground='#ff4d4d' font='20' weight='bold'>The print was paused with T%d</span>" % (pt + 1))
+        red.set_markup("<span foreground='#ff4d4d' font='20' weight='bold'>The print was paused with T%d</span>" % (pt))
         red.set_halign(Gtk.Align.START)
         body.pack_start(red, False, False, 0)
         body.pack_start(self._hint("Pick the tool that finishes the print. A grey tool has no filament: tap it to load it."), False, False, 0)
@@ -1112,17 +1112,17 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         self._clear()
         pt = self._pause_tool()
         rep = rt["rep"]
-        self.root.pack_start(self._header("Resume with T%d" % (rep + 1)), False, False, 0)
+        self.root.pack_start(self._header("Resume with T%d" % (rep)), False, False, 0)
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         if rep == pt:
-            title = "T%d continues the print" % (pt + 1)
-            lines = ["T%d is the tool the print was paused with." % (pt + 1),
+            title = "T%d continues the print" % (pt)
+            lines = ["T%d is the tool the print was paused with." % (pt),
                      "It stays on the carriage, heats, purges and wipes, then the print continues with it."]
         else:
-            title = "T%d takes over from T%d" % (rep + 1, pt + 1)
-            lines = ["T%d goes back to its dock and is not used again in this print." % (pt + 1),
-                     "T%d heats, purges and wipes, then continues where T%d stopped." % (rep + 1, pt + 1),
-                     "T%d finishes the print, including the parts meant for T%d." % (rep + 1, pt + 1)]
+            title = "T%d takes over from T%d" % (rep, pt)
+            lines = ["T%d goes back to its dock and is not used again in this print." % (pt),
+                     "T%d heats, purges and wipes, then continues where T%d stopped." % (rep, pt),
+                     "T%d finishes the print, including the parts meant for T%d." % (rep, pt)]
         body.pack_start(self._label(title, "zr_title"), False, False, 0)
         for ln in lines:
             dl = self._label("", None, wrap=True)
@@ -1147,7 +1147,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
             self._rt_pb[l] = b
             row2.pack_start(b, True, True, 0)
         body.pack_start(row2, False, False, 0)
-        go = self._button(None, "Resume with T%d" % (rep + 1), "color3", self._rt_confirm)
+        go = self._button(None, "Resume with T%d" % (rep), "color3", self._rt_confirm)
         go.get_style_context().add_class("zr_btn_go")
         go.set_size_request(-1, 54)
         body.pack_start(go, False, False, 0)
@@ -1209,7 +1209,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         self._clear()
         pt = self._pause_tool()
         rep = rt["rep"]
-        n = rep + 1
+        n = rep
         base = int(self._rt_base_temp())
         temp = int(self._rt_base_temp() + rt["dtemp"])
         self.root.pack_start(self._header("Resume with T%d" % n), False, False, 0)
@@ -1223,9 +1223,9 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
                      "2. T%d purges and the nozzle is wiped." % n,
                      "3. The print continues with T%d." % n]
         else:
-            lines = ["1. T%d goes back to its dock, T%d is picked up and heats to %d C (the print had %d C)." % (pt + 1, n, temp, base),
+            lines = ["1. T%d goes back to its dock, T%d is picked up and heats to %d C (the print had %d C)." % (pt, n, temp, base),
                      "2. T%d purges and the nozzle is wiped." % n,
-                     "3. The print continues with T%d where T%d stopped, including the parts of T%d." % (n, pt + 1, pt + 1)]
+                     "3. The print continues with T%d where T%d stopped, including the parts of T%d." % (n, pt, pt)]
         card.pack_start(self._label("What will happen:", None), False, False, 0)
         for ln in lines:
             dl = self._label("", None, wrap=True)
@@ -1256,7 +1256,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
             return
         temp = int(self._rt_base_temp() + rt["dtemp"])
         self._gcode("_WM_RESUME_TOOL_GO REP=%d TEMP=%d PURGE=%d" % (rt["rep"], temp, rt["purge"]),
-                    "Resuming with T%d..." % (rt["rep"] + 1))
+                    "Resuming with T%d..." % (rt["rep"]))
         self.show_home()
 
     def _require_not_printing(self):
@@ -1550,7 +1550,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         big = self.density == "comfortable"
         c = {
             "ev": ev,
-            "title": self._label("Toolhead %d" % (i + 1), "zr_title"),
+            "title": self._label("T%d" % (i), "zr_title"),
             "chip": self._pill("", "empty"),
             "spool": self._spool(100 if big else 78),
             "mat": self._label("", "zr_mat"),
@@ -1646,7 +1646,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         self.view_tool = i
         self.edit = dict(self._tool_info(i))
         self._clear()
-        head = self._header("Toolhead %d" % (i + 1))
+        head = self._header("T%d" % (i))
         kids = head.get_children()
         lbl = kids[-1]
         head.remove(lbl)
@@ -1785,7 +1785,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         self.view = "tool_edit"
         self.view_tool = i
         self._clear()
-        self.root.pack_start(self._header(f"Filament, toolhead {i + 1}", back=lambda: self.show_tool(i),
+        self.root.pack_start(self._header(f"Filament, T{i}", back=lambda: self.show_tool(i),
                                           action=("complete", "Save", "color1", self._save_tool)), False, False, 0)
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         page.set_margin_start(4)
@@ -1889,7 +1889,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         cat = getattr(self, "_cp_cat", 0)
         pg = getattr(self, "_cp_page", 0)
         self._clear()
-        self.root.pack_start(self._header("Colour, toolhead %d" % (i + 1), action=("complete", "Use colour", "color1", self._cp_done)), False, False, 0)
+        self.root.pack_start(self._header("Colour, T%d" % (i), action=("complete", "Use colour", "color1", self._cp_done)), False, False, 0)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         box.set_margin_start(4)
         box.set_margin_end(10)
@@ -1977,7 +1977,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         h, sat, val = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
         self._hsv = [h * 360.0, sat * 100.0, val * 100.0]
         self._clear()
-        self.root.pack_start(self._header("Color picker, toolhead %d" % (i + 1), action=("complete", "Use colour", "color1", self._cp_done)), False, False, 0)
+        self.root.pack_start(self._header("Color picker, T%d" % (i), action=("complete", "Use colour", "color1", self._cp_done)), False, False, 0)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         box.set_margin_start(4)
         box.set_margin_end(10)
@@ -2172,7 +2172,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         old_pa = self._tool_info(i)["pa"]
         if abs(e["pa"] - old_pa) > 1e-6:
             script += f"\nZR_SET_TOOL_PA T={i} PA={e['pa']:.4f}"
-        self._gcode(script, f"Toolhead {i + 1} saved")
+        self._gcode(script, f"T{i} saved")
         self.show_tool(i)
 
     def _refresh_tool(self):
@@ -2216,8 +2216,8 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
     # tool actions --------------------------------------------------------
     def _act_select(self, i):
         if self._require_idle():
-            self._confirm("Select toolhead", f"Pick up toolhead {i + 1}?",
-                          f"_CHANGE_TOOL T={i}", f"Changing to toolhead {i + 1}...")
+            self._confirm("Select toolhead", f"Pick up T{i}?",
+                          f"_CHANGE_TOOL T={i}", f"Changing to T{i}...")
 
     def _act_park(self):
         if self._require_idle():
@@ -2232,17 +2232,17 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         slots = L.ace_state(self.st)["slots"]
         on_now = bool(slots[i]["assist"]) if 0 <= i < len(slots) else False
         self._gcode(f"_ACE_WM_ASSIST T={i} STATE={'off' if on_now else 'on'}",
-                    f"Feed assist {'off' if on_now else 'on'}, toolhead {i + 1}")
+                    f"Feed assist {'off' if on_now else 'on'}, T{i}")
 
     def _act_heat(self, i):
         temp = int(self.edit["temp"] if self.edit and self.view_tool == i
                    else self._tool_info(i)["temp"]) or 220
         self._gcode(f"SET_HEATER_TEMPERATURE HEATER={_ext_name(i)} TARGET={temp}",
-                    f"Heating toolhead {i + 1} to {temp} C")
+                    f"Heating T{i} to {temp} C")
 
     def _act_cool(self, i):
         self._gcode(f"SET_HEATER_TEMPERATURE HEATER={_ext_name(i)} TARGET=0",
-                    f"Toolhead {i + 1} heater off")
+                    f"T{i} heater off")
 
     def _ace_connected(self):
         return L.has_ace(self.st) and bool(L.ace_state(self.st)["connected"])
@@ -2254,7 +2254,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
             self._gcode(f"ACE_WM_LOAD T={i}")        # F-243: the macro opens its own Start window
             return
         self._confirm("Load filament",
-                      f"Press OK: toolhead {i + 1} is picked up and heated at the wipe area to its saved temperature.\n"
+                      f"Press OK: T{i} is picked up and heated at the wipe area to its saved temperature.\n"
                       "Then insert the filament until you feel resistance: the printer loads it by itself.\n"
                       "Filament already in: it pushes a little, wipes and parks.",
                       f"_ZR_LOAD T={i}", "Heating for the load...")
@@ -2266,7 +2266,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
             self._gcode(f"ACE_WM_UNLOAD T={i}")      # F-243: the macro opens its own Start window
             return
         self._confirm("Unload filament",
-                      f"Unload filament from toolhead {i + 1}?\n"
+                      f"Unload filament from T{i}?\n"
                       "It picks up the toolhead, heats it at the wipe area to the saved temperature, forms the tip and parks.\n"
                       "Then pull the filament out by hand.",
                       f"_ZR_RETRACT T={i}", "Unloading...")
@@ -2384,7 +2384,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         grid.set_column_homogeneous(False)
         grid.attach(self._label(""), 0, 0, 1, 1)
         for h in range(NTOOLS):
-            c = self._label(("%d" % (h + 1)) if narrow else ("Head %d" % (h + 1)), "zr_hint")
+            c = self._label(("T%d" % (h)) if narrow else ("T%d" % (h)), "zr_hint")
             c.set_hexpand(True)
             grid.attach(c, 1 + h, 0, 1, 1)
         rowh = 50 if narrow else 58
@@ -2503,7 +2503,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         sel = [int(x) for x in self.map_sel]
         for r in self.map_rows:
             if not self._map_head(sel[r["tool"]])[1]:
-                self._screen.show_popup_message("Head %d has no filament. Pick another head." % (sel[r["tool"]] + 1))
+                self._screen.show_popup_message("T%d has no filament. Pick another toolhead." % (sel[r["tool"]]))
                 return
         m = ",".join(str(x) for x in sel)
         base = self._map_base(fn)
@@ -2538,7 +2538,7 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
         for i, r in enumerate(self.map_rows):
             h = sel[r["tool"]]
             if not self._map_head(h)[1]:
-                out.append("%s is set to Head %d, which has no filament." % (("Colour %d" % (i + 1)) if file_mode else ("T%d" % r["tool"]), h + 1))
+                out.append("%s is set to T%d, which has no filament." % (("Colour %d" % (i)) if file_mode else ("T%d" % r["tool"]), h))
         return "\n".join(out)
 
     def _refresh_map_start(self):

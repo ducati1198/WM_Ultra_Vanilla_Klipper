@@ -873,5 +873,82 @@
   "new": "gcode:\n    RESPOND MSG=\"Pausing now\"\n    PAUSE",
   "old": "gcode:\n    RESPOND MSG=\"2.5 seconds completed, pausing now\"\n    PAUSE",
   "version": "2.41.0"
+ },
+ {
+  "file": "macros.cfg",
+  "n": 1,
+  "new": "        {% elif pcur != pt %}\n            RESPOND MSG=\"RESUME: T{pt} is not on the carriage, picking it up\"\n            _CHANGE_TOOL T={pt}",
+  "old": "        {% elif pcur != pt %}\n            RESPOND MSG=\"RESUME: T{pt + 1} is not on the carriage, picking it up\"\n            _CHANGE_TOOL T={pt}",
+  "version": "2.50.7"
+ },
+ {
+  "file": "macros.cfg",
+  "n": 2,
+  "new": "    {% if 'T' in params and s > 0 and s < 170 and ns.n > 1 and hname in printer and printer[hname].target|float > s and printer.print_stats.state == \"printing\" %}\n        RESPOND MSG=\"Cooldown of slicer tool T{T} skipped: T{t} also prints another slicer tool\"\n    {% else %}",
+  "old": "    {% if 'T' in params and s > 0 and s < 170 and ns.n > 1 and hname in printer and printer[hname].target|float > s and printer.print_stats.state == \"printing\" %}\n        RESPOND MSG=\"Cooldown of slicer tool T{T + 1} skipped: head {t + 1} also prints another slicer tool\"\n    {% else %}",
+  "version": "2.50.7"
+ },
+ {
+  "file": "change_macros.cfg",
+  "n": 1,
+  "new": "    {% set cur = printer.save_variables.variables.current_extruder|int %}\n    RESPOND MSG=\"Changing tool: {'T' ~ (cur) if cur < 4 else 'no tool'} to T{params.T|default(0)|int}\"\n    # reset the check values",
+  "old": "    {% set cur = printer.save_variables.variables.current_extruder|int %}\n    RESPOND MSG=\"Changing tool: {'T' ~ (cur + 1) if cur < 4 else 'no tool'} to T{params.T|default(0)|int + 1}\"\n    # reset the check values",
+  "version": "2.50.7"
+ },
+ {
+  "file": "change_macros.cfg",
+  "n": 2,
+  "new": "                    \n            M118 start change tool T{target_tool|int}\n            SAVE_VARIABLE VARIABLE=changing_tool VALUE=1",
+  "old": "                    \n            M118 start change tool T{target_tool|int + 1}\n            SAVE_VARIABLE VARIABLE=changing_tool VALUE=1",
+  "version": "2.50.7"
+ },
+ {
+  "file": "change_macros.cfg",
+  "n": 3,
+  "new": "\n            M118 finish change tool T{target_tool|int}\n        {% endif %}",
+  "old": "\n            M118 finish change tool T{target_tool|int + 1}\n        {% endif %}",
+  "version": "2.50.7"
+ },
+ {
+  "file": "change_macros.cfg",
+  "n": 4,
+  "new": "    {% set pc = printer.save_variables.variables.current_extruder|int %}\n    RESPOND MSG=\"Parking {'T' ~ (pc) if pc < 4 else 'the tool'} in its dock\"\n    SAVE_VARIABLE VARIABLE=fail_flag VALUE=0",
+  "old": "    {% set pc = printer.save_variables.variables.current_extruder|int %}\n    RESPOND MSG=\"Parking {'T' ~ (pc + 1) if pc < 4 else 'the tool'} in its dock\"\n    SAVE_VARIABLE VARIABLE=fail_flag VALUE=0",
+  "version": "2.50.7"
+ },
+ {
+  "file": "hub.cfg",
+  "n": 1,
+  "new": "# F-283: pause_on_runout is off: Klipper counts a running macro (an ACE unload) as printing and paused it when the filament passed the hub.\n# The runout_gcode (_WM_HUB_TANGLE in rpi_base.cfg) pauses only a real print, and only for the toolhead that is printing (B-129).\n[filament_switch_sensor path_0]",
+  "old": "# F-283: pause_on_runout is off: Klipper counts a running macro (an ACE unload) as printing and paused it when the filament passed the hub.\n# The runout_gcode pauses only a real print.\n[filament_switch_sensor path_0]",
+  "version": "2.50.7"
+ },
+ {
+  "file": "hub.cfg",
+  "n": 2,
+  "new": "runout_gcode:\n    _WM_HUB_TANGLE T=0\n",
+  "old": "runout_gcode:\n    {% if printer.print_stats.state == \"printing\" %}\n        PAUSE\n    {% endif %}\n    {% if printer.print_stats.state in [\"printing\", \"paused\"] %}\n        RESPOND TYPE=error MSG=\"Filament tangle on T0 (tool 1): the filament is pulled tight. The print is paused. Free the filament, then resume.\"\n    {% endif %}\n    {% if \"gcode_macro _WM_ENDLESS_TANGLE\" in printer %}\n        _WM_ENDLESS_TANGLE T=0\n    {% endif %}\n",
+  "version": "2.50.7"
+ },
+ {
+  "file": "hub.cfg",
+  "n": 3,
+  "new": "runout_gcode:\n    _WM_HUB_TANGLE T=1\n",
+  "old": "runout_gcode:\n    {% if printer.print_stats.state == \"printing\" %}\n        PAUSE\n    {% endif %}\n    {% if printer.print_stats.state in [\"printing\", \"paused\"] %}\n        RESPOND TYPE=error MSG=\"Filament tangle on T1 (tool 2): the filament is pulled tight. The print is paused. Free the filament, then resume.\"\n    {% endif %}\n    {% if \"gcode_macro _WM_ENDLESS_TANGLE\" in printer %}\n        _WM_ENDLESS_TANGLE T=1\n    {% endif %}\n",
+  "version": "2.50.7"
+ },
+ {
+  "file": "hub.cfg",
+  "n": 4,
+  "new": "runout_gcode:\n    _WM_HUB_TANGLE T=2\n",
+  "old": "runout_gcode:\n    {% if printer.print_stats.state == \"printing\" %}\n        PAUSE\n    {% endif %}\n    {% if printer.print_stats.state in [\"printing\", \"paused\"] %}\n        RESPOND TYPE=error MSG=\"Filament tangle on T2 (tool 3): the filament is pulled tight. The print is paused. Free the filament, then resume.\"\n    {% endif %}\n    {% if \"gcode_macro _WM_ENDLESS_TANGLE\" in printer %}\n        _WM_ENDLESS_TANGLE T=2\n    {% endif %}\n",
+  "version": "2.50.7"
+ },
+ {
+  "file": "hub.cfg",
+  "n": 5,
+  "new": "runout_gcode:\n    _WM_HUB_TANGLE T=3\n",
+  "old": "runout_gcode:\n    {% if printer.print_stats.state == \"printing\" %}\n        PAUSE\n    {% endif %}\n    {% if printer.print_stats.state in [\"printing\", \"paused\"] %}\n        RESPOND TYPE=error MSG=\"Filament tangle on T3 (tool 4): the filament is pulled tight. The print is paused. Free the filament, then resume.\"\n    {% endif %}\n    {% if \"gcode_macro _WM_ENDLESS_TANGLE\" in printer %}\n        _WM_ENDLESS_TANGLE T=3\n    {% endif %}\n",
+  "version": "2.50.7"
  }
 ]
