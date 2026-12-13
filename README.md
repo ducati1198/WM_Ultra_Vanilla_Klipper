@@ -216,6 +216,8 @@ The installer flashes only the load cell board's firmware (V3), and only after y
   ![Optional: USB-A to MX1.25 4-pin camera cable](docs/img/cable-usb-a-to-mx125-camera.jpg)
 - Nothing else: Klipper, Moonraker and the printer settings are in this repository (see 3.1).
 
+**Raspberry Pi mount (printed part):** `hardware/rpi-mount/RPI_WM_Ultra_4mm.stl` holds the Raspberry Pi 4 on the printer (Raspberry Pi 4 hole pattern 49 x 58 mm, M2.5 screws). Print it flat in PETG or ABS, no supports. See [hardware/rpi-mount](hardware/rpi-mount/README.md).
+
 ### 2.2 How it is connected
 
 ![Wiring](docs/img/wiring.svg)

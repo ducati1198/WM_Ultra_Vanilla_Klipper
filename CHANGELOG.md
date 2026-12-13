@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.50.9
+
+- **F-352: Raspberry Pi mount (printed part) in the repository (`hardware/rpi-mount/`).** `RPI_WM_Ultra_4mm.stl` holds the Raspberry Pi 4 on the printer: 176.5 x 121.5 x 9 mm, Raspberry Pi 4 hole pattern (49 x 58 mm) for M2.5 screws, slots and holes on the long arm to fix it to the printer. Print it flat in PETG or ABS, no supports. A picture and a README come with it, and the main README points to it (2.1 What you need). No change to the installer or the macros.
+
 ## 2.50.8
 
 - **F-351: endless spool without an ACE Pro (`installer.sh` `step_endless_noace`, `step_acepro`, ACE removal; `panel/installer.sh`; `panel/scripts/wm_fluidd_categories.py`).** The endless spool macros always worked without an ACE (they then use the toolhead filament sensors alone), but the installer only added them with the ACE Pro add-on, so a printer installed with "ACE Pro: No" had no endless spool (seen on a test Pi on 2026-12-12). Now "ACE Pro: No" adds `rpi_endless.cfg` and `rpi_stats.cfg` with their include lines (endless spool switched off until you turn it on in Fluidd), also on an update. The main installer tells the panel installer what it asked (`ACE_HAVE_ACE`), so an install with endless spool only gets the ACE when `--acepro on` is used later. `--remove acepro` keeps endless spool and the statistics (the full uninstall still removes everything). Without an ACE the panel installer no longer speaks of the ACE include lines and the ACE driver restart, and the tool map macro `WM_SET_TOOL_MAP` goes to the WM Ultra Print category (no AcePro category).
