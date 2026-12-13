@@ -2071,10 +2071,25 @@ step_acepro() {
     [ -f "$dir/installer.sh" ] || { warn_later "ACE Pro: $dir has no installer.sh. Get the installer files again: cd $REPO_DIR && git pull, then ./installer.sh --update --acepro on."; return 0; }
     [ "$TESTING" = 1 ] && record "HOMEDIR wm-ultra-fluidd-acepro-panel"
     [ -f "$cfgd/rpi-ultra-install.conf" ] && mode=--update
-    if ace_run_installer "$mode" && ace_installed; then
+    if ACE_HAVE_ACE=1 ace_run_installer "$mode" && ace_installed; then   # F-351: ACE_HAVE_ACE=1 also adds the ACE to an install that had endless spool only
         tr -d '[:space:]' < "$dir/VERSION" > "$BACKUP_ROOT/panel.version" 2>/dev/null   # what scripts/pi_update.sh --panel compares with
         print_success "ACE Pro driver and config are installed. Klipper loads them at its next restart; plug the ACE Pro into a USB port of the Pi."
     else warn_later "ACE Pro: the project's installer did not finish. Run it yourself and read its messages: cd $(ace_dir) && ./installer.sh"; fi
+}
+
+step_endless_noace() {   # F-351: endless spool (and the print statistics) without an ACE Pro. The macros work with the toolhead filament sensors alone
+    [ "$WANT_ACEPRO" = 1 ] && return 0
+    ace_installed && return 0
+    print_header "Endless spool (no ACE Pro)"
+    why "Endless spool does not need an ACE Pro: when a toolhead runs out, another toolhead with the same material and colour takes over, found with the toolhead filament sensors. It comes switched OFF; turn it on in Fluidd (Toolheads card). The print statistics (rpi_stats.cfg) come with it. Nothing of the ACE Pro is installed."
+    local dir cfgd="$HOME_DIR/printer_data/config" mode=--install; dir="$(ace_dir)"
+    if [ "$DRY" = 1 ]; then echo -e "  ${DIM}would add rpi_endless.cfg and rpi_stats.cfg with their include lines (panel/installer.sh, no ACE Pro)${NC}"; return 0; fi
+    [ -d "$HOME_DIR/klipper/klippy/extras" ] && [ -f "$cfgd/printer.cfg" ] || return 0
+    [ -f "$dir/installer.sh" ] || { [ "$TESTING" = 1 ] && return 0; warn_later "Endless spool: $dir has no installer.sh. Get the installer files again: cd $REPO_DIR && git pull, then ./installer.sh --update."; return 0; }
+    [ -f "$cfgd/rpi-ultra-install.conf" ] && mode=--update
+    if ACE_HAVE_ACE=0 ace_run_installer "$mode" && [ -f "$cfgd/rpi_endless.cfg" ]; then
+        print_success "Endless spool macros are installed (switched off; turn them on in Fluidd, Toolheads card). Klipper loads them at its next restart."
+    else warn_later "Endless spool: the macros were not installed. Run: cd $(ace_dir) && ./installer.sh   (answer no to the ACE Pro, yes to endless spool)"; fi
 }
 
 migrate_installer_folder() {   # the installer folder used to be ~/WM_Ultra_Vanilla_Klipper: move it to lower case, no capital-letter name is left behind (F-242)
@@ -3146,7 +3161,7 @@ do_update() {
     check_system; preflight; update_notice; devbox_notice
     [ -d "$HOME_DIR/klipper" ] || die_with_fix "~/klipper is missing." "run ./installer.sh --doctor"
     if [ -n "$ONLY_ADDON" ]; then echo "Only this add-on is installed. The system files, packages, Fluidd panel and nginx are not touched, and neither is your printer_data."
-    else echo "Your printer_data (config, calibration) is not touched, except: the Pi's own calibration macros file rpi_calibration.cfg from rpi-cfg (refreshed; an edited copy is kept)$([ "$WANT_ACEPRO" = 1 ] && echo ", and the ACE Pro files (rpi_ace_driver.cfg, rpi_ace.cfg, rpi_endless.cfg, rpi_stats.cfg) which the ACE Pro project's own updater rewrites (its settings are kept)"), plus the Fluidd update entries in moonraker.conf (a copy is kept). Updated: services, nginx, can0 rule, Python packages, the Fluidd panel, add-ons$([ "$WANT_ACEPRO" = 1 ] && echo ", the ACE Pro driver"). Klipper is restarted at the end."; fi
+    else echo "Your printer_data (config, calibration) is not touched, except: the Pi's own calibration macros file rpi_calibration.cfg from rpi-cfg (refreshed; an edited copy is kept)$([ "$WANT_ACEPRO" = 1 ] && echo ", and the ACE Pro files (rpi_ace_driver.cfg, rpi_ace.cfg, rpi_endless.cfg, rpi_stats.cfg) which the ACE Pro project's own updater rewrites (its settings are kept)" || echo ", and the endless spool and print statistics files (rpi_endless.cfg, rpi_stats.cfg; their settings are kept)"), plus the Fluidd update entries in moonraker.conf (a copy is kept). Updated: services, nginx, can0 rule, Python packages, the Fluidd panel, add-ons$([ "$WANT_ACEPRO" = 1 ] && echo ", the ACE Pro driver"). Klipper is restarted at the end."; fi
     ask_yn "Go ahead?" y || exit 0
     PRE_READY=0; ROLLED_BACK=0; AUTO_BACKUP_FILE=""
     [ "$DRY" = 1 ] || [ "$(klippy_state)" != ready ] || PRE_READY=1
@@ -3179,7 +3194,7 @@ do_update() {
     if [ "$WANT_SHELLCMD" = 1 ] && upd_wants shell-command; then step_shellcmd; fi
     if [ "$WANT_SHAKETUNE" = 1 ] && upd_wants shaketune; then step_shaketune; fi
     if [ "$WANT_SPOOLMAN" = 1 ] && upd_wants spoolman; then step_spoolman; fi
-    if [ "$WANT_ACEPRO" = 1 ] && upd_wants acepro; then step_acepro; fi
+    if [ "$WANT_ACEPRO" = 1 ] && upd_wants acepro; then step_acepro; elif upd_wants acepro; then step_endless_noace; fi   # F-351: no ACE Pro = endless spool only
     progress_bar 80 100 "Update step 7 of $UT: remote access and webcam"
     step_remote_update
     if [ "$WANT_CROWSNEST" = 1 ] && upd_wants webcam && { [ "$(addon_pin crowsnest | cut -d'|' -f2)" != "${OLD_CN_PIN:-}" ] || [ ! -d "$HOME_DIR/crowsnest" ]; }; then step_crowsnest; fi
@@ -4183,7 +4198,8 @@ do_remove_addon_core() {
         acepro)
             local adir bk tl="~"; adir="$(ace_dir)"; bk="$HOME_DIR/ultra-backup/installer/acepro-panel"; [ -d "$bk" ] || bk="$HOME_DIR/acepro-backup"   # the panel installer keeps its undo folders in ~/ultra-backup since 1.16.0
             if ! ace_installed && [ ! -d "$adir" ] && [ ! -L "$HOME_DIR/klipper/klippy/extras/ace" ] && ! ls "$cfgd"/rpi_ace*.cfg "$cfgd"/rpi_endless.cfg "$cfgd"/rpi_stats.cfg >/dev/null 2>&1; then print_info "The ACE Pro is not installed."; return 0; fi
-            echo "  This removes everything that belongs to the ACE Pro: its four config files (rpi_ace_driver.cfg, rpi_ace.cfg, rpi_endless.cfg, rpi_stats.cfg) and their include lines in printer.cfg (a copy is kept), the ACE links in Klipper's extras, and the downloaded project ~/wm-ultra-fluidd-acepro-panel."
+            echo "  This removes everything that belongs to the ACE Pro: its config files (rpi_ace_driver.cfg, rpi_ace.cfg) and their include lines in printer.cfg (a copy is kept), the ACE links in Klipper's extras, and the downloaded project ~/wm-ultra-fluidd-acepro-panel."
+            [ "${REMOVE_CONFIRMED:-0}" = 1 ] || echo "  Endless spool and the print statistics stay: they work without an ACE Pro (with the toolhead filament sensors)."
             echo "  The Fluidd Toolheads panel stays (it works without an ACE; the ACE parts hide themselves). Klipper needs a restart afterwards."
             ask_yn "Remove the ACE Pro?" n || { echo "Nothing changed."; return 0; }
             guard_not_printing
@@ -4206,6 +4222,7 @@ do_remove_addon_core() {
                 else print_info "The saved copies were kept in ${bk/#$HOME_DIR/$tl}."; fi
             fi
             WANT_ACEPRO=0; save_answers
+            [ "${REMOVE_CONFIRMED:-0}" = 1 ] || step_endless_noace   # F-351: a removal of the ACE alone keeps endless spool (the full uninstall removes everything)
             print_success "ACE Pro removed. Restart Klipper from Fluidd when you are ready." ;;
         spoolman)
             [ -d "$HOME_DIR/Spoolman" ] || [ -f /etc/systemd/system/Spoolman.service ] || { print_info "Spoolman is not installed."; return 0; }
@@ -4792,7 +4809,7 @@ rpi_names_migrate
 save_answers
 PROG_STEPS=14
 step_packages; step_groups; step_python; step_unpack; step_model; step_rpicfg; step_light; step_moonraker_tune; step_cfgmerge; step_pidcfg; step_venvs; step_modules
-step_services; step_hostmcu; step_nginx; step_can; step_panel; step_screen; step_wifi; step_logs; step_blackbox; step_timelapse; step_shellcmd; step_shaketune; step_spoolman; step_acepro; migrate_installer_folder; moonraker_add_update_entries; step_pi_updater; step_panel_updater; step_remote; step_crowsnest; step_start
+step_services; step_hostmcu; step_nginx; step_can; step_panel; step_screen; step_wifi; step_logs; step_blackbox; step_timelapse; step_shellcmd; step_shaketune; step_spoolman; step_acepro; step_endless_noace; migrate_installer_folder; moonraker_add_update_entries; step_pi_updater; step_panel_updater; step_remote; step_crowsnest; step_start
 save_answers
 step_cfgindex
 step_ultrabackup   # after the panel and the add-ons, which write backups of their own

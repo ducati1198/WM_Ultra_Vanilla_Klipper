@@ -177,10 +177,15 @@ def plan(macros, fluidd_value, handled, now_ms=None):
         return cat_id[name.lower()]
 
     wanted = {}
+    # F-351: a printer without an ACE Pro (no ACE_ macros) gets no "AcePro" category: its tool map macro goes to WM Ultra Print
+    has_ace = any(m.upper().startswith("ACE_") for m in macros)
+    print_cat = next((c for c in CATEGORIES if c[0] == "WM Ultra Print"), None)
     for name in macros:
         if name.startswith("_") or name.lower() in done:
             continue
         r = match(name)
+        if r and r[0] == "AcePro" and not has_ace and print_cat:
+            r = (print_cat[0], print_cat[1])
         if r:
             wanted[name] = r
     # create the categories in the order Fluidd should list them

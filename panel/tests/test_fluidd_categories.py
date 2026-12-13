@@ -74,6 +74,10 @@ check("Shake&Tune (1.20.0): its commands get their own brown category, after RPI
 _tl = wmfc.plan(["WM_TIMELAPSE", "G29"], None, [], now_ms=5)[0]
 check("Timelapse (1.21.0): WM_TIMELAPSE is in the cyan Timelapse category", [c["name"] for c in _tl["categories"]].count("Timelapse") == 1 and [m["color"] for m in _tl["stored"] if m["name"] == "WM_TIMELAPSE"] == ["#00bcd4"])
 check("only the macros that exist are used (a printer without an ACE gets no AcePro category)", "AcePro" not in [c["name"] for c in wmfc.plan(["WM_BED_LEVELING", "G29"], None, [], now_ms=5)[0]["categories"]])
+_na = wmfc.plan(["WM_SET_TOOL_MAP", "START_PRINT", "G29"], None, [], now_ms=5)[0]
+check("F-351: without an ACE Pro (no ACE_ macros) the tool map macro goes to WM Ultra Print, no AcePro category", "AcePro" not in [c["name"] for c in _na["categories"]] and [m["color"] for m in _na["stored"] if m["name"] == "WM_SET_TOOL_MAP"] == ["#9e9e9e"])
+_wa = wmfc.plan(["ACE_WM_LOAD", "WM_SET_TOOL_MAP", "G29"], None, [], now_ms=5)[0]
+check("F-351: with an ACE Pro the tool map macro stays in AcePro", [m["color"] for m in _wa["stored"] if m["name"] == "WM_SET_TOOL_MAP"] == ["#f44336"])
 check("the report counts", r["categorized"] == 19 and r["hidden"] == 2 and r["kept"] == 0 and len(r["created"]) == 9)
 
 print("never touch what the user changed")

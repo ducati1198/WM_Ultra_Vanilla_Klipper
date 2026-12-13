@@ -56,7 +56,7 @@ If a test passes here it means "the macros and settings run"; it does not mean "
    python3 tools/devbox/devbox.py on
    ```
 
-   Type `DEVBOX` when asked. Klipper restarts with the fake boards (sudo may ask for the password of `t13dp`; it is never stored). When it says **Dev mode is ON**, open `http://<pi address>/` in a browser. Fluidd shows a ready printer.
+   Type `DEVBOX` when asked. Klipper restarts with the fake boards (sudo may ask for the password of `t13dp`; it is never stored). When it says **Dev mode is ON**, open `http://<pi address>/` in a browser. Fluidd shows a ready printer. Switching on also sorts the macros into the coloured Fluidd categories (the install skips them when no board is connected); a macro you moved, recoloured, renamed or hid yourself is never changed.
 5. **Check that everything works:**
 
    ```bash

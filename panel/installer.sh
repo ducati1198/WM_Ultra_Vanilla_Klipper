@@ -482,7 +482,7 @@ ensure_includes() {
     if cmp -s "$tmp" "$pc"; then rm -f "$tmp"; return 0; fi
     backup_path "$pc"
     cat "$tmp" > "$pc"; rm -f "$tmp"
-    print_success "printer.cfg: the ACE include lines are now above SAVE_CONFIG, after [save_variables]"
+    print_success "printer.cfg: the include lines of $([ "$HAVE_ACE" = 1 ] && echo "the ACE Pro" || echo "endless spool and print statistics") are now above SAVE_CONFIG, after [save_variables]"
 }
 
 link_item() { # source target label
@@ -619,15 +619,21 @@ step_fluidd_categories() {   # SECONDS to wait for Klipper to be ready (the macr
 restart_question() {
     echo
     if klipper_active; then
-        print_info "Klipper is running. It must restart once to load the ACE driver."
-        why "the ACE is not used until Klipper has restarted. Do not restart in the middle of a print."
+        if [ "$HAVE_ACE" = 1 ]; then
+            print_info "Klipper is running. It must restart once to load the ACE driver."
+            why "the ACE is not used until Klipper has restarted. Do not restart in the middle of a print."
+        else
+            print_info "Klipper is running. It must restart once to load the new macros (endless spool, print statistics)."
+            why "the new macros are not there until Klipper has restarted. Do not restart in the middle of a print."
+        fi
         if ask_yn "Restart Klipper now?" N; then
             svc_restart "$KLIPPER_SERVICE" && print_success "Klipper restarted. Read ~/printer_data/logs/klippy.log for '[ace]' lines."
         else
-            print_info "Not restarted. When no print is running, restart the Klipper service:  sudo systemctl restart $KLIPPER_SERVICE   (RESTART or FIRMWARE_RESTART in Fluidd does not load a new driver, and a new rpi_ace_driver.cfg with the old driver still in memory stops Klipper with 'Missing sensor')"
+            if [ "$HAVE_ACE" = 1 ]; then print_info "Not restarted. When no print is running, restart the Klipper service:  sudo systemctl restart $KLIPPER_SERVICE   (RESTART or FIRMWARE_RESTART in Fluidd does not load a new driver, and a new rpi_ace_driver.cfg with the old driver still in memory stops Klipper with 'Missing sensor')"
+            else print_info "Not restarted. When no print is running, restart Klipper (Fluidd: RESTART, or sudo systemctl restart $KLIPPER_SERVICE)."; fi
         fi
     else
-        print_info "Klipper is not running, so nothing was restarted. The ACE driver loads the next time Klipper starts."
+        print_info "Klipper is not running, so nothing was restarted. The $([ "$HAVE_ACE" = 1 ] && echo "ACE driver" || echo "new macros") load$([ "$HAVE_ACE" = 1 ] && echo "s") the next time Klipper starts."
     fi
 }
 
@@ -766,7 +772,10 @@ do_install() {
 
     print_header "2 of 4 · Questions"
     local fl="$INSTALL_HOME/fluidd"
-    if [ "$UPDATING" = 0 ]; then
+    if [ -n "${ACE_HAVE_ACE:-}" ]; then   # F-351: the main installer already asked (ACE Pro yes/no); also on an update, so an install without ACE gets the ACE when it is switched on later
+        HAVE_ACE="$ACE_HAVE_ACE"
+        [ "$UPDATING" = 0 ] && [ "$HAVE_ACE" = 0 ] && WANT_ENDLESS=1
+    elif [ "$UPDATING" = 0 ]; then
         ask_yn "Do you have an Anycubic ACE Pro to connect?" Y \
             "no is fine: you then get the WonderMaker Toolheads panel (and the endless-spool option) without any ACE parts. You can run the installer again later." && HAVE_ACE=1 || HAVE_ACE=0
     fi
@@ -779,8 +788,9 @@ do_install() {
             ask_yn "Load a spool automatically when you put it into an ACE slot?" Y \
                 "the ACE feeds it to the hub and the toolhead sensor. You can switch this later with ACE_WM_AUTO ENABLE=0." && WANT_AUTO=1 || WANT_AUTO=0
         fi
-        ask_yn "Add the experimental endless-spool macros (switched OFF until you turn them on in Fluidd)?" Y \
-            "when a toolhead runs out, the Toolheads card offers to continue on a spare head with the same colour and material." && WANT_ENDLESS=1 || WANT_ENDLESS=0
+        if [ "${ACE_HAVE_ACE:-}" = 0 ]; then print_info "Endless spool macros: added (switched OFF until you turn them on in Fluidd; without an ACE Pro only the toolhead filament sensors are used)."
+        else ask_yn "Add the experimental endless-spool macros (switched OFF until you turn them on in Fluidd)?" Y \
+            "when a toolhead runs out, the Toolheads card offers to continue on a spare head with the same colour and material." && WANT_ENDLESS=1 || WANT_ENDLESS=0; fi
     fi
     if [ -d "$fl" ]; then
         local q="Install the WonderMaker Toolheads panel$([ "$HAVE_ACE" = 1 ] && echo " (with the ACE parts)") into Fluidd?"

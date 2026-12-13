@@ -400,6 +400,23 @@ def real_printer_signs():
     return found
 
 
+def fluidd_categories():
+    """Puts the macros into the coloured Fluidd categories once Klipper is ready (a dev box is often installed with no board, so the
+    install itself had to skip them). Uses the installer's own step, which saves Fluidd's old macro settings first and never changes a
+    macro the user moved, recoloured, renamed or hid. A failure only gives a hint: dev mode is on either way."""
+    inst = os.path.join(REPO, "installer.sh")
+    if not os.path.isfile(inst):
+        return
+    try:
+        r = subprocess.run(["bash", inst, "--fluidd-categories"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, timeout=240)
+        out = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout.decode("utf-8", "replace"))
+        line = [l.strip(" ✓") for l in out.splitlines() if "Fluidd macros:" in l] or [l.strip(" ✓") for l in out.splitlines() if "categor" in l.lower()]
+        say("  %s Fluidd macro categories: %s" % (OK, line[-1][:160] if line else "done"))
+    except Exception as e:
+        say("  %s Fluidd macro categories were not set (%s). Later: ./installer.sh --fluidd-categories" % (INFO, e))
+
+
 def cmd_on(a):
     if is_on():
         say("Dev mode is already on. (python3 devbox.py status)")
@@ -465,6 +482,7 @@ def cmd_on(a):
         say("  %s moonraker.conf: check_klipper_config_path is off while dev mode is on (no \"not located in config folder\" warning)" % OK)
         restart_moonraker()
     if wait_ready():
+        fluidd_categories()
         say("\nDev mode is ON. Klipper is ready with fake MCUs. Open Fluidd and try it.")
         say("Check the macros:  python3 devbox.py smoke        Back to the printer:  python3 devbox.py off")
     else:
