@@ -180,6 +180,8 @@ class ViewsMixin:
             logging.error("ZR: print map metadata failed: %s" % e)
 
     def _mg_meta_cb(self, result, method, params):
+        if isinstance(result, dict) and "result" in result:      # B-131: the metadata is inside "result" of the JSON-RPC reply
+            result = result["result"] or {}
         meta = result if isinstance(result, dict) and "error" not in result else {}
         GLib.idle_add(self._mg_meta_done, (params or {}).get("filename"), meta)
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.50.10
+
+- **B-131: Print from the screen is no longer blocked by an empty toolhead the file does not use (`zr_tools/zr_tools.py` `_map_meta_cb` and `file_colours`, `zr_tools/zr_views.py` `_mg_meta_cb`; screen S1.5.17).** The Choose toolheads page asked Moonraker for the file data, but KlipperScreen hands the callback the whole JSON-RPC reply (`{"result": {...}}`), and the page read the colours at the top level. It found nothing and used its fallback of four plain rows, counting every tool as used, so an empty T3 stopped a file that only uses T1 ("T3 has no filament. Pick another toolhead."). Fluidd does not run this check, which is why the same file started there. Both callbacks now read `result["result"]`, and `file_colours` also reads `filament_weights` (Moonraker's grams per tool: a tool counts as used when its weight is above 0). The page now shows the file's real colours and matches each to the closest loaded toolhead, as F-208 intended. Tested on the screen board .36 with T3 empty. Found by an outside user.
+- **Screen S1.5.17:** `zr_tools/zr_tools.py` and `zr_tools/zr_views.py` are screen files, so the screen version moves from S1.5.16 to S1.5.17 (the stamp `SCREEN_FILES.sha256` and the small download `screen_board_bundle/wm-screen-board.tar.gz` are rebuilt).
+
 ## 2.50.9
 
 - **F-352: Raspberry Pi mount (printed part) in the repository (`hardware/rpi-mount/`).** `RPI_WM_Ultra_4mm.stl` holds the Raspberry Pi 4 on the printer: 176.5 x 121.5 x 9 mm, Raspberry Pi 4 hole pattern (49 x 58 mm) for M2.5 screws, slots and holes on the long arm to fix it to the printer. Print it flat in PETG or ABS, no supports. A picture and a README come with it, and the main README points to it (2.1 What you need). No change to the installer or the macros.

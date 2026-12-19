@@ -131,6 +131,15 @@ def file_colours(meta):
             used.append(float(x))
         except (TypeError, ValueError):
             used.append(None)
+    if not any(x is not None and x > 0 for x in used):      # B-131: Moonraker gives the grams per tool as filament_weights (not filament_used_g)
+        used = []
+        for x in _meta_list(meta.get("filament_weights")):
+            try:
+                used.append(float(x))
+            except (TypeError, ValueError):
+                used.append(None)
+        if not any(x is not None and x > 0 for x in used):
+            used = []                                       # no usable grams: every colour counts as used, as before
     ref = meta.get("referenced_tools")
     ref = ref if isinstance(ref, list) and ref else None
     out = []
@@ -2335,6 +2344,8 @@ class Panel(PrintMixin, ViewsMixin, ScreenPanel):
             GLib.idle_add(self._map_meta_done, filename, {})
 
     def _map_meta_cb(self, result, method, params):
+        if isinstance(result, dict) and "result" in result:      # B-131: KlipperScreen passes the whole JSON-RPC reply, the metadata is inside "result"
+            result = result["result"] or {}
         meta = result if isinstance(result, dict) and "error" not in result else {}
         GLib.idle_add(self._map_meta_done, (params or {}).get("filename"), meta)
 
