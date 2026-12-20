@@ -547,12 +547,12 @@ PYDROP
 
 # 1.23.6: the sha256 of the build that is served is saved in the Fluidd folder (.wm-zr-build). An update refreshes Fluidd by itself
 # when it differs from the zip of this folder (or is missing: a build from before this mark), so Fluidd always follows the release.
-fluidd_zip_sum() { sha256sum "$SCRIPT_DIR/fluidd/fluidd-v1.38.0-zr-ace.zip" 2>/dev/null | cut -d" " -f1; }
+fluidd_zip_sum() { sha256sum "$SCRIPT_DIR/fluidd/fluidd-v1.39.0-zr-ace.zip" 2>/dev/null | cut -d" " -f1; }
 fluidd_mark_build() { fluidd_zip_sum > "$1/.wm-zr-build" 2>/dev/null || true; }
 fluidd_build_current() { local z; z="$(fluidd_zip_sum)"; [ -n "$z" ] && [ "$(head -n1 "$1/.wm-zr-build" 2>/dev/null)" = "$z" ]; }
 
 install_fluidd_panel() {
-    local fluidd_dir="$1" zip="$SCRIPT_DIR/fluidd/fluidd-v1.38.0-zr-ace.zip" backup
+    local fluidd_dir="$1" zip="$SCRIPT_DIR/fluidd/fluidd-v1.39.0-zr-ace.zip" backup
     [ -f "$zip" ] || { warn_later "Fluidd build not found: $zip"; return 1; }
     if [ -f "$zip.sha256" ] && ! (cd "$SCRIPT_DIR/fluidd" && sha256sum -c "$(basename "$zip.sha256")" >/dev/null 2>&1); then
         warn_later "Checksum of the Fluidd build does not match. The panel was not installed."; return 1

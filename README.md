@@ -100,7 +100,7 @@ The full command list is in [3.4](#34-command-table). The installer flashes a bo
 
 1. The **main board stays in the printer**. It carries the USB-CAN bridge, and the toolheads and filament hub stay on its CAN bus.
 2. The **Pi takes over from the screen/host board**: it runs upstream Klipper and Moonraker with WonderMaker's modules, so the printer behaves as before.
-3. **Fluidd** (the web page) is served by nginx on the Pi. Open it from a phone or computer on your network.
+3. **Fluidd** (the web page, Fluidd 1.39.0 with the WonderMaker Toolheads card since 2.50.11) is served by nginx on the Pi. Open it from a phone or computer on your network.
 4. The installer **sets up Klipper, Moonraker and the printer settings from the files in this repository** (no old board needed). After that the Pi does not need the repository, except to update.
 5. The **touchscreen** (KlipperScreen with the ZR Tools pages, on the original WonderMaker screen board; the installer sets it up) shows the same ZR Tools pages as the original touchscreen.
 
