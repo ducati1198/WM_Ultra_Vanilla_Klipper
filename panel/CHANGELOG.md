@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.32.0
+
+- **F-354: `action:prompt_download file name|button text`.** A macro window can show a green Download file button for one file of the config folder (plain name; tgz, zip, log, txt or json). Used by the support file window (`WM_SUPPORT_BUNDLE`). Fluidd v1.39.0 patch rebuilt (`panel/fluidd/fluidd-v1.39.0-zr-ace.zip`, `.patch`, `.zip.sha256`), spec `zrPromptDownload.spec.ts`.
+
 ## 1.30.3
 
 Release number 2.50.0. `config/rpi_ace.cfg`: during a filament change in one go (F-341) the ACE unload of the tool being changed does not park it and keeps its heater on (`_WM_ACE_UNLOAD_FULL`, `_wm_ace_tick`), so the new spool can be loaded right after.

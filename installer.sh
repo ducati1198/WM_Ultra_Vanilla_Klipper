@@ -448,10 +448,11 @@ step_unpack() {
 nozzle_script_dst() { echo "$HOME_DIR/printer_data/wm-tools/wm_nozzle.py"; }
 canids_script_dst() { echo "$HOME_DIR/printer_data/wm-tools/wm_canids.py"; }
 estep_script_dst() { echo "$HOME_DIR/printer_data/wm-tools/wm_estep.py"; }
+support_script_dst() { echo "$HOME_DIR/printer_data/wm-tools/wm_support_bundle.py"; }   # F-354: behind WM_SUPPORT_BUNDLE (the support file button)
 timelapse_script_dst() { echo "$HOME_DIR/printer_data/wm-tools/wm_timelapse.py"; }   # F-232: behind the WM_TIMELAPSE settings window
 rpicfg_shell_ok() { [ -f "$HOME_DIR/klipper/klippy/extras/gcode_shell_command.py" ] || [ "${WANT_SHELLCMD:-0}" = 1 ]; }
 rpicfg_list() {   # rpi_nozzle.cfg holds a [gcode_shell_command] section: Klipper would not start without that extension, so it is only used where the extension is or will be installed
-    local f b; for f in "$SCRIPT_DIR"/rpi-cfg/*.cfg; do [ -f "$f" ] || continue; b="$(basename "$f")"; [ "$b" = rpi_nozzle.cfg ] && ! rpicfg_shell_ok && continue; [ "$b" = rpi_timelapse.cfg ] && { ! rpicfg_shell_ok || { [ "${WANT_TIMELAPSE:-0}" != 1 ] && [ ! -d "$HOME_DIR/moonraker-timelapse" ]; }; } && continue; [ "$b" = rpi_base.cfg ] && continue; echo "$b"; done
+    local f b; for f in "$SCRIPT_DIR"/rpi-cfg/*.cfg; do [ -f "$f" ] || continue; b="$(basename "$f")"; [ "$b" = rpi_nozzle.cfg ] && ! rpicfg_shell_ok && continue; [ "$b" = rpi_support.cfg ] && ! rpicfg_shell_ok && continue; [ "$b" = rpi_timelapse.cfg ] && { ! rpicfg_shell_ok || { [ "${WANT_TIMELAPSE:-0}" != 1 ] && [ ! -d "$HOME_DIR/moonraker-timelapse" ]; }; } && continue; [ "$b" = rpi_base.cfg ] && continue; echo "$b"; done
     # rpi_base.cfg comes last: step_rpicfg puts each new include line above the first one, so the file handled last is read first by Klipper, and its [wm_virtual_pins] must be read before rpi_calibration.cfg uses a wm_pin
     [ -f "$SCRIPT_DIR/rpi-cfg/rpi_base.cfg" ] && echo rpi_base.cfg; return 0
 }
@@ -537,6 +538,8 @@ rpicfg_role() {   # $1 = rpi-cfg file, $2 = name | effect: what the file is, and
         rpi_nozzle.cfg:effect) echo "the Nozzle Type and Extruder Setup macros and the X/Y speed test (WM_AUTO_SPEED) do not exist" ;;
         rpi_timelapse.cfg:name) echo "timelapse settings window" ;;
         rpi_timelapse.cfg:effect) echo "the Timelapse settings window (WM_TIMELAPSE: video quality, mode, head parking) does not exist" ;;
+        rpi_support.cfg:name) echo "support file button" ;;
+        rpi_support.cfg:effect) echo "the WM_SUPPORT_BUNDLE button (makes the support file to download and send for help) and its Download window do not exist" ;;
         *:name) echo "Pi config" ;;
         *) echo "the macros in it do not exist" ;;
     esac
@@ -580,6 +583,9 @@ step_rpicfg() {   # the Pi's own config files (repo folder rpi-cfg/, not WonderM
             mkdir -p "$(dirname "$(nozzle_script_dst)")" && cp "$SCRIPT_DIR/scripts/wm_nozzle.py" "$(nozzle_script_dst)" && chmod +x "$(nozzle_script_dst)"
             cp "$SCRIPT_DIR/scripts/wm_canids.py" "$(canids_script_dst)" && chmod +x "$(canids_script_dst)"   # behind WM_EXTRUDER_SETUP (Set Up)
             cp "$SCRIPT_DIR/scripts/wm_estep.py" "$(estep_script_dst)" && chmod +x "$(estep_script_dst)"   # behind WM_ESTEP_CAL (E-step calibration)
+        fi
+        if [ "$f" = rpi_support.cfg ]; then   # its shell command runs this helper (F-354)
+            mkdir -p "$(dirname "$(support_script_dst)")" && cp "$SCRIPT_DIR/scripts/wm_support_bundle.py" "$(support_script_dst)" && chmod +x "$(support_script_dst)"
         fi
         if [ "$f" = rpi_timelapse.cfg ]; then   # its shell command runs this helper (kept outside the config folder, like wm_nozzle.py)
             mkdir -p "$(dirname "$(timelapse_script_dst)")" && cp "$SCRIPT_DIR/scripts/wm_timelapse.py" "$(timelapse_script_dst)" && chmod +x "$(timelapse_script_dst)"
@@ -3771,6 +3777,10 @@ do_doctor() {
             if cmp -s "$SCRIPT_DIR/scripts/wm_canids.py" "$(canids_script_dst)" 2>/dev/null; then doc_ok "wm_canids.py (the helper behind WM_EXTRUDER_SETUP) is in place"
             else doc_bad "wm_canids.py is missing or different in ~/printer_data/wm-tools" "WM_EXTRUDER_SETUP could not write the CAN ids."; offer_fix "copy wm_canids.py again" step_rpicfg; fi
         fi
+        if [ "$rf" = rpi_support.cfg ] && [ -f "$HOME_DIR/printer_data/config/$rf" ]; then
+            if cmp -s "$SCRIPT_DIR/scripts/wm_support_bundle.py" "$(support_script_dst)" 2>/dev/null; then doc_ok "wm_support_bundle.py (the helper behind WM_SUPPORT_BUNDLE) is in place"
+            else doc_bad "wm_support_bundle.py is missing or different in ~/printer_data/wm-tools" "The support file button could not make the file."; offer_fix "copy wm_support_bundle.py again" step_rpicfg; fi
+        fi
         if [ "$rf" = rpi_timelapse.cfg ] && [ -f "$HOME_DIR/printer_data/config/$rf" ]; then
             if cmp -s "$SCRIPT_DIR/scripts/wm_timelapse.py" "$(timelapse_script_dst)" 2>/dev/null; then doc_ok "wm_timelapse.py (the helper behind WM_TIMELAPSE) is in place"
             else doc_bad "wm_timelapse.py is missing or different in ~/printer_data/wm-tools" "The Timelapse settings window could not change the settings."; offer_fix "copy wm_timelapse.py again" step_rpicfg; fi
@@ -4156,13 +4166,13 @@ do_remove_addon_core() {
         shell-command)
             local ef="$HOME_DIR/klipper/klippy/extras/gcode_shell_command.py" users
             [ -f "$ef" ] || { print_info "The shell command extension is not installed."; return 0; }
-            users="$(grep -rl '^\[gcode_shell_command' "$cfgd" 2>/dev/null | grep -v -e '/rpi_nozzle\.cfg$' -e '/rpi_timelapse\.cfg$' -e '/backup/' | tr '\n' ' ')"   # rpi_nozzle.cfg is ours (it holds the speed test too): it is taken out below
+            users="$(grep -rl '^\[gcode_shell_command' "$cfgd" 2>/dev/null | grep -v -e '/rpi_nozzle\.cfg$' -e '/rpi_timelapse\.cfg$' -e '/rpi_support\.cfg$' -e '/backup/' | tr '\n' ' ')"   # rpi_nozzle.cfg is ours (it holds the speed test too): it is taken out below
             if [ -n "$users" ] && [ "$FORCE" != 1 ]; then die_with_fix "printer.cfg still has [gcode_shell_command ...] sections (in: $users). Klipper would not start without the extension." "remove those sections first, then try again."; fi
             ask_yn "Remove the Klipper gcode shell command extension?" n || { echo "Nothing changed."; return 0; }
             local own what
-            for own in rpi_nozzle.cfg rpi_timelapse.cfg; do   # _WM_NOZZLE_TYPE and the Save button of the speed test need the extension: take the include out (printer.cfg is copied first) and keep the file aside
+            for own in rpi_nozzle.cfg rpi_timelapse.cfg rpi_support.cfg; do   # _WM_NOZZLE_TYPE and the Save button of the speed test need the extension: take the include out (printer.cfg is copied first) and keep the file aside
                 [ -f "$cfgd/$own" ] || continue
-                case "$own" in rpi_nozzle.cfg) what="_WM_NOZZLE_TYPE and the speed test WM_AUTO_SPEED" ;; rpi_timelapse.cfg) what="the Timelapse settings window WM_TIMELAPSE" ;; *) what="?" ;; esac
+                case "$own" in rpi_nozzle.cfg) what="_WM_NOZZLE_TYPE and the speed test WM_AUTO_SPEED" ;; rpi_timelapse.cfg) what="the Timelapse settings window WM_TIMELAPSE" ;; rpi_support.cfg) what="the support file button WM_SUPPORT_BUNDLE" ;; *) what="?" ;; esac
                 [ -f "$cfgd/printer.cfg" ] && { [ -f "$cfgd/printer.cfg.wm-before-rmshell-$STAMP" ] || cp "$cfgd/printer.cfg" "$cfgd/printer.cfg.wm-before-rmshell-$STAMP"; } && sed -i "/^[[:space:]]*\[include[[:space:]]\+${own//./\\.}[[:space:]]*\]/d" "$cfgd/printer.cfg"
                 mv "$cfgd/$own" "$cfgd/$own.wm-removed-$STAMP"; print_info "$own ($what) was taken out of printer.cfg too, because it needs the extension. It is kept as $own.wm-removed-$STAMP."
             done

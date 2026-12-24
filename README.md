@@ -36,7 +36,7 @@ More, in groups (these sections come after section 11 in the file):
 
 - **Keeping it up to date:** [One update at a time](#one-update-at-a-time-2350) (a hand-run update and Fluidd's never run together) · [How an update treats your files](#how-an-update-treats-your-files-2340) (3-way merge, your own macros, automatic return, one release number, a board in test, install in one command) · [Update from Fluidd](#update-from-fluidd) · [Backup before every update](#backup-before-every-update) · [Status page and Network and system](#status-page-and-network-and-system)
 - **Optional add-ons:** [Anycubic ACE Pro](#anycubic-ace-pro-optional-add-on) · [Spoolman](#spoolman-optional-add-on) · [Klippain Shake&Tune](#klippain-shaketune-add-on-on-by-default) · [Remote access: Obico, OctoApp, OctoEverywhere](#remote-access-add-ons-obico-octoapp-octoeverywhere-optional) · [OrcaSlicer plugin](#install-the-orcaslicer-plugin-optional-works-without-an-ace-pro) (own repository)
-- **Cameras, timelapse, shell command:** [Webcams (crowsnest)](#webcams-crowsnest) · [Timelapse settings window](#timelapse-settings-window-wm_timelapse) (`WM_TIMELAPSE`) · [Klipper gcode shell command](#klipper-gcode-shell-command-installed-automatically)
+- **Cameras, timelapse, shell command:** [Webcams (crowsnest)](#webcams-crowsnest) · [Support file button](#support-file-button-wm_support_bundle) · [Timelapse settings window](#timelapse-settings-window-wm_timelapse) (`WM_TIMELAPSE`) · [Klipper gcode shell command](#klipper-gcode-shell-command-installed-automatically)
 - **Tools and documents:** [Tools: new WonderMaker releases](#tools-new-wondermaker-releases-toolswm-release) (`tools/wm-release`) · [The menu](#the-menu) · Documents of the Pi: [MACROS](docs/MACROS.md) · [FLUIDD](docs/FLUIDD.md) · [MOONRAKER](docs/MOONRAKER.md) · [DIFFERENCES](docs/DIFFERENCES.md) · [What changed in each version](CHANGELOG.md)
 
 ## Quick start
@@ -1199,7 +1199,7 @@ factory/ultra/          WonderMaker ZR Ultra: upstream Klipper and Moonraker (+ 
 factory/ultra-s/        WonderMaker ZR Ultra-S: same, with the chamber/air-filter/door settings on
 tools/devbox/           dev box (for testing only): run Klipper on a Pi with no printer, see README-DEVBOX.md
 first-layer-stl/        flat test squares for the first layer check after WM_FULL_OFFSET_CAL (one per tool head, and a 5 patch bed test)
-rpi-cfg/                the Pi's own config files (not WonderMaker's): rpi_base.cfg (helpers, homing and idle timeout, bed warp wait, print start purge, unload menu, load queue, live Z wrapper), rpi_calibration.cfg (calibration and Z offset tools), rpi_nozzle.cfg (Nozzle Type, Extruder Setup, and since 2.21.1 the speed test WM_AUTO_SPEED, which was rpi_auto_speed.cfg); installed by the installer, which also writes rpi_pi.cfg (host MCU, temperatures, chamber light)
+rpi-cfg/                the Pi's own config files (not WonderMaker's): rpi_base.cfg (helpers, homing and idle timeout, bed warp wait, print start purge, unload menu, load queue, live Z wrapper), rpi_calibration.cfg (calibration and Z offset tools), rpi_support.cfg (the support file button WM_SUPPORT_BUNDLE), rpi_nozzle.cfg (Nozzle Type, Extruder Setup, and since 2.21.1 the speed test WM_AUTO_SPEED, which was rpi_auto_speed.cfg); installed by the installer, which also writes rpi_pi.cfg (host MCU, temperatures, chamber light)
 screen_rescue/          rescue window and USB-stick check for the screen board
 scripts/                stage_from_repo.sh, wm_canmatch.py (finds the CAN boards by their firmware names), wm_import_settings.py, board_check.sh, screen_board.sh (+ _inspect, _precheck, _preflight_mac) for the screen board
 config/                 systemd units, nginx files, can0 udev rule, pinned Python requirements, crowsnest template, addon version pins
@@ -1318,6 +1318,10 @@ Without an ACE Pro none of this is installed. The Doctor checks the folder, the 
 ## Timelapse settings window (WM_TIMELAPSE)
 
 With timelapse and the shell command extension installed, the Fluidd macro **WM_TIMELAPSE** (category Timelapse, cyan) opens a window to set the video **Quality** (Fast, Better, Best), the **Mode** (every layer or by time) and **Head parking**. **Save and restart** saves the choices and restarts Klipper so they take effect (during a print it only saves, it never restarts). **Cancel** closes the window without a restart. On the screen board, **More > Timelapse** opens the same window. The file is `rpi-cfg/rpi_timelapse.cfg` and its helper `scripts/wm_timelapse.py` (copied to `~/printer_data/wm-tools`); the encoder preset stays as `moonraker.conf` sets it.
+
+## Support file button (WM_SUPPORT_BUNDLE)
+
+With the shell command extension installed, the Fluidd macro **WM_SUPPORT_BUNDLE** (category WM Ultra Print) makes one file to download and send for help. It holds the logs, the config (passwords, tokens and Wi-Fi names removed), the versions (installer, Fluidd, panel, Klipper, the firmware of every board), the kernel messages, the network state and the last print (tool map, history, key G-code lines and the G-code file up to 40 MB). When it is ready a window **Support file ready** shows where the file is (Fluidd > Configuration > Other Files) and a green **Download file** button. Older support files are deleted. It does not run while a print is running. The same file can be made from the command line with `./installer.sh --support-bundle` (without the Fluidd extras).
 
 ## Klippain Shake&Tune (add-on, on by default)
 

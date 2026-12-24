@@ -1,16 +1,15 @@
-From abcf2a1051266e5eb15c3aeee572efc3806df1bf Mon Sep 17 00:00:00 2001
+From 1b49e96439b1d754b3766d3025f43a33f09c7a45 Mon Sep 17 00:00:00 2001
 From: zr <a@b.c>
 Date: Sun, 20 Dec 2026 02:04:13 -0500
 Subject: [PATCH] WonderMaker ZR Toolheads panel with ACE parts, rebased on
  Fluidd v1.39.0
 
-The 39-part series fluidd-v1.38.0-zr-ace.patch squashed and merged onto v1.39.0 (seven conflicts solved by hand), and the three confirm dialogs moved to the v1.39 confirm API.
 ---
  public/img/wm/setter-compare.svg              |    1 +
  public/img/wm/setter-height.svg               |    1 +
  public/img/wm/setter-place.svg                |    1 +
  src/App.vue                                   |    5 +-
- .../common/ActionCommandPromptDialog.vue      |   85 +-
+ .../common/ActionCommandPromptDialog.vue      |  109 +-
  .../widgets/filesystem/FileSystem.vue         |    6 +
  .../runout-sensors/RunoutSensorsCard.vue      |    3 +
  .../widgets/status/PrinterStatusCard.vue      |    3 +
@@ -24,15 +23,16 @@ The 39-part series fluidd-v1.38.0-zr-ace.patch squashed and merged onto v1.39.0 
  src/components/widgets/zr/zrColors.ts         |  452 ++++
  src/components/widgets/zr/zrMixin.ts          |  425 ++++
  src/components/widgets/zr/zrPrintHook.ts      |   15 +
+ .../widgets/zr/zrPromptDownload.spec.ts       |   33 +
  .../widgets/zr/zrPromptImage.spec.ts          |   41 +
  src/components/widgets/zr/zrUi.ts             |   79 +
- src/store/console/actions.ts                  |   20 +
- src/store/console/types.ts                    |    8 +
+ src/store/console/actions.ts                  |   39 +
+ src/store/console/types.ts                    |   17 +
  src/store/layout/state.ts                     |    1 +
  src/store/printer/getters.ts                  |   20 +-
  src/store/printer/types.ts                    |    2 +
  src/views/Dashboard.vue                       |   10 +-
- 26 files changed, 5499 insertions(+), 5 deletions(-)
+ 27 files changed, 5583 insertions(+), 6 deletions(-)
  create mode 100644 public/img/wm/setter-compare.svg
  create mode 100644 public/img/wm/setter-height.svg
  create mode 100644 public/img/wm/setter-place.svg
@@ -46,6 +46,7 @@ The 39-part series fluidd-v1.38.0-zr-ace.patch squashed and merged onto v1.39.0 
  create mode 100644 src/components/widgets/zr/zrColors.ts
  create mode 100644 src/components/widgets/zr/zrMixin.ts
  create mode 100644 src/components/widgets/zr/zrPrintHook.ts
+ create mode 100644 src/components/widgets/zr/zrPromptDownload.spec.ts
  create mode 100644 src/components/widgets/zr/zrPromptImage.spec.ts
  create mode 100644 src/components/widgets/zr/zrUi.ts
 
@@ -104,7 +105,7 @@ index 067e1259..56eb5ac8 100644
  })
  export default class App extends Mixins(StateMixin, FilesMixin, BrowserMixin) {
 diff --git a/src/components/common/ActionCommandPromptDialog.vue b/src/components/common/ActionCommandPromptDialog.vue
-index 882f7853..338fa319 100644
+index 882f7853..b299b673 100644
 --- a/src/components/common/ActionCommandPromptDialog.vue
 +++ b/src/components/common/ActionCommandPromptDialog.vue
 @@ -2,7 +2,7 @@
@@ -116,7 +117,7 @@ index 882f7853..338fa319 100644
      :no-actions="dialog.footerButtons.length === 0"
    >
      <v-card-text>
-@@ -10,9 +10,25 @@
+@@ -10,9 +10,39 @@
          v-for="item in dialog.items"
          :key="`item::${item.id}`"
        >
@@ -138,12 +139,40 @@ index 882f7853..338fa319 100644
 +            :alt="name"
 +            class="prompt-image"
 +            @error="handleImageError"
++          />
++        </v-col>
++        <v-col
++          v-else-if="item.type === 'download'"
++          class="prompt-download"
++        >
++          <app-btn
++            color="success"
++            block
++            large
++            @click="downloadFile(item.file, 'config')"
 +          >
++            <v-icon left> $download </v-icon>
++            {{ item.text }}
++          </app-btn>
 +        </v-col>
          <v-col v-else-if="item.type === 'button'">
            <app-btn
              :color="item.color"
-@@ -86,6 +102,31 @@ export default class ActionCommandPromptDialog extends Mixins(StateMixin) {
+@@ -56,11 +86,12 @@
+ 
+ <script lang="ts">
+ import { Component, Mixins, Watch } from 'vue-property-decorator'
++import FilesMixin from '@/mixins/files'
+ import StateMixin from '@/mixins/state'
+ import type { PromptDialog, PromptDialogButton } from '@/store/console/types'
+ 
+ @Component({})
+-export default class ActionCommandPromptDialog extends Mixins(StateMixin) {
++export default class ActionCommandPromptDialog extends Mixins(StateMixin, FilesMixin) {
+   get dialog(): PromptDialog {
+     return this.$typedState.console.promptDialog
+   }
+@@ -86,6 +117,31 @@ export default class ActionCommandPromptDialog extends Mixins(StateMixin) {
      }
    }
  
@@ -175,7 +204,7 @@ index 882f7853..338fa319 100644
    handleClick(button: PromptDialogButton) {
      this.sendGcode(button.command || button.text)
    }
-@@ -100,6 +141,46 @@ export default class ActionCommandPromptDialog extends Mixins(StateMixin) {
+@@ -100,6 +156,53 @@ export default class ActionCommandPromptDialog extends Mixins(StateMixin) {
  
    .v-btn {
      flex: 1 1 0;
@@ -184,15 +213,22 @@ index 882f7853..338fa319 100644
 +    min-height: 36px;
 +    padding-top: 6px;
 +    padding-bottom: 6px;
-+  }
+   }
 +
 +  // a long button text wraps to a second line instead of being cut off
 +  :deep(.v-btn__content) {
 +    white-space: normal;
 +    text-align: center;
 +    line-height: 1.25;
-   }
- }
++  }
++}
++
++.prompt-download .v-btn {
++  height: auto !important;
++  min-height: 48px;
++  font-size: 1.1rem;
++  font-weight: 700;
++}
 +
 +.prompt-text-danger {
 +  color: #ff4d4d;
@@ -220,7 +256,7 @@ index 882f7853..338fa319 100644
 +  width: 100%;
 +  height: auto;
 +  border-radius: 8px;
-+}
+ }
  </style>
 diff --git a/src/components/widgets/filesystem/FileSystem.vue b/src/components/widgets/filesystem/FileSystem.vue
 index 3983fd84..d373d263 100644
@@ -5559,6 +5595,45 @@ index 00000000..e21d2151
 +  EventBus.bus.$emit('zr-print-dialog', { filename })
 +  return true
 +}
+diff --git a/src/components/widgets/zr/zrPromptDownload.spec.ts b/src/components/widgets/zr/zrPromptDownload.spec.ts
+new file mode 100644
+index 00000000..53ac68d3
+--- /dev/null
++++ b/src/components/widgets/zr/zrPromptDownload.spec.ts
+@@ -0,0 +1,33 @@
++import { describe, expect, it, vi } from 'vitest'
++import { actions } from '@/store/console/actions'
++
++// "action:prompt_download file name|button text": a Download button for one file of the config folder (zr, F-354)
++const run = (message: string) => {
++  const commit = vi.fn()
++  const handler = actions.onUpdatePromptDialog as unknown as (ctx: { commit: typeof commit }, payload: unknown) => Promise<void>
++
++  handler({ commit }, { id: 9, type: 'action', message })
++
++  return commit
++}
++
++describe('prompt_download', () => {
++  it('adds a download item with the file name and the label', () => {
++    expect(run('// action:prompt_download wm-support-20261224-113459.tgz|Download file')).toHaveBeenCalledWith('setPromptDialogItem', {
++      type: 'download',
++      id: 9,
++      file: 'wm-support-20261224-113459.tgz',
++      text: 'Download file'
++    })
++  })
++
++  it('uses a default label', () => {
++    expect(run('// action:prompt_download a.tgz').mock.calls[0][1].text).toBe('Download file')
++  })
++
++  it('refuses paths, addresses and other file types', () => {
++    for (const bad of ['../x.tgz', '/etc/passwd.txt', 'http://x.y/a.tgz', 'a b.tgz', 'run.sh', '.hidden.tgz', '']) {
++      expect(run(`// action:prompt_download ${bad}|x`)).not.toHaveBeenCalled()
++    }
++  })
++})
 diff --git a/src/components/widgets/zr/zrPromptImage.spec.ts b/src/components/widgets/zr/zrPromptImage.spec.ts
 new file mode 100644
 index 00000000..74890d72
@@ -5692,18 +5767,19 @@ index 00000000..6022c94a
 +  writeStorage(MAP_FILE_PREFIX + filename, JSON.stringify(map))
 +}
 diff --git a/src/store/console/actions.ts b/src/store/console/actions.ts
-index 7ce0724f..8b67ea86 100644
+index 7ce0724f..e5ef7d7a 100644
 --- a/src/store/console/actions.ts
 +++ b/src/store/console/actions.ts
-@@ -10,6 +10,7 @@ import type {
+@@ -10,6 +10,8 @@ import type {
    ConsoleState,
    PromptDialogButton,
    PromptDialogItemButton,
 +  PromptDialogItemImage,
++  PromptDialogItemDownload,
    PromptDialogItemText
  } from './types'
  
-@@ -145,6 +146,25 @@ export const actions = {
+@@ -145,6 +147,43 @@ export const actions = {
            break
          }
  
@@ -5726,24 +5802,51 @@ index 7ce0724f..8b67ea86 100644
 +          break
 +        }
 +
++        // zr: a download button for one file of the config folder. The name is a plain file name, never a path or an address
++        case 'download': {
++          const [file, label] = (param ?? '').split('|')
++          const name = (file ?? '').trim()
++
++          if (/^[A-Za-z0-9][\w.-]{0,80}\.(?:tgz|zip|log|txt|json)$/.test(name)) {
++            const item: PromptDialogItemDownload = {
++              type: 'download',
++              id,
++              file: name,
++              text: (label ?? '').trim().slice(0, 40) || 'Download file'
++            }
++
++            commit('setPromptDialogItem', item)
++          }
++          break
++        }
++
          case 'button_group_start':
            commit('setPromptDialogButtonGroupStart')
            break
 diff --git a/src/store/console/types.ts b/src/store/console/types.ts
-index c4e7e529..22c1d406 100644
+index c4e7e529..24569b98 100644
 --- a/src/store/console/types.ts
 +++ b/src/store/console/types.ts
-@@ -46,6 +46,14 @@ export type PromptDialogItem =
+@@ -46,6 +46,23 @@ export type PromptDialogItem =
    | PromptDialogItemText
    | PromptDialogItemButtonGroup
    | PromptDialogItemButton
 +  | PromptDialogItemImage
++  | PromptDialogItemDownload
 +
 +// zr: "action:prompt_image name [name ...]": pictures that ship with this Fluidd (public/img/wm/<name>.svg)
 +export interface PromptDialogItemImage {
 +  type: 'image'
 +  id: number
 +  names: string[]
++}
++
++// zr: "action:prompt_download file name|button text": a button that downloads a file from the config folder (Configuration > Other Files)
++export interface PromptDialogItemDownload {
++  type: 'download'
++  id: number
++  file: string
++  text: string
 +}
  
  export interface PromptDialogItemText {

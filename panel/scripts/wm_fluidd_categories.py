@@ -69,7 +69,7 @@ CATEGORIES = [
     ("WM Ultra Tool Change", "#4caf50",
      ["T0", "T1", "T2", "T3", "LOCK", "UNLOCK", "UNLOCK_TOOL_FINISH", "PARK_CURRENT_TOOL", "PARK_CURRENT_TOOL_RETRY", "Z_HOMING"], []),
     ("ZR Tools", "#9c27b0", ZR_PI_MACROS, ["ZR_"]),
-    ("WM Ultra Print", "#9e9e9e", ["START_PRINT", "PRINT_END", "CANCEL_PRINT", "PAUSE", "RESUME", "G30", "G31"], []),
+    ("WM Ultra Print", "#9e9e9e", ["START_PRINT", "PRINT_END", "CANCEL_PRINT", "PAUSE", "RESUME", "G30", "G31", "WM_SUPPORT_BUNDLE"], []),
     ("WM Ultra Tests", "#607d8b", [], ["TEST_"]),
 ]
 # Shown in this order in Fluidd (the order the categories are created in). "Raspberry Pi" is only there for placement:
