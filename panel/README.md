@@ -559,7 +559,7 @@ Written for the day the printer is running again. Do them in this order, empty b
 | `_WM_ENDLESS_SET ENABLE=1\|0 AUTO=1\|0 TANGLE=1\|0` | Endless spool on / off, Swap automatically on / off, Swap on a tangle on / off (the three Fluidd switches do the same; all are saved). |
 | `_WM_ENDLESS_FIXED T=0` | After a tangle swap: the spool of this toolhead is free or replaced, it may take over again (the Fixed button does the same). |
 | `_WM_ENDLESS_PLAN` | Shows the sets of identical toolheads and who takes over for whom; moves nothing. |
-| `WM_SET_TOOL_MAP MAP=0:2,1:3 [FILE=] [KEEP_EXISTING=1]` | Print tool → toolhead for the next print (written by the OrcaSlicer plugin; Fluidd's choice wins for the same file with `KEEP_EXISTING=1`). |
+| `WM_SET_TOOL_MAP MAP=0:2,1:3 [FILE=] [KEEP_EXISTING=1]` | Print tool → toolhead for the next print (written by the OrcaSlicer plugin; Fluidd's choice wins for the same file with `KEEP_EXISTING=1`; an older map for tools it does not list is reset to 1:1 first, F-355). |
 | `_WM_STATS_RESET` | Tool-change counters back to 0. |
 | `ACE_FEED T= LENGTH= SPEED=` / `ACE_RETRACT …` | Manual moves (driver commands). |
 | `ACE_ENABLE_FEED_ASSIST T=` / `ACE_DISABLE_FEED_ASSIST T=` | Feed assist on / off for one slot. |

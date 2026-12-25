@@ -950,5 +950,19 @@
   "new": "runout_gcode:\n    _WM_HUB_TANGLE T=3\n",
   "old": "runout_gcode:\n    {% if printer.print_stats.state == \"printing\" %}\n        PAUSE\n    {% endif %}\n    {% if printer.print_stats.state in [\"printing\", \"paused\"] %}\n        RESPOND TYPE=error MSG=\"Filament tangle on T3 (tool 4): the filament is pulled tight. The print is paused. Free the filament, then resume.\"\n    {% endif %}\n    {% if \"gcode_macro _WM_ENDLESS_TANGLE\" in printer %}\n        _WM_ENDLESS_TANGLE T=3\n    {% endif %}\n",
   "version": "2.50.7"
+ },
+ {
+  "file": "macros.cfg",
+  "n": 1,
+  "new": "    {% set t = printer.save_variables.variables.box_modify_t0|int %}\n    # F-355: a tool map that was not made for this print is reset to 1:1 here (rpi_base.cfg); the check also does the box_modify_t0 = 0 for the pre-heat\n    {% if \"gcode_macro _WM_MAP_CHECK\" in printer %}\n        _WM_MAP_CHECK\n    {% else %}\n        SAVE_VARIABLE VARIABLE=box_modify_t0  value=0\n    {% endif %}\n    M140 S{BED}",
+  "old": "    {% set t = printer.save_variables.variables.box_modify_t0|int %}\n    SAVE_VARIABLE VARIABLE=box_modify_t0  value=0\n    M140 S{BED}",
+  "version": "2.50.13"
+ },
+ {
+  "file": "macros.cfg",
+  "n": 2,
+  "new": "\n    {% if \"gcode_macro _WM_MAP_RESTORE\" in printer %}\n        _WM_MAP_RESTORE\n    {% else %}\n        SAVE_VARIABLE VARIABLE=box_modify_t0  value={t}\n    {% endif %}\n    # print start purge (item 32, F-105, rpi_base.cfg): 20 mm + wipe at the wipe area for every used toolhead (the first tool last), then the KAMP line in front of the parts\n    # F-186: the old factory left-edge purge fallback is removed, one purge only (F-355: T0 is restored just above, before the purge)\n    _WM_START_PURGE INITIAL_TOOL={INITIAL_TOOL} EXTRUDER={EXTRUDER}",
+  "old": "\n    SAVE_VARIABLE VARIABLE=box_modify_t0  value={t}\n    # print start purge (item 32, F-105, rpi_base.cfg): 20 mm + wipe at the wipe area for every used toolhead (the first tool last), then the KAMP line in front of the parts\n    # F-186: the old factory left-edge purge fallback is removed, one purge only\n    _WM_START_PURGE INITIAL_TOOL={INITIAL_TOOL} EXTRUDER={EXTRUDER}",
+  "version": "2.50.13"
  }
 ]

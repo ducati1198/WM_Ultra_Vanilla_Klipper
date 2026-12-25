@@ -870,7 +870,7 @@ Auto uses Compact when the short side is 520 px or less, or the long side is 900
 - **Swap purge (F-202):** after a spool swap (endless spool) the new filament is purged before the print goes on.
 - **Purge while paused and the Resume with T\* confirmation page (F-203, F-204):** buttons in the pause window (see 4.4).
 - **Hot Z offsets wait for the bed (F-205):** `WM_OFFSETS_Z_HOT` waits after the bed is hot, before touching it, with the same bed warp wait as a print start (switch `Bed_Warp_Stabilisation`, section 4.8).
-- **Choose toolheads page (F-208):** starting a print from the file list or the job page opens the toolhead choice first, with a remembered tool map. Since 2.50.10 (B-131) it reads the file's real colours and grams from Moonraker, so it lists only the colours the file uses and an empty toolhead that the file does not use no longer blocks Print.
+- **Choose toolheads page (F-208):** starting a print from the file list or the job page opens the toolhead choice first, with a remembered tool map. Since 2.50.10 (B-131) it reads the file's real colours and grams from Moonraker, so it lists only the colours the file uses and an empty toolhead that the file does not use no longer blocks Print. Since 2.50.13 (F-355) a tool map is valid for one print only: it carries the name of its print file, and START_PRINT resets an older map that was not made for this file to 1:1 (the console says so), so a leftover map can no longer send a colour to the wrong head.
 
 **Since 2.11.0** (screen board):
 

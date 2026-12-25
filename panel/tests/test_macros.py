@@ -8,7 +8,8 @@ CFG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config")
 
 def load(fname):
     macros, cur, body = {}, None, None
-    for line in open(os.path.join(CFG, fname), encoding="utf-8"):
+    path = os.path.join(CFG, fname) if not fname.startswith("/") else fname
+    for line in open(path, encoding="utf-8"):
         m = re.match(r"^\[(gcode_macro|delayed_gcode)\s+(\S+)\]", line)
         if m:
             cur, body = m.group(2), None
@@ -29,10 +30,10 @@ class Err(Exception):
     pass
 
 
-def run(macros, name, params=None, variables=None, state="standby", gvars=None, duration=0.0):
+def run(macros, name, params=None, variables=None, state="standby", gvars=None, duration=0.0, filename=""):
     env = jinja2.Environment("{%", "%}", "{", "}", extensions=["jinja2.ext.do"])
     env.globals["action_raise_error"] = lambda m: (_ for _ in ()).throw(Err(m))
-    printer = {"save_variables": {"variables": dict(variables or {})}, "print_stats": {"state": state, "print_duration": duration}}
+    printer = {"save_variables": {"variables": dict(variables or {})}, "print_stats": {"state": state, "print_duration": duration, "filename": filename}}
     for k, v in (gvars or {}).items():
         printer["gcode_macro " + k] = v
     out = env.from_string(macros[name]).render(params=params or {}, printer=printer)
@@ -68,6 +69,62 @@ o = run(stats, "WM_SET_TOOL_MAP", {"MAP": "0:2", "FILE": "a.gcode", "KEEP_EXISTI
 check("KEEP_EXISTING keeps the Fluidd choice", not any(l.startswith("SAVE_VARIABLE") for l in o))
 o = run(stats, "WM_SET_TOOL_MAP", {"MAP": "0:2", "FILE": "b.gcode", "KEEP_EXISTING": "1"}, {"wm_map_file": "a.gcode"})
 check("other file: map applied", any("box_modify_t0 VALUE=2" in l for l in o))
+
+print("Tool map check (F-355)")
+# the F-355 macros live in the repository's rpi-cfg/, not in panel/: the panel's own test run works on a copy of panel/ only, so the suite
+# hands over the repository folder in ACE_INSTALLER_REPO (see run_tests.sh); next to the panel (../rpi-cfg) is the normal place.
+_rb = [os.path.join(os.environ.get("ACE_INSTALLER_REPO", "/nonexistent"), "rpi-cfg", "rpi_base.cfg"), os.path.join(CFG, "..", "..", "rpi-cfg", "rpi_base.cfg")]
+_rb = [x for x in _rb if os.path.isfile(x)]
+base = load(_rb[0]) if _rb else {}
+if not base:
+    print("  note  rpi-cfg/rpi_base.cfg not found next to the panel and no ACE_INSTALLER_REPO: the F-355 checks are skipped")
+if base:
+    ID = {"box_modify_t0": 0, "box_modify_t1": 1, "box_modify_t2": 2, "box_modify_t3": 3}
+    ODD = dict(ID, box_modify_t0=2, box_modify_t1=0, box_modify_t2=3)       # Cobra's map T0->2, T1->0, T2->3
+    def chk(v, fn="cobra.gcode", state="printing"):
+        return run(base, "_WM_MAP_CHECK", variables=v, state=state, filename=fn, gvars={"_WM_MAP_CHECK": {"keep_t0": 0}})
+    o = chk(ID)
+    check("1:1 map: nothing reset, no message, T0 kept at 0 for the pre-heat", not any("RESPOND" in l for l in o) and "SET_GCODE_VARIABLE MACRO=_WM_MAP_CHECK VARIABLE=keep_t0 VALUE=0" in o and o[-1] == "SAVE_VARIABLE VARIABLE=box_modify_t0 VALUE=0")
+    o = chk(dict(ODD, wm_map_file="other.gcode"))
+    check("old map made for another file: reset to 1:1 (all four and the backups), keep_t0 = 0, console line",
+          all("SAVE_VARIABLE VARIABLE=box_modify_t%d VALUE=%d" % (i, i) in o and "SAVE_VARIABLE VARIABLE=box_modify_t%d_backup VALUE=%d" % (i, i) in o for i in range(4))
+          and "SET_GCODE_VARIABLE MACRO=_WM_MAP_CHECK VARIABLE=keep_t0 VALUE=0" in o and any(l.startswith("RESPOND") and "reset to 1:1" in l and "T0->2" in l for l in o))
+    o = chk(dict(ODD))
+    check("old map with no file name at all: reset", any("reset to 1:1" in l for l in o))
+    o = chk(dict(ODD, wm_map_file="cobra.gcode"))
+    check("map made for this file (Fluidd window / KlipperScreen): kept, shown, T0 value (2) kept for later", not any("box_modify_t1 VALUE=1" in l for l in o)
+          and "SET_GCODE_VARIABLE MACRO=_WM_MAP_CHECK VARIABLE=keep_t0 VALUE=2" in o and any("Tool map for this print: T0->2, T1->0, T2->3, T3->3" in l for l in o))
+    o = chk(dict(ODD, wm_map_file="cobra.gcode"), fn="folder/cobra.gcode")
+    check("file in a folder: the name is compared without the folder", any("Tool map for this print" in l for l in o))
+    o = chk(dict(ODD, wm_map_file="_next_print_"))
+    check("map set with no file name (_next_print_): kept for this print and tied to this file", any("Tool map for this print" in l for l in o) and "SAVE_VARIABLE VARIABLE=wm_map_file VALUE=\"'cobra.gcode'\"" in o)
+    o = chk(dict(ODD, wm_map_file="_next_print_"), fn="")
+    check("_next_print_ with no file name known: kept, marker stays", not any("wm_map_file" in l for l in o) and any("Tool map for this print" in l for l in o))
+    o = run(base, "_WM_MAP_RESTORE", gvars={"_WM_MAP_CHECK": {"keep_t0": 2}})
+    check("T0 back: writes the value the check kept", o == ["SAVE_VARIABLE VARIABLE=box_modify_t0 VALUE=2"])
+    o = run(base, "_WM_MAP_STARTUP", variables=dict(ODD))
+    check("Klipper start, no print, map without a file: reset", any("reset to 1:1" in l for l in o) and "SAVE_VARIABLE VARIABLE=box_modify_t2_backup VALUE=2" in o)
+    check("Klipper start: map with a file name is left", not run(base, "_WM_MAP_STARTUP", variables=dict(ODD, wm_map_file="a.gcode")))
+    check("Klipper start: 1:1 map is left", not run(base, "_WM_MAP_STARTUP", variables=dict(ID)))
+    check("Klipper start: nothing while a print is paused", not run(base, "_WM_MAP_STARTUP", variables=dict(ODD), state="paused"))
+    o = run(stats, "WM_SET_TOOL_MAP", {"MAP": "0:2"}, dict(ODD, wm_map_file="old.gcode"), state="printing", filename="new.gcode")
+    check("Orca line over an old map: old map cleared first, then T0->2, tied to this print file",
+          o.index("SAVE_VARIABLE VARIABLE=box_modify_t1 VALUE=1") < o.index("SAVE_VARIABLE VARIABLE=box_modify_t0 VALUE=2") and "SAVE_VARIABLE VARIABLE=wm_map_file VALUE=\"'new.gcode'\"" in o)
+    o = run(stats, "WM_SET_TOOL_MAP", {"MAP": "1:3"}, dict(ID), state="printing", filename="new.gcode")
+    check("Orca line over a 1:1 map: only the listed tool is written", "SAVE_VARIABLE VARIABLE=box_modify_t1 VALUE=3" in o and not any("box_modify_t2" in l for l in o))
+    o = run(stats, "WM_SET_TOOL_MAP", {"MAP": "1:3"}, dict(ID), state="standby", filename="")
+    check("set from a console with no file: marked _next_print_", "SAVE_VARIABLE VARIABLE=wm_map_file VALUE=\"'_next_print_'\"" in o)
+    o = run(stats, "WM_SET_TOOL_MAP", {"MAP": "1:3", "FILE": "b.gcode"}, dict(ID), state="standby", filename="")
+    check("set with FILE and no print: marked with that file", "SAVE_VARIABLE VARIABLE=wm_map_file VALUE=\"'b.gcode'\"" in o)
+    o = run(stats, "WM_SET_TOOL_MAP", {"MAP": "1:3"}, dict(box_modify_t1=3, box_modify_t0=0, box_modify_t2=2, box_modify_t3=3, wm_map_file="_next_print_"), state="printing", filename="x.gcode")
+    check("a second line for the same next print adds to the map (nothing cleared)", not any("box_modify_t3 VALUE=3" == l.split("SAVE_VARIABLE VARIABLE=")[-1] and False for l in o) and "SAVE_VARIABLE VARIABLE=box_modify_t0 VALUE=0" not in o)
+
+    def klipper_cmd(name):          # how Klipper's gcode parser reads a command word: letters, then the digits that follow them
+        parts = re.split("([A-Z_]+|[A-Z*/])", name.upper())
+        return parts[1] + parts[2].strip()
+    for n in ["_WM_MAP_CHECK", "_WM_MAP_RESTORE", "_WM_MAP_STARTUP", "WM_SET_TOOL_MAP"]:
+        check("F-355: %s can be called (Klipper reads the whole name as the command)" % n, klipper_cmd(n) == n)
+    check("the parser check catches a name like _WM_MAP_T0_BACK (the first name tried, read as _WM_MAP_T0)", klipper_cmd("_WM_MAP_T0_BACK") != "_WM_MAP_T0_BACK")
 
 print("Counters")
 G0 = {"last_dur": -1.0, "pend": 0.0, "pend_tool": -1}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.32.1
+
+- **F-355: `WM_SET_TOOL_MAP` clears an older map first.** When the saved tool map is not 1:1 and was not made for this print file, `WM_SET_TOOL_MAP` (the OrcaSlicer plugin line, `panel/config/rpi_stats.cfg`) resets the tools it does not list to 1:1 before it writes its own pairs, and it marks the map with the print file (or `_next_print_` when no file is given). Test: `panel/tests/test_macros.py`. See the root CHANGELOG 2.50.13.
+
 ## 1.32.0
 
 - **F-354: `action:prompt_download file name|button text`.** A macro window can show a green Download file button for one file of the config folder (plain name; tgz, zip, log, txt or json). Used by the support file window (`WM_SUPPORT_BUNDLE`). Fluidd v1.39.0 patch rebuilt (`panel/fluidd/fluidd-v1.39.0-zr-ace.zip`, `.patch`, `.zip.sha256`), spec `zrPromptDownload.spec.ts`.
