@@ -101,7 +101,25 @@ if base:
     o = chk(dict(ODD, wm_map_file="_next_print_"), fn="")
     check("_next_print_ with no file name known: kept, marker stays", not any("wm_map_file" in l for l in o) and any("Tool map for this print" in l for l in o))
     o = run(base, "_WM_MAP_RESTORE", gvars={"_WM_MAP_CHECK": {"keep_t0": 2}})
-    check("T0 back: writes the value the check kept", o == ["SAVE_VARIABLE VARIABLE=box_modify_t0 VALUE=2"])
+    check("T0 back: writes the value the check kept, and clears wm_t0_keep (F-356)", o == ["SAVE_VARIABLE VARIABLE=box_modify_t0 VALUE=2", "SAVE_VARIABLE VARIABLE=wm_t0_keep VALUE=-1"])
+    # F-356: a print start stopped while T0 was 0 (emergency stop, shutdown) must not lose the real T0
+    o = chk(dict(ODD, wm_map_file="cobra.gcode"))
+    check("F-356: the check saves the real T0 (2) in wm_t0_keep before it sets T0 to 0", "SAVE_VARIABLE VARIABLE=wm_t0_keep VALUE=2" in o and o[-1] == "SAVE_VARIABLE VARIABLE=box_modify_t0 VALUE=0")
+    o = chk(dict(ID))
+    check("F-356: 1:1 map: wm_t0_keep = 0", "SAVE_VARIABLE VARIABLE=wm_t0_keep VALUE=0" in o)
+    LOST = dict(box_modify_t0=0, box_modify_t1=3, box_modify_t2=2, box_modify_t3=0, wm_map_file="cobra.gcode", wm_t0_keep=1)    # the .35 on 2026-12-25
+    o = chk(LOST)
+    check("F-356: T0 lost by a stopped start: put back to 1, console line, the map made for this file is kept (T0->1, T1->3, T2->2, T3->0)",
+          "SAVE_VARIABLE VARIABLE=box_modify_t0 VALUE=1" in o and any("T0 was lost" in l and "T0->1" in l for l in o) and any("Tool map for this print: T0->1, T1->3, T2->2, T3->0" in l for l in o)
+          and "SAVE_VARIABLE VARIABLE=wm_t0_keep VALUE=1" in o and not any("reset to 1:1" in l for l in o))
+    o = chk(dict(LOST, box_modify_t0=2))
+    check("F-356: T0 was set again after the stop (not 0): the new T0 wins, no put back", not any("T0 was lost" in l for l in o) and any("T0->2" in l for l in o))
+    o = run(base, "_WM_MAP_STARTUP", variables=dict(LOST))
+    check("F-356: Klipper start after a stopped start: T0 put back to 1, wm_t0_keep cleared, the map made for a file is left",
+          "SAVE_VARIABLE VARIABLE=box_modify_t0 VALUE=1" in o and "SAVE_VARIABLE VARIABLE=wm_t0_keep VALUE=-1" in o and not any("reset to 1:1" in l for l in o))
+    o = run(base, "_WM_MAP_STARTUP", variables=dict(LOST), state="printing")
+    check("F-356: Klipper start while a print runs: nothing is put back", not any("box_modify_t0 VALUE=1" in l for l in o))
+    check("F-356: no wm_t0_keep (normal start): nothing happens", not any("wm_t0_keep" in l for l in run(base, "_WM_MAP_STARTUP", variables=dict(ID))))
     o = run(base, "_WM_MAP_STARTUP", variables=dict(ODD))
     check("Klipper start, no print, map without a file: reset", any("reset to 1:1" in l for l in o) and "SAVE_VARIABLE VARIABLE=box_modify_t2_backup VALUE=2" in o)
     check("Klipper start: map with a file name is left", not run(base, "_WM_MAP_STARTUP", variables=dict(ODD, wm_map_file="a.gcode")))
