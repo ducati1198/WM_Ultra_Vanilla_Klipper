@@ -964,5 +964,40 @@
   "new": "\n    {% if \"gcode_macro _WM_MAP_RESTORE\" in printer %}\n        _WM_MAP_RESTORE\n    {% else %}\n        SAVE_VARIABLE VARIABLE=box_modify_t0  value={t}\n    {% endif %}\n    # print start purge (item 32, F-105, rpi_base.cfg): 20 mm + wipe at the wipe area for every used toolhead (the first tool last), then the KAMP line in front of the parts\n    # F-186: the old factory left-edge purge fallback is removed, one purge only (F-355: T0 is restored just above, before the purge)\n    _WM_START_PURGE INITIAL_TOOL={INITIAL_TOOL} EXTRUDER={EXTRUDER}",
   "old": "\n    SAVE_VARIABLE VARIABLE=box_modify_t0  value={t}\n    # print start purge (item 32, F-105, rpi_base.cfg): 20 mm + wipe at the wipe area for every used toolhead (the first tool last), then the KAMP line in front of the parts\n    # F-186: the old factory left-edge purge fallback is removed, one purge only\n    _WM_START_PURGE INITIAL_TOOL={INITIAL_TOOL} EXTRUDER={EXTRUDER}",
   "version": "2.50.13"
+ },
+ {
+  "file": "change_macros.cfg",
+  "n": 1,
+  "new": "            { action_respond_info(\"!! Model misalignment alert. Please click to continue printing, check the status at the resumed printing point, and determine whether reprinting is required. \") }\n        {% endif %}\n        # F-359: popup with the reason (only when the print was paused by this failure)\n        {% if printer_state == \"printing\" and \"gcode_macro _WM_POPUP_PAUSE\" in printer %}\n            {% set tt = \"T\" ~ target_tool %}\n            {% if fail_flag == -1 %}\n                _WM_POPUP_PAUSE TITLE=\"Tool change failed\" L1=\"{tt} is not in its place. The print is paused.\" L2=\"Check that it sits correctly on the rear support, then press Resume.\"\n            {% elif fail_flag == -2 %}\n                _WM_POPUP_PAUSE TITLE=\"Tool change failed\" L1=\"Failed to take {tt}. The print is paused.\" L2=\"Check that it sits correctly on the rear support, then press Resume.\"\n            {% elif fail_flag == -3 %}\n                _WM_POPUP_PAUSE TITLE=\"Tool change failed\" L1=\"The tool head release failed. The print is paused.\" L2=\"Please contact customer support.\" RESUME=0\n            {% elif fail_flag == -4 %}\n                _WM_POPUP_PAUSE TITLE=\"Tool change failed\" L1=\"Hall sensor error. The print is paused.\" L2=\"Check the tool head sensor and its cable, then press Resume.\"\n            {% elif fail_flag == -5 %}\n                _WM_POPUP_PAUSE TITLE=\"Tool change failed\" L1=\"The extruder order changed. The print is paused.\" L2=\"Do the toolhead configuration and the offset calibration first.\" RESUME=0\n            {% elif fail_flag == -6 %}\n                _WM_POPUP_PAUSE TITLE=\"Model misalignment alert\" L1=\"The print is paused.\" L2=\"Press Resume, check the part at the resume point and decide if you must reprint.\"\n            {% endif %}\n        {% endif %}\n        SAVE_VARIABLE VARIABLE=fail_flag VALUE=0\n    {% else %}",
+  "old": "            { action_respond_info(\"!! Model misalignment alert. Please click to continue printing, check the status at the resumed printing point, and determine whether reprinting is required. \") }\n        {% endif %}\n        SAVE_VARIABLE VARIABLE=fail_flag VALUE=0\n    {% else %}",
+  "version": "2.50.15"
+ },
+ {
+  "file": "extruder0.cfg",
+  "n": 1,
+  "new": "    RESPOND MSG=\"Pausing now\"\n    PAUSE\n    {% if \"gcode_macro _WM_POPUP_RUNOUT\" in printer %}\n        _WM_POPUP_RUNOUT T=0\n    {% endif %}\n\n[filament_switch_sensor docked0]",
+  "old": "    RESPOND MSG=\"Pausing now\"\n    PAUSE\n\n[filament_switch_sensor docked0]",
+  "version": "2.50.15"
+ },
+ {
+  "file": "extruder1.cfg",
+  "n": 1,
+  "new": "    RESPOND MSG=\"Pausing now\"\n    PAUSE\n    {% if \"gcode_macro _WM_POPUP_RUNOUT\" in printer %}\n        _WM_POPUP_RUNOUT T=1\n    {% endif %}\n\n[filament_switch_sensor docked1]",
+  "old": "    RESPOND MSG=\"Pausing now\"\n    PAUSE\n\n[filament_switch_sensor docked1]",
+  "version": "2.50.15"
+ },
+ {
+  "file": "extruder2.cfg",
+  "n": 1,
+  "new": "    RESPOND MSG=\"Pausing now\"\n    PAUSE\n    {% if \"gcode_macro _WM_POPUP_RUNOUT\" in printer %}\n        _WM_POPUP_RUNOUT T=2\n    {% endif %}\n\n    ",
+  "old": "    RESPOND MSG=\"Pausing now\"\n    PAUSE\n\n    ",
+  "version": "2.50.15"
+ },
+ {
+  "file": "extruder3.cfg",
+  "n": 1,
+  "new": "    RESPOND MSG=\"Pausing now\"\n    PAUSE\n    {% if \"gcode_macro _WM_POPUP_RUNOUT\" in printer %}\n        _WM_POPUP_RUNOUT T=3\n    {% endif %}\n\n[filament_switch_sensor docked3]",
+  "old": "    RESPOND MSG=\"Pausing now\"\n    PAUSE\n\n[filament_switch_sensor docked3]",
+  "version": "2.50.15"
  }
 ]

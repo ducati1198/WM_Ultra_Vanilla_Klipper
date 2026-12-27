@@ -17,8 +17,9 @@ def check(name, ok):
     global fail
     print(("ok   " if ok else "FAIL ") + name)
     fail |= not ok
-o = run(1, "printing", "extruder1"); check("printing tool 1, sensor 1: PAUSE + message T1 + endless", o[0] == "PAUSE" and "tangle on T1" in o[1] and "_WM_ENDLESS_TANGLE T=1" in o[2])
-o = run(1, "printing", "extruder2"); check("printing tool 2, sensor 1: no PAUSE, info message only", not any(l == "PAUSE" for l in o) and len(o) == 1 and "T1 is not printing (T2 is)" in o[0])
+o = run(1, "printing", "extruder1"); check("printing tool 1, sensor 1: PAUSE + message T1 + popup + endless", o[0] == "PAUSE" and "tangle on T1" in o[1] and "_WM_ENDLESS_TANGLE T=1" in o[-1])
+check("F-358: the tangle popup of T1 has Resume (_WM_POPUP_RESUME), Unload T1 (_WM_UNLOAD_GO T=1) and Close, and ends with prompt_show", any("prompt_begin Filament tangle T1" in l for l in o) and any("Resume|_WM_POPUP_RESUME|success" in l for l in o) and any("Unload T1|_WM_UNLOAD_GO T=1|info" in l for l in o) and any("Close|_WM_PROMPT_CLOSE|secondary" in l for l in o) and any(l.endswith("action:prompt_show\"") for l in o))
+o = run(1, "printing", "extruder2"); check("printing tool 2, sensor 1: no PAUSE, info message only", not any(l == "PAUSE" for l in o) and len(o) == 1 and not any("prompt" in l for l in o) and "T1 is not printing (T2 is)" in o[0])
 o = run(0, "printing", "extruder"); check("tool 0 = 'extruder'", o[0] == "PAUSE" and "tangle on T0" in o[1])
 o = run(2, "paused", "extruder2"); check("paused, same tool: message + endless, no second PAUSE", "PAUSE" not in o and "tangle on T2" in o[0])
 o = run(3, "standby", "extruder3"); check("not printing: nothing", o == [])

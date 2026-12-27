@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.32.2
+
+- **F-359: `_WM_ENDLESS_TICK` opens the "out of filament" window when no spare is ready (`panel/config/rpi_endless.cfg`).** With endless spool on and no toolhead of the same material and colour ready, the print stays paused; now the window "T{n} is out of filament" (Load filament, Resume, Close) opens too, through `_WM_POPUP_PAUSE` of `rpi_base.cfg` (only when that macro exists).
+
 ## 1.32.1
 
 - **F-355: `WM_SET_TOOL_MAP` clears an older map first.** When the saved tool map is not 1:1 and was not made for this print file, `WM_SET_TOOL_MAP` (the OrcaSlicer plugin line, `panel/config/rpi_stats.cfg`) resets the tools it does not list to 1:1 before it writes its own pairs, and it marks the map with the print file (or `_next_print_` when no file is given). Test: `panel/tests/test_macros.py`. See the root CHANGELOG 2.50.13.

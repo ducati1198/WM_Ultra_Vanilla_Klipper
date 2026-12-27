@@ -2171,6 +2171,24 @@ Installer part: safety, LEDs, head sensors, unload runner, z_rise, homing, bed s
 - **Risk**: MOVES THE TOOLHEAD  |  **Tags**: purge  |  **Fluidd**: —
 - **Tested**: no per-macro record in FIX-LOG.md
 
+### _WM_POPUP_PAUSE
+- **File / lines**: rpi_base.cfg (gcode_macro)
+- **What it does**: Window for a pause or an error on Fluidd and KlipperScreen: TITLE, text lines L1 and L2, Resume button (RESUME=0 leaves it out), Load filament button (LOAD=1), Close. Called by the fan guard, the failed tool change check and _WM_POPUP_RUNOUT.
+- **Calls**: _WM_POPUP_RESUME, WM_LOAD_MENU, _WM_PROMPT_CLOSE (as buttons)
+- **Risk**: none  |  **Fluidd**: hidden
+- **Tested**: shown on the pi400 and the .35 on 2026-12-27; checked against rpi_base.cfg 2.50.15, 2026-12-27
+### _WM_POPUP_RESUME
+- **File / lines**: rpi_base.cfg (gcode_macro)
+- **What it does**: Resume button of the pause windows: closes the window on both screens (action:prompt_end), then RESUME.
+- **Calls**: RESUME
+- **Risk**: MOVES THE TOOLHEAD, HEATS (through RESUME)  |  **Fluidd**: hidden
+- **Tested**: closes the window, RESUME answers "Nothing to resume" when not paused (.35, 2026-12-27); checked against rpi_base.cfg 2.50.15, 2026-12-27
+### _WM_POPUP_RUNOUT
+- **File / lines**: rpi_base.cfg (gcode_macro)
+- **What it does**: Runout window of tool T (called after delayed_pause0..3 paused the print). Not shown when endless spool is on with automatic swap.
+- **Calls**: _WM_POPUP_PAUSE
+- **Risk**: none  |  **Fluidd**: hidden
+- **Tested**: skipped on the pi400 with endless on, as designed (2026-12-27); checked against rpi_base.cfg 2.50.15, 2026-12-27
 ## rpi_calibration.cfg
 Installer part: calibration (first run, Z trim, setter, offsets, PID, shaper, mesh)
 
@@ -4296,3 +4314,4 @@ Gate is off while `is_nozzle_setting` = 1 (WM_NOZZLE_CHANGE, matching, Extruder 
 - 2026-12-24 F-355 (rpi_base.cfg, macros.cfg ultra-s/ultra, rpi_stats.cfg, zr_tools.cfg; built and live-tested on the pi400 dev box, checked against the pi400 files rpi_base.cfg 6f003953, macros.cfg 3f565766, rpi_stats.cfg 1133b526, zr_tools.cfg 5e4af697, 2026-12-24): NEW hidden _WM_MAP_CHECK (START_PRINT calls it before the pre-heat: a tool map (box_modify_t0..t3) that is not 1:1 and was not made for this print is written back to 1:1 with the backups, console line "Old tool map found (...). It was not made for this print, so it is reset to 1:1."; a map made for this print is kept and shown; it also sets box_modify_t0 = 0 for the 140 C pre-heat and keeps the old value in its variable keep_t0), NEW hidden _WM_MAP_RESTORE (START_PRINT calls it after the pre-heat: writes keep_t0 back; read when it runs, not when START_PRINT is rendered), NEW delayed_gcode _WM_MAP_STARTUP (10 s after Klipper starts: no print running and wm_map_file empty and a map that is not 1:1: reset to 1:1). A map is "made for this print" when wm_map_file is the print file name or `_next_print_`. CHANGED START_PRINT (both factory macros.cfg): the lines "SAVE_VARIABLE box_modify_t0 value=0" and "value={t}" now call _WM_MAP_CHECK / _WM_MAP_RESTORE when they exist (old lines kept as the fallback). CHANGED WM_SET_TOOL_MAP: an old map is cleared first for the tools it does not list; it writes wm_map_file (the print file when a print runs, else FILE, else `_next_print_`). CHANGED _ZR_MAP_TOOL and _ZR_MAP_SET: write wm_map_file = `_next_print_`. Why: Cobra (Discord), 205 C on T3 instead of T2: a map left over by a print that never reached PRINT_END. Note: Klipper reads a command word as letters plus the digits right after them, so a macro name like _WM_MAP_T0_BACK cannot be called (found by the test).
 - 2026-12-25 F-355 UPDATE (checked against the pi400 macros.cfg and the full suite 1166/0, 2026-12-25): START_PRINT in factory macros.cfg (ultra-s and ultra) also carries the comment "(F-355: T0 is restored just above, before the purge)" on the F-186 line, so the update patcher can chain the older START_PRINT patches to the F-355 patch; no behaviour change. Release 2.50.13, panel 1.32.1, screen S1.5.18.
 - 2026-12-25 F-356 (rpi_base.cfg; built and live-tested on the pi400 dev box): the tool map T0 is put back after a print start that was stopped. START_PRINT sets box_modify_t0 = 0 for the pre-heat; a stop before _WM_MAP_RESTORE left T0 = 0 and F-355 kept that map. CHANGED _WM_MAP_CHECK (saves the real T0 in the saved variable wm_t0_keep, puts it back at the next print start when T0 is 0 and wm_t0_keep is above 0), _WM_MAP_RESTORE (sets wm_t0_keep = -1), _WM_MAP_STARTUP (same put-back 10 s after Klipper starts, no print running). START_PRINT unchanged.
+- 2026-12-27 F-358 and F-359 (rpi_base.cfg, extruder0-3.cfg, change_macros.cfg, rpi_fan_guard.cfg, rpi_endless.cfg; built, live on the pi400 and the main RPi4 .35): windows for pauses and errors. CHANGED _WM_HUB_TANGLE (after the PAUSE it opens the tangle window with Resume, Unload T{n}, Close), delayed_pause0..3 (call _WM_POPUP_RUNOUT after PAUSE), _CHECK_CHANGE_TOOL second failure (window with the reason), WM_FAN_GUARD (window that names the fan), _WM_ENDLESS_TICK (out-of-filament window when no spare is ready). NEW _WM_POPUP_PAUSE, _WM_POPUP_RESUME, _WM_POPUP_RUNOUT. Why: these pauses only wrote a console line, so nothing showed on the screen.
