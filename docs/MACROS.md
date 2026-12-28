@@ -273,6 +273,7 @@ WonderMaker factory tool change (lock/unlock, T0-T3)
 - **Risk**: none  |  **Tags**: misc  |  **Fluidd**: —
 - **Tested**: no per-macro record in FIX-LOG.md
 ### _WAIT_TOOL_TEMPERATURE
+- **Change 2026-12-28 (F-361)**: added variable `sp_skip` (default 0) + guard; when `sp_skip=1` the heat-at-wipe / TEMPERATURE_WAIT / heat-back block is skipped. Set by the start purge only, so every mid-print tool change is unchanged. Checked against the pi400 and .35 files, 2026-12-28.
 - **File / lines**: change_macros.cfg L518-541 (gcode_macro)
 - **What it does**: Waits for the real active heater (heats at the wipe position first, F-150) - does not use M109 Tx because of slot remapping. 2026-11-21: skips everything (wipe trip, wait, WAIT line) when the nozzle is already within +-2.5 C of its target (same-tool change had a 1 s stop); changed on the .35 first, not tested in a print yet. Checked against change_macros.cfg on the .35, 2026-11-21.
 - **Calls**: _WM_HEAT_AT_WIPE, _WM_HEAT_BACK
@@ -2101,6 +2102,7 @@ Installer part: safety, LEDs, head sensors, unload runner, z_rise, homing, bed s
 - **Risk**: none (+ through the macros it calls: ACE, HEATS, MOVES THE TOOLHEAD)  |  **Tags**: purge  |  **Fluidd**: —
 - **Tested**: no per-macro record in FIX-LOG.md
 ### _WM_START_PURGE_RUN
+- **Change 2026-12-28 (F-361)**: the no-wipe else-branch sets `_WAIT_TOOL_TEMPERATURE sp_skip=1` around its `_CHANGE_TOOL T={ip}` (reset 0 after), so the pickup no longer does the redundant 140 C heat-at-wipe round trip before `_WM_PURGE_HEAT`. Checked 2026-12-28.
 - **File / lines**: rpi_base.cfg L1247-1292 (gcode_macro)
 - **What it does**: The purge part of _WM_START_PURGE (runs after WM_PRINT_INFO_READ, use _WM_START_PURGE)
 - **Calls**: _CHANGE_TOOL, _WM_LINE_PURGE, _WM_PURGE_HEAT, _WM_WIPE_PURGE
@@ -2131,6 +2133,7 @@ Installer part: safety, LEDs, head sensors, unload runner, z_rise, homing, bed s
 - **Risk**: MOVES THE TOOLHEAD, HEATS (+ through the macros it calls: ACE)  |  **Tags**: purge  |  **Fluidd**: —
 - **Tested**: no per-macro record in FIX-LOG.md
 ### _WM_WIPE_PURGE
+- **Change 2026-12-28 (F-361)**: sets `_WAIT_TOOL_TEMPERATURE sp_skip=1` around its `_CHANGE_TOOL` (reset 0 after) to drop the redundant 140 C heat-at-wipe round trip; `_WM_PURGE_HEAT` still does the single trip to print temp. Checked 2026-12-28.
 - **File / lines**: rpi_base.cfg L1332-1341 (gcode_macro)
 - **What it does**: Print start purge of one toolhead: T= (real head) S= temperature LAST=1 keeps the heater on (it prints first)
 - **Calls**: _CHANGE_TOOL, _WM_WIPE_PURGE_GO

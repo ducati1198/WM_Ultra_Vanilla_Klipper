@@ -999,5 +999,19 @@
   "new": "    RESPOND MSG=\"Pausing now\"\n    PAUSE\n    {% if \"gcode_macro _WM_POPUP_RUNOUT\" in printer %}\n        _WM_POPUP_RUNOUT T=3\n    {% endif %}\n\n[filament_switch_sensor docked3]",
   "old": "    RESPOND MSG=\"Pausing now\"\n    PAUSE\n\n[filament_switch_sensor docked3]",
   "version": "2.50.15"
+ },
+ {
+  "file": "change_macros.cfg",
+  "n": 1,
+  "new": "[gcode_macro _WAIT_TOOL_TEMPERATURE]\nvariable_sp_skip: 0\ngcode:",
+  "old": "[gcode_macro _WAIT_TOOL_TEMPERATURE]\ngcode:",
+  "version": "2.50.16"
+ },
+ {
+  "file": "change_macros.cfg",
+  "n": 2,
+  "new": "        { action_respond_info(\"WAIT %s S%d\" % (extruder, temp)) }\n        {% set sp_skip = printer[\"gcode_macro _WAIT_TOOL_TEMPERATURE\"].sp_skip|int %}\n        {% if temp > 0 and sp_skip == 0 %}\n            {% if \"gcode_macro _WM_HEAT_AT_WIPE\" in printer %}",
+  "old": "        { action_respond_info(\"WAIT %s S%d\" % (extruder, temp)) }\n        {% if temp > 0 %}\n            {% if \"gcode_macro _WM_HEAT_AT_WIPE\" in printer %}",
+  "version": "2.50.16"
  }
 ]
